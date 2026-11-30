@@ -27,7 +27,7 @@ jobs:
       KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check secrets
         run: |
@@ -47,7 +47,22 @@ jobs:
           ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 - <<'PY'
+          # Rebuild a clean .p8 even if line breaks or spaces got lost when the key was pasted.
+          import os, re, base64, textwrap, sys
+          strip = lambda s: re.sub(r'[^A-Za-z0-9+/=]', '', re.sub(r'-----(BEGIN|END)[A-Z ]*-----', '', s))
+          body = strip(os.environ['ASC_KEY'].replace('\r', ''))
+          if not body.startswith('MI'):
+              try: body = strip(base64.b64decode(body + '==').decode())
+              except Exception: pass
+          try: ok = len(base64.b64decode(body)) > 100
+          except Exception: ok = False
+          if not ok:
+              print('::error::APP_STORE_CONNECT_API_KEY does not look like a full .p8 key (got %d characters). Paste the whole file, BEGIN to END.' % len(body)); sys.exit(1)
+          pem = '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(textwrap.wrap(body, 64)) + '\n-----END PRIVATE KEY-----\n'
+          open(os.path.join(os.environ['RUNNER_TEMP'], 'keys', 'AuthKey.p8'), 'w').write(pem)
+          print('Key OK (%d characters)' % len(body))
+          PY
 
       - name: Archive
         run: |
