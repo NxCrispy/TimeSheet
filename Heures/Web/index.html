@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carpenter timesheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, fast, jobsite-practical — a tool used with one thumb at the truck.
+   IDEA: a hi-vis time card: orange vest band on top, a pencil-ruled week card under it.
+   PICTURE: the working tool itself — the week tally meter and the quick-entry line.
+   COLOUR and TYPE: hi-vis orange band, white card, graphite ink; Barlow Condensed numerals + Barlow.
+   LAYOUT: one column, 720px max; tally → entry → finish time → week → extras → summary → settings. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f2ef,#121315);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#17191c,#ecebe7);
+  --mute:light-dark(#5d6168,#a3a7ad);--line:light-dark(#e3e1dc,#2e3135);--vest:#ff6414;--vink:#16120e;
+  --warn:light-dark(#9a3a00,#ffb27f);--warnbg:light-dark(#fff1e8,#2b1d14);--ok:light-dark(#1d6b3a,#7fd6a0);
+  --field:light-dark(#fff,#15171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.num,h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+header{background:var(--vest);color:var(--vink);padding:max(12px, env(safe-area-inset-top)) 0 16px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.weeknav{display:flex;align-items:center;gap:6px;margin-top:6px}
+.weeknav h1{flex:1;margin:0;font-size:22px;line-height:1.1;text-align:center;text-wrap:balance}
+.weeknav button{background:rgba(0,0,0,.12);color:var(--vink);border:0;border-radius:10px;width:44px;height:44px;font-size:24px;cursor:pointer}
+.tally{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 14px;margin-top:8px}
+.big{font-size:clamp(60px,17vw,92px);line-height:.9;font-weight:700}
+.big small{font-size:.5em;margin-left:2px;font-weight:700}
+.tmeta{padding-bottom:6px;font-size:15px;font-weight:500;flex:1 1 150px}
+.tmeta b{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:20px}
+.meter{height:12px;background:rgba(0,0,0,.18);border-radius:6px;margin-top:10px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;background:var(--vink);border-radius:6px;transition:width .4s}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.chk input{width:20px;height:20px;accent-color:var(--vink)}
+.lockbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font-weight:600}
+.lockbar .btn{background:var(--vink);color:#fff;min-height:36px}
+body[data-tab=bank] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
+.reminder{margin-top:10px;background:var(--vink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
+main{padding:14px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:22px;line-height:1.1;font-weight:700}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--vest);outline-offset:1px}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{min-height:36px;padding:0 12px;font-size:15px}
+.btn.vest{background:var(--vest);color:var(--vink)}
+#qform{display:flex;gap:8px}#q{flex:1;font-size:18px}
+.pv{margin-top:10px;font-size:15px}
+.sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
+.sitepick select{flex:1}
+.daypick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.daypick button{min-height:40px;border:1.5px solid var(--line);background:transparent;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute);cursor:pointer;padding:0}
+.daypick button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pv div{padding:6px 0;border-top:1px dashed var(--line)}
+.pv .num{font-size:19px}
+.err{color:var(--warn);font-weight:600}
+.msg{margin-top:8px;font-size:14px;color:var(--ok);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px;min-height:32px}
+.hint{color:var(--mute);font-size:14px}
+.fin{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.fout{margin-top:10px}
+.fout .answer{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;font-size:clamp(40px,11vw,58px);line-height:1}
+.day{border-top:1px solid var(--line);padding:10px 0}
+.day:first-child{border-top:0}
+.dh{display:flex;align-items:baseline;gap:8px}
+.dh .dname{font-weight:600}
+.dh .dsite{color:var(--mute);font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh .hrs{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:24px;font-weight:700;white-space:nowrap}
+.day.empty .dname{color:var(--mute);font-weight:500}
+.dh .hrs.conge{font-size:20px}
+.day.ferie .dsite{color:var(--warn);font-weight:600}
+.blk .fer{color:var(--warn);font-weight:600}
+.day.today .dname::after{content:" · today";color:var(--vest);font-weight:600}
+.blk{display:flex;gap:8px;font-size:15px;color:var(--mute);padding-left:12px}
+.blk span:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.blk .bh{margin-left:auto;white-space:nowrap}
+.flag{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;font-weight:500}
+.flag .chips{margin-top:6px}
+.flag .chips button{border-color:currentColor;color:inherit}
+.rowbtns{display:flex;gap:6px;margin-left:4px}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:36px;padding:0 6px;font-size:14px}
+.ed{margin-top:8px;display:grid;gap:10px;background:var(--bg);border-radius:12px;padding:10px}
+.ed .brow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ed .brow input{font-size:20px;font-variant-numeric:tabular-nums}
+.ed:not(.open) .moreonly{display:none}
+.more{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.bwrap+.bwrap{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.addsite{display:flex;gap:8px}.addsite input{flex:1}
+.stack-l{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ed .brow .wide{grid-column:span 1}
+.ed .chk{min-height:40px;color:var(--ink);font-size:16px;display:flex}
+.ed .bsub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}
+.ed .bsub .linkbtn{grid-column:1/-1;justify-self:start}
+.ed label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:15px;border:1.5px solid var(--line);border-radius:999px;padding:0 12px;min-height:40px;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.ex-site{font-weight:600;margin-top:8px}
+.ex-date{color:var(--mute);font-size:14px;margin-top:4px}
+.ex{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:15px;padding:4px 0 4px 10px}
+.ex>span:first-child{flex:1 1 180px}
+.ex .t{white-space:nowrap;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:19px;font-weight:700}
+textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-serif;resize:vertical}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.set{display:grid;gap:10px}
+.set .two label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast button{background:var(--vest);color:var(--vink);border:0;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600}
+.sync{font-size:13px;opacity:.85}
+
+/* tabs */
+[data-panel]{display:none}
+body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup]{display:block}
+body:not([data-tab=week]) .weekonly,body:not([data-tab=week]) .reminder{display:none!important}
+body[data-tab=bank] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
+.pagetitle{display:none;margin:6px 0 0;font-size:30px;line-height:1.1}
+body[data-tab=bank] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
+.tabs{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.tabs button{background:none;border:0;min-height:56px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
+.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--vest)}
+main.wrap{padding-top:14px;padding-bottom:110px}
+html{scroll-padding-bottom:84px;scroll-padding-top:12px}
+.toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+.set label:not(.chk):not(.rule):not(.stack-l){display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.lbl{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.lbl output{font-size:26px;font-weight:700;color:var(--ink);line-height:44px}
+.big-in{font-size:20px!important;font-variant-numeric:tabular-nums}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:16px}
+.ri{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.ri input{width:4.2em;text-align:center;font-size:18px;font-weight:600}
+.h3{font-size:18px;margin:12px 0 8px;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
+.hist{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font-size:15px;color:inherit;cursor:pointer}
+.hist.use,.hist.add{cursor:default}
+.hist.add .amt{color:var(--ok)}
+.hh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.hh .amt{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:22px;font-weight:700;min-width:3.2em}
+.hist.earn .amt{color:var(--ok)}.hist.use .amt{color:var(--warn)}
+.hh .bal{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+.hist .s{color:var(--mute);font-size:14px;padding-left:calc(3.2em + 10px)}
+@media(max-width:420px){.hist .s{padding-left:0}}
+.bankbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bankbig .big{color:var(--ink)}
+.fixrow{display:grid;gap:6px}
+.sugg{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px;color:var(--ink);font-size:16px}
+.sugg .bar{margin:0}
+.example{margin:0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px}
+.sr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0;cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:15px}
+.sr b{font-weight:600}.sr .t{margin-left:auto;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:20px;font-weight:700;white-space:nowrap}
+.sr .s{color:var(--mute);flex-basis:100%}
+.tag{font-size:12px;font-weight:700;background:var(--vest);color:var(--vink);border-radius:6px;padding:1px 6px}
+@media(max-width:420px){.fout .answer{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body data-tab="week">
+<header><div class="wrap">
+  <div class="topline"><span>Hours · <span id="siteNow"></span></span><span class="sync" id="sync">Saved on this device</span></div>
+  <h1 class="pagetitle" id="pageTitle"></h1>
+  <div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><h1 id="weekTitle"></h1><button id="next" aria-label="Next week">›</button></div>
+  <div class="lockbar" id="lockBar" hidden><span id="lockTxt">Week locked</span><button type="button" class="btn small" id="lockBtn">Unlock</button></div>
+  <div class="weekonly">
+    <div class="tally"><div class="big num" id="total">0<small>h</small></div>
+      <div class="tmeta"><div id="targetTxt"></div></div></div>
+    <div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></div>
+  </div>
+  <div class="reminder" id="reminder" hidden><span>Time to copy this week’s summary.</span><button class="btn small vest" id="goSum">Open</button></div>
+</div></header>
+
+<main class="wrap">
+ <div data-panel="week">
+  <section class="card">
+    <form id="qform" autocomplete="off"><input id="q" placeholder="630-315" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
+    <div class="daypick" id="dayPick" role="group" aria-label="Days"></div>
+    <div class="sitepick"><label for="qSite">Jobsite</label><select id="qSite"></select><button type="button" class="btn small ghost" id="qOff">Congé</button></div>
+    <div class="pv" id="preview"></div>
+    <div class="msg" id="msg"></div>
+    <details><summary>Examples</summary>
+      <div class="chips" id="examples"></div>
+    </details>
+  </section>
+  <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
+  <section class="card" id="extrasCard"><h2>Extras</h2>
+    <div id="extras"></div>
+    <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button></div>
+    <div id="exBox" hidden>
+    <h3 id="exFormTitle" class="h3">Add an extra</h3>
+    <form id="exForm" class="set" autocomplete="off">
+      <div class="two"><label>Day<select id="exDay"></select></label><label>Jobsite<select id="exSite"></select></label></div>
+      <div class="two"><label>Started<input id="exS" class="big-in" inputmode="decimal" placeholder="815"></label><label>Finished<input id="exE" class="big-in" inputmode="decimal" placeholder="9"></label></div>
+      <div class="two"><label>Workers<input id="exW" class="big-in" inputmode="numeric" placeholder="2"></label><div class="lbl">Total<output id="exT" class="num">—</output></div></div>
+      <label>Description<input id="exD" placeholder="Short description"></label>
+      <div class="fixrow" id="exFixRow" hidden><button type="button" class="btn small ghost" id="exFix">Fix spelling &amp; simplify</button><div id="exFixOut" class="hint"></div></div>
+      <div class="err" id="exErr"></div>
+      <div class="bar" style="margin:0"><button class="btn vest" id="exSubmit">Add extra</button><button type="button" class="btn ghost" id="exCancel">Cancel</button></div>
+    </form>
+    </div>
+  </section>
+  <section class="card" id="finishCard">
+    <h2 id="finTitle">What time can I finish?</h2>
+    <div class="fin"><label class="hint" for="fStart">Start today</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
+    <div class="fout" id="fOut"></div>
+  </section>
+ </div>
+
+ <div data-panel="bank">
+  <section class="card">
+    <div class="bankbig"><span class="big num" id="bankBal">0<small>h</small></span><span class="hint" style="font-size:16px">in the bank</span></div>
+    <p id="bankSub" style="margin:8px 0 0"></p>
+  </section>
+  <section class="card"><h2>Add or use banked hours</h2>
+    <form id="buForm" class="set" autocomplete="off">
+      <div class="two"><label>Date<input id="buDate" type="date"></label><label>Hours<input id="buH" class="big-in" inputmode="decimal" placeholder="8"></label></div>
+      <label>Note<input id="buN" placeholder="Optional, e.g. banked before the app"></label>
+      <div class="err" id="buErr"></div>
+      <div class="bar" style="margin:0"><button class="btn vest" data-dir="use">Take from bank</button><button class="btn ghost" type="button" id="buAdd">Add to bank</button></div>
+    </form>
+  </section>
+  <section class="card"><h2>History</h2><div id="bankHist"></div></section>
+  <section class="card"><h2>Weeks over 40h</h2><div id="over"></div></section>
+ </div>
+
+ <div data-panel="summary">
+  <section class="card" id="fillCard" hidden><h2>Fill this week with banked hours</h2>
+    <p id="fillTxt" style="margin:0 0 8px"></p>
+    <div class="bar" id="fillForm" style="margin:0"><input id="fillH" inputmode="decimal" style="width:6em" aria-label="Hours from the bank"><span>h</span><button class="btn vest" id="fillGo" type="button">Use from bank</button></div>
+    <div class="err" id="fillErr"></div>
+  </section>
+  <section class="card" id="sumCard"><h2>Weekly summary (French)</h2>
+    <div id="sumWarn"></div>
+    <textarea class="sum" id="sum" readonly aria-label="French weekly summary"></textarea>
+    <div class="bar"><button class="btn vest" id="copy">Copy</button><span class="hint" id="copyMsg"></span></div>
+  </section>
+ </div>
+
+ <div data-panel="search">
+  <section class="card">
+    <input id="sq" type="search" placeholder="Jobsite, billed to, extra, date…" aria-label="Search" autocomplete="off" autocapitalize="off" style="width:100%;font-size:18px">
+    <div class="chips" id="sChips"></div>
+    <p class="hint" id="sCount"></p>
+    <div id="sres"></div>
+  </section>
+ </div>
+
+ <div data-panel="setup">
+  <section class="card set"><h2>How hours are calculated</h2>
+    <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" inputmode="decimal"> h</span> long, start to finish</label>
+    <label class="rule">Full day: remove <span class="ri"><input id="rLunch" inputmode="numeric"> min</span> for lunch</label>
+    <label class="rule">Full day: add <span class="ri"><input id="rPm" inputmode="numeric"> min</span> for the afternoon break you skip</label>
+    <div><button class="btn small ghost" id="rReset" type="button">Back to 8h · 30 min · 15 min</button></div>
+  </section>
+  <section class="card set"><h2>Holidays (fériés)</h2>
+    <div id="ferList"></div>
+    <form id="ferForm" class="set" autocomplete="off">
+      <div class="two"><label class="stack-l">Date<input id="ferDate" type="date"></label><label class="stack-l">Name<input id="ferName" placeholder="Fête du Travail"></label></div>
+      <div class="err" id="ferErr"></div>
+      <div><button class="btn small">Add holiday</button></div>
+    </form>
+  </section>
+  <section class="card set" id="jobsites"><h2>Jobsites</h2>
+    <label class="stack-l">Current jobsite (from today on)<select id="curSite"></select></label>
+    <form id="siteForm" class="addsite"><input id="newSite" placeholder="New jobsite name" aria-label="New jobsite name"><button class="btn small">Add jobsite</button></form>
+    <label class="chk"><input type="checkbox" id="kmOn"> Track km to the jobsite and back</label>
+    <div id="siteListEl"></div>
+    <details id="kmLogBox" hidden><summary>Km log for taxes</summary>
+      <div class="bar" style="margin-top:6px"><label class="stack-l" style="flex:1">Year<select id="kmYear"></select></label></div>
+      <p class="example" id="kmTotal"></p>
+      <textarea id="kmLogTxt" rows="6" readonly style="width:100%;font-size:14px"></textarea>
+      <div class="bar" style="margin:0"><button class="btn small ghost" id="kmCopy" type="button">Copy km log</button><span class="hint" id="kmMsg"></span></div>
+    </details>
+    <details><summary>Jobsite change history</summary><div id="sites" class="hint"></div></details>
+  </section>
+  <section class="card set"><h2>Import past weeks</h2>
+    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;Hôpital&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
+    <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
+    <div id="impOut"></div>
+  </section>
+  <section class="card set"><h2>Backup</h2>
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkExport" type="button">Export backup</button><span class="hint" id="bkMsg"></span></div>
+    <textarea id="bkTxt" rows="3" style="width:100%" placeholder="Paste a backup here"></textarea>
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
+  </section>
+  <section class="card set"><h2>Reminder</h2>
+    <label class="chk"><input type="checkbox" id="remOn"> Remind me to copy the weekly summary</label>
+    <div class="two"><label class="stack-l">Day<select id="remDow"></select></label><label class="stack-l">Time (Toronto)<input id="remTime" inputmode="decimal" autocomplete="off" placeholder="15h00"></label></div>
+  </section>
+ </div>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="week">Log</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="search">Search</button><button data-tab="setup">Settings</button>
+</nav>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
+
+<script>
+/* Timesheet calculation engine — no DOM. All times are whole minutes from midnight. */
+(function (root) {
+'use strict';
+const TZ = 'America/Toronto';
+const DEFAULT_RULES = { fullDayMin: 8 * 60, lunch: 30, pmBreak: 15 };   // editable in Settings
+const numOr = (v, d) => (v === '' || v == null || isNaN(+v)) ? d : +v;
+function rulesOf(st) { const r = (st && st.settings && st.settings.rules) || {}; return { fullDayMin: numOr(r.fullDayMin, DEFAULT_RULES.fullDayMin), lunch: numOr(r.lunch, DEFAULT_RULES.lunch), pmBreak: numOr(r.pmBreak, DEFAULT_RULES.pmBreak) }; }
+const NORMAL_TARGET = 40 * 60, HOLIDAY_TARGET = 32 * 60;
+const DEFAULT_FERIES = [
+  { date: '2026-04-03', name: 'Vendredi saint' },
+  { date: '2026-04-06', name: 'Lundi de Pâques' },
+  { date: '2026-05-18', name: 'Journée nationale des patriotes' },
+  { date: '2026-06-24', name: 'Fête nationale du Québec' },
+  { date: '2026-07-03', name: 'Fête du Canada' },
+  { date: '2026-09-07', name: 'Fête du Travail' },
+  { date: '2026-10-12', name: 'Action de grâces' },
+  { date: '2026-11-13', name: 'Jour du Souvenir' },
+  { date: '2027-03-26', name: 'Vendredi saint' },
+  { date: '2027-03-29', name: 'Lundi de Pâques' },
+  { date: '2027-05-24', name: 'Journée nationale des patriotes' },
+  { date: '2027-06-24', name: 'Fête nationale du Québec' },
+  { date: '2027-07-02', name: 'Fête du Canada' },
+  { date: '2027-09-06', name: 'Fête du Travail' },
+  { date: '2027-10-11', name: 'Action de grâces' },
+  { date: '2027-11-12', name: 'Jour du Souvenir' },
+  { date: '2028-04-14', name: 'Vendredi saint' },
+  { date: '2028-04-17', name: 'Lundi de Pâques' },
+  { date: '2028-05-22', name: 'Journée nationale des patriotes' },
+  { date: '2028-06-23', name: 'Fête nationale du Québec' },
+  { date: '2028-06-30', name: 'Fête du Canada' },
+  { date: '2028-09-04', name: 'Fête du Travail' },
+  { date: '2028-10-09', name: 'Action de grâces' },
+  { date: '2028-11-10', name: 'Jour du Souvenir' }
+];
+
+/* ---------- dates (ISO yyyy-mm-dd, Toronto) ---------- */
+function partsInTZ(now) {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const g = t => p.find(x => x.type === t).value;
+  return { iso: `${g('year')}-${g('month')}-${g('day')}`, min: (+g('hour') % 24) * 60 + +g('minute') };
+}
+const todayISO = (now = new Date()) => partsInTZ(now).iso;
+const nowMinutes = (now = new Date()) => partsInTZ(now).min;
+function toDate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); }
+const fromDate = dt => dt.toISOString().slice(0, 10);
+function addDays(iso, n) { const d = toDate(iso); d.setUTCDate(d.getUTCDate() + n); return fromDate(d); }
+const dow = iso => toDate(iso).getUTCDay();
+const weekStart = iso => addDays(iso, -dow(iso));
+const weekDates = sun => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(sun, i));
+
+/* ---------- formatting ---------- */
+const FR_DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const FR_MON = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const EN_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = n => String(n).padStart(2, '0');
+const hrs = min => String(Math.round(min / 60 * 100) / 100);           // 8.5, 8.75, 40
+const fr = min => `${Math.floor(min / 60)}h${pad(min % 60)}`;           // 6h30, 15h15
+const h24 = min => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;     // 06:30
+function ymd(iso) { const [y, m, d] = iso.split('-').map(Number); return { y, m, d }; }
+const frDay = d => String(d);
+function frDate(iso) { const { m, d } = ymd(iso); return `${FR_DAYS[dow(iso)]} ${frDay(d)} ${FR_MON[m - 1]}`; }
+function enDate(iso) { const { m, d } = ymd(iso); return `${EN_DAYS[dow(iso)]} ${d} ${EN_MON[m - 1]}`; }
+function frWeekTitle(sun) {
+  const sat = addDays(sun, 6), a = ymd(sun), b = ymd(sat);
+  if (a.y !== b.y) return `Semaine du ${frDay(a.d)} ${FR_MON[a.m - 1]} ${a.y} au ${frDay(b.d)} ${FR_MON[b.m - 1]} ${b.y}`;
+  if (a.m !== b.m) return `Semaine du ${frDay(a.d)} ${FR_MON[a.m - 1]} au ${frDay(b.d)} ${FR_MON[b.m - 1]} ${b.y}`;
+  return `Semaine du ${frDay(a.d)} au ${frDay(b.d)} ${FR_MON[b.m - 1]} ${b.y}`;
+}
+
+/* ---------- parsing ---------- */
+const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const DAY_ALIASES = [
+  ['sun', 'sunday', 'dim', 'dimanche'],
+  ['mon', 'monday', 'lun', 'lundi', 'mond'],
+  ['tue', 'tues', 'tuesday', 'mar', 'mardi'],
+  ['wed', 'weds', 'wens', 'wedn', 'wednes', 'wednesday', 'mer', 'mercredi'],
+  ['thu', 'thur', 'thurs', 'thursday', 'thr', 'thrs', 'jeu', 'jeudi'],
+  ['fri', 'friday', 'frid', 'ven', 'vendredi'],
+  ['sat', 'saturday', 'sam', 'samedi']
+];
+const DAY_FULL = [['sunday', 'dimanche'], ['monday', 'lundi'], ['tuesday', 'mardi'], ['wednesday', 'mercredi'], ['thursday', 'jeudi'], ['friday', 'vendredi'], ['saturday', 'samedi']];
+const RESERVED = new Set(['lunch', 'dinner', 'diner', 'pause', 'break', 'pluie', 'rain', 'off', 'conge', 'site', 'extra', 'extras', 'start', 'holiday', 'week', 'semaine', 'workers', 'worker', 'gars', 'hommes', 'homme', 'add', 'ajoute', 'from', 'until', 'then', 'puis', 'normal', 'chantier', 'nacelle', 'monter', 'lundis']);
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function dayIndexOf(word) {
+  const w = strip(word).replace(/[^a-z]/g, '');
+  if (!w || RESERVED.has(w)) return -1;
+  for (let i = 0; i < 7; i++) if (DAY_ALIASES[i].includes(w)) return i;
+  if (w.length < 5) return -1;
+  const max = w.length >= 7 ? 2 : 1;
+  let best = -1, bestD = 99;
+  for (let i = 0; i < 7; i++) for (const f of DAY_FULL[i]) { const dd = lev(w, f); if (dd <= max && dd < bestD) { best = i; bestD = dd; } }
+  return best;
+}
+const MONTHS = { jan: 1, janv: 1, janvier: 1, january: 1, feb: 2, fev: 2, fevr: 2, fevrier: 2, february: 2, mars: 3, march: 3, apr: 4, avr: 4, avril: 4, april: 4, may: 5, mai: 5, jun: 6, juin: 6, june: 6, jul: 7, juil: 7, juillet: 7, july: 7, aug: 8, aout: 8, august: 8, sep: 9, sept: 9, septembre: 9, september: 9, oct: 10, octobre: 10, october: 10, nov: 11, novembre: 11, november: 11, dec: 12, decembre: 12, december: 12 };
+
+const T = String.raw`(\d{1,2})(?:\s*[h:.]\s*(\d{2})|\s*h)?`;
+const SEP = String.raw`(?:\s*-\s*|\s+(?:à|a|to|au|until)\s+)`;
+const RANGE_RE = new RegExp(String.raw`(?<![\d:.])` + T + SEP + T + String.raw`(?![\d])`, 'i');
+const LUNCH_WORD = String.raw`(?:lunch|d[iî]ner|dinner|dine)`;
+
+function hm(h, m) { return (+h) * 60 + (m ? +m : 0); }
+function interpRange(sh, sm, eh, em, kind) {
+  sh = +sh; eh = +eh; sm = sm ? +sm : 0; em = em ? +em : 0;
+  if (sh > 23 || eh > 23 || sm > 59 || em > 59) return { error: 'Time out of range.' };
+  let start = sh * 60 + sm;
+  if (kind === 'lunch' && sh >= 1 && sh <= 6) start += 720;          // lunch "1-1h30" = afternoon
+  let end = eh * 60 + em;
+  if (eh < 12 && end <= start) end += 720;                          // finish is in the afternoon
+  if (end <= start) return { error: `Finish ${h24(end % 1440)} is not after start ${h24(start)}.` };
+  return { start, end };
+}
+
+function clock(str) {
+  const s = String(str || '').trim().toLowerCase().replace(',', '.');
+  let m = s.match(/^(\d{1,2})(?:\s*[h:.]\s*(\d{2})?)?$/);
+  if (m) return { h: +m[1], m: m[2] ? +m[2] : 0 };
+  m = s.match(/^(\d{1,2})(\d{2})$/);
+  if (m) return { h: +m[1], m: +m[2] };
+  return null;
+}
+/** Typed start/finish (e.g. "630", "6.30", "6h30", "3h15") → minutes, finish inferred as afternoon. */
+function parseTimes(a, b, kind) {
+  const x = clock(a), y = clock(b);
+  if (!x) return { error: `Can’t read start “${a || ''}”. Try 630, 6.30 or 6h30.` };
+  if (!y) return { error: `Can’t read finish “${b || ''}”. Try 315, 3.15 or 15h15.` };
+  return interpRange(x.h, x.m, y.h, y.m, kind);
+}
+function clockMin(str) { const x = clock(str); return x && x.h < 24 && x.m < 60 ? x.h * 60 + x.m : null; }
+/** Most recent earlier worked day (within 14 days), for "Same as yesterday". */
+function prevWorkDay(st, date) { for (let i = 1; i <= 14; i++) { const d = addDays(date, -i); const e = st.entries[d]; if (e && e.kind === 'work') return d; } return null; }
+function copyDay(st, from, to) { const s = clone(st); s.entries[to] = clone(st.entries[from]); return s; }
+function knownSites(st) {
+  const out = []; const add = n => { if (n && !out.some(x => x.toLowerCase() === n.toLowerCase())) out.push(n); };
+  (st.siteList || []).forEach(add); return out;
+}
+
+const siteKey = s => strip(s).replace(/[^a-z0-9]+/g, ' ').trim();
+function findSite(txt, sites) {
+  const k = siteKey(txt); if (!k) return null; let near = null;
+  for (const s of sites || []) { const ks = siteKey(s); if (ks === k) return s; if (k.length >= 5 && lev(k, ks) <= 1) near = s; }
+  return near;
+}
+const niceName = t => { t = t.trim().replace(/\s+/g, ' '); return /[A-ZÀ-Ý]/.test(t) ? t : t.replace(/(^|[\s-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase()).replace(/(?<=\s)(De|Du|Des|La|Le|Les|Et|À)(?=\s)/g, w => w.toLowerCase()); };
+/** Parse one line of quick entry. ctx: {today, viewSun} */
+function parse(input, ctx) {
+  let s = String(input || '').normalize('NFC').replace(/[–—]/g, '-').trim();
+  if (!s) return null;
+  const warnings = [];
+  const take = (re, fn) => { const m = s.match(re); if (m) { s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim(); if (fn) fn(m); } return m; };
+
+  let mode = 'day', append = false;
+  if (take(/^\s*extras?\b\s*:?/i)) mode = 'extra';
+  if (take(/^\s*(?:add|ajoute|\+)\s+/i)) append = true;
+
+
+  // explicit dates
+  const dates = [];
+  let m;
+  while ((m = take(/\b(\d{4})-(\d{2})-(\d{2})\b/))) dates.push(`${m[1]}-${m[2]}-${m[3]}`);
+  const resolveMD = (mo, d) => {
+    const y0 = +ctx.today.slice(0, 4);
+    let iso = `${y0}-${pad(mo)}-${pad(d)}`;
+    if (toDate(iso) - toDate(ctx.today) > 180 * 864e5) iso = `${y0 - 1}-${pad(mo)}-${pad(d)}`;
+    return iso;
+  };
+  for (;;) {
+    let found = false;
+    s.replace(/\b(\d{1,2})(?:er)?\s+([a-zà-ÿ]{3,9})\.?(?=\s|$|,)/gi, (all, d, mo, idx) => {
+      if (found) return all; const k = strip(mo); if (MONTHS[k] && +d >= 1 && +d <= 31 && !/[-h:.]\s*$/.test(s.slice(0, idx))) { found = { idx, len: all.length, iso: resolveMD(MONTHS[k], +d) }; } return all; });
+    if (!found) s.replace(/\b([a-zà-ÿ]{3,9})\.?\s+(\d{1,2})(?:er)?\b(?!\s*(?:[-h:.\d]|à\s|a\s|to\s))/gi, (all, mo, d, idx) => {
+      if (found) return all; const k = strip(mo); if (MONTHS[k] && +d >= 1 && +d <= 31) found = { idx, len: all.length, iso: resolveMD(MONTHS[k], +d) }; return all; });
+    if (!found) break;
+    dates.push(found.iso); s = (s.slice(0, found.idx) + ' ' + s.slice(found.idx + found.len)).trim();
+  }
+
+  // compact times next to a range: "630-315" → "6h30-3h15", "815-9" → "8h15-9"
+  s = s.replace(/(?<![\d:h.])(\d{1,2})(\d{2})(?=\s*(?:-|à\s|a\s|to\s))/gi, (m, h, mm) => +mm < 60 ? `${h}h${mm}` : m)
+       .replace(/((?:-|à|\ba|\bto)\s*)(\d{1,2})(\d{2})(?![\d:h])/gi, (m, sep, h, mm) => +mm < 60 ? `${sep}${h}h${mm}` : m);
+  // lunch
+  let lunch = null;
+  if (take(new RegExp(String.raw`\b(?:no|pas\s+de|sans|without|w\/o|zero|aucun)\s+` + LUNCH_WORD + String.raw`\b|\bno-?lunch\b`, 'i'))) lunch = { mode: 'none' };
+  if (!lunch) take(new RegExp(String.raw`\b` + LUNCH_WORD + String.raw`\s*:?\s*` + T + SEP + T, 'i'), mm => {
+    const r = interpRange(mm[1], mm[2], mm[3], mm[4], 'lunch');
+    if (r.error) warnings.push('Lunch: ' + r.error); else lunch = { mode: 'times', start: r.start, end: r.end };
+  });
+  if (!lunch) take(new RegExp(String.raw`\b` + LUNCH_WORD + String.raw`\s*:?\s*(\d)\s*h\s*(\d{2})?(?!\s*[-\d])`, 'i'), mm => { lunch = { mode: 'minutes', minutes: hm(mm[1], mm[2]) }; });
+  if (!lunch) take(new RegExp(String.raw`\b` + LUNCH_WORD + String.raw`\s*:?\s*(\d{1,3})\s*(?:min(?:utes?|s)?|m)?\b(?!\s*[-h:])`, 'i'), mm => { lunch = { mode: 'minutes', minutes: +mm[1] }; });
+
+  // afternoon break
+  let pmBreak = null;
+  if (take(/\b(?:no|pas\s+de|sans)\s+(?:pm\s+break|afternoon\s+break|pause(?:\s+pm|\s+de\s+l'apr[eè]s-midi)?)\b/i)) pmBreak = 'no';
+  else if (take(/\b(?:pm\s+break|afternoon\s+break|pause\s+pm|pause\s+de\s+l'apr[eè]s-midi)\b/i)) pmBreak = 'yes';
+
+  // off / rain
+  let off = null;
+  if (take(/\b(?:rain(?:ed|ing)?(?:\s+day)?|pluie)\b/i)) off = 'rain';
+  if (take(/\b(?:day\s+off|off|cong[ée]|conge)\b/i)) off = off || 'off';
+
+  // workers (extras)
+  let workers = null;
+  take(/\bx\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:workers?|gars|guys|men|hommes?|ouvriers?|travailleurs?|pers(?:onnes?)?)\b/i, mm => { workers = +(mm[1] || mm[2]); });
+
+  // days
+  const siteSpans = [...s.matchAll(/@[^\s,;@]+/g)].map(x => [x.index, x.index + x[0].length]);   // words inside @Site are never days
+  const words = [...s.matchAll(/[A-Za-zÀ-ÿ']+/g)].filter(x => !siteSpans.some(([a, b]) => x.index >= a && x.index < b)).map(x => ({ w: x[0], i: x.index, end: x.index + x[0].length, d: (/^(today|auj|aujourd'?hui)$/i.test(x[0]) ? 'today' : /^(yesterday|hier)$/i.test(x[0]) ? 'yesterday' : dayIndexOf(x[0])) }))
+    .filter(x => x.d !== -1);
+  const dows = []; const cut = [];
+  for (let k = 0; k < words.length; k++) {
+    const a = words[k], b = words[k + 1];
+    if (typeof a.d === 'string') { dates.push(a.d === 'today' ? ctx.today : addDays(ctx.today, -1)); cut.push([a.i, a.end]); continue; }
+    if (b && typeof b.d === 'number' && /^\s*(?:-|to|through|thru|till|until|au|à|a|jusqu'?à)\s*$/i.test(s.slice(a.end, b.i))) {
+      if (b.d < a.d) return { type: 'error', message: `Day range ${a.w}–${b.w} goes backwards.`, warnings };
+      for (let x = a.d; x <= b.d; x++) dows.push(x);
+      cut.push([a.i, b.end]); k++;
+    } else { dows.push(a.d); cut.push([a.i, a.end]); }
+  }
+  for (const [i, e] of cut.sort((p, q) => q[0] - p[0])) s = s.slice(0, i) + ' ' + s.slice(e);
+  for (const d of dows) dates.push(addDays(ctx.viewSun, d));
+  const named = dates.length > 0;
+  const uniq = [...new Set(dates)].sort();
+  const targetDates = named ? uniq : [ctx.today];
+  for (const d of targetDates) if (d > ctx.today) warnings.push(`${enDate(d)} is in the future.`);
+
+  // segments / blocks
+  const segs = s.split(/[,;]|\s\/\s|\bpuis\b|\bthen\b|\s\+\s/i);
+  const blocks = []; const leftovers = [];
+  const siteRe = /@([^\s,;@]+)|\b(?:site|chantier)\s*:?\s+([^\s,;]+)/i;
+  let firstSite = null;
+  segs.forEach((seg, idx) => {
+    let site = null;
+    const sm = seg.match(siteRe);
+    if (sm) { site = (sm[1] || sm[2]).replace(/_/g, ' '); seg = seg.replace(sm[0], ' '); if (idx === 0) firstSite = site; }
+    const rm = seg.match(RANGE_RE);
+    const rest = (rm ? seg.replace(rm[0], ' ') : seg).replace(/\b(?:for|pour|billed(?:\s+to)?|factur[ée]e?(?:\s+[àa])?|chez)\b/gi, ' ').replace(/[\s:()\-]+/g, ' ').trim();
+    if (rm) {
+      const r = interpRange(rm[1], rm[2], rm[3], rm[4]);
+      if (r.error) { leftovers.push({ error: r.error }); return; }
+      if (r.start < 5 * 60) warnings.push(`Start ${h24(r.start)} is very early — check it.`);
+      blocks.push({ start: r.start, end: r.end, label: rest, site });
+    } else if (site || rest) leftovers.push({ site, text: rest });
+  });
+  const err = leftovers.find(l => l.error);
+  if (err) return { type: 'error', message: err.error, warnings };
+  const segSites = [...new Set(blocks.map(b => b.site).filter(Boolean))];
+  let globalSite = null;
+  if (segSites.length <= 1 && (firstSite || segSites[0])) {
+    globalSite = firstSite || segSites[0];
+    blocks.forEach(b => { b.site = globalSite; });
+  }
+  if (!globalSite && blocks.length === 0) { const l = leftovers.find(x => x.site); if (l) globalSite = l.site; }
+  let extraText = leftovers.map(l => l.text).filter(Boolean).join(' ');
+  // Jobsite typed without "@": a saved jobsite name (accents and case don't matter), or — on a one-block line — a new jobsite.
+  // On split lines, text that isn't a saved jobsite stays a "billed to" label.
+  if (mode !== 'extra' && !globalSite && !segSites.length) {
+    if (blocks.length === 1 && blocks[0].label) { globalSite = findSite(blocks[0].label, ctx.sites) || niceName(blocks[0].label); blocks[0].label = ''; blocks[0].site = globalSite; }
+    else if (blocks.length > 1) {
+      for (const b of blocks) { const k = b.label && findSite(b.label, ctx.sites); if (k) { b.site = k; b.label = ''; } }
+      const bs = [...new Set(blocks.map(b => b.site).filter(Boolean))];
+      if (bs.length === 1 && blocks.every(b => b.site)) globalSite = bs[0];
+    } else if (!blocks.length && extraText && !lunch && !pmBreak && !off) { globalSite = findSite(extraText, ctx.sites) || niceName(extraText); extraText = ''; }
+  }
+
+  if (mode === 'extra') {
+    if (blocks.length !== 1) return { type: 'error', message: 'An extra needs one time range, e.g. "extra 8h15-9h x2 description".', warnings };
+    if (!workers) return { type: 'error', message: 'How many workers? Add e.g. "x2" or "2 workers".', warnings };
+    const b = blocks[0];
+    return { type: 'extra', dates: targetDates, start: b.start, end: b.end, workers, desc: [b.label, extraText].filter(Boolean).join(' '), site: globalSite, warnings };
+  }
+  if (off && blocks.length === 0) return { type: 'off', dates: targetDates, rain: off === 'rain', warnings };
+  if (blocks.length) {
+    if (extraText) warnings.push(`Ignored: “${extraText}”`);
+    return { type: 'day', dates: targetDates, blocks: blocks.sort((a, b) => a.start - b.start), lunch, pmBreak, site: globalSite, append, warnings };
+  }
+  if (lunch || pmBreak) return { type: 'update', dates: targetDates, lunch, pmBreak, warnings };
+  if (globalSite) return { type: 'site', site: globalSite, from: named ? uniq[0] : ctx.today, dates: named ? uniq : [], warnings };
+  return { type: 'error', message: 'No time range found — try “6h30-3h15” or “mon-thu 7-4”.', warnings };
+}
+
+/* ---------- state ---------- */
+function emptyState() {
+  return { v: 1, entries: {}, extras: [], sites: [], siteList: [], siteKm: {}, bankUsed: [], bankAdded: [], feries: DEFAULT_FERIES.map(f => ({ ...f })), holidayWeeks: {}, todayStart: null, copied: {}, settings: { reminder: { on: true, dow: 5, time: 15 * 60 }, km: { on: false }, rules: { ...DEFAULT_RULES } } };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+function siteAt(st, date) { let s = null; for (const c of [...st.sites].sort((a, b) => a.from < b.from ? -1 : 1)) if (c.from <= date) s = c.site; return s; }
+function addKnownSite(st, name) { name = String(name || '').trim(); if (!name) return; st.siteList = st.siteList || []; if (!st.siteList.some(s => s.toLowerCase() === name.toLowerCase())) st.siteList.push(name); }
+function setSite(st, from, site) { addKnownSite(st, site); st.sites = st.sites.filter(c => c.from !== from); st.sites.push({ from, site }); st.sites.sort((a, b) => a.from < b.from ? -1 : 1); }
+let idc = 0; const newId = () => Date.now().toString(36) + (idc++).toString(36);
+
+function apply(state, it, ctx) {
+  if (!it || it.type === 'error') return { state, error: it ? it.message : 'Nothing to add.' };
+  const st = clone(state); const done = [];
+  switch (it.type) {
+    case 'site': {
+      setSite(st, it.from, it.site);
+      const moved = (it.dates || []).filter(d => st.entries[d] && st.entries[d].kind === 'work');
+      for (const d of moved) st.entries[d].blocks.forEach(b => { b.site = it.site; });
+      return { state: st, msg: moved.length ? `${moved.map(enDate).join(', ')} now at ${it.site}.` : `Jobsite ${it.site} from ${enDate(it.from)}.` };
+    }
+    case 'extra':
+      if (it.site) addKnownSite(st, it.site);
+      for (const d of it.dates) st.extras.push({ id: newId(), date: d, site: it.site || siteAt(st, d) || '', start: it.start, end: it.end, workers: it.workers, desc: it.desc });
+      return { state: st, msg: `Extra added (${it.dates.map(enDate).join(', ')}).` };
+    case 'off':
+      for (const d of it.dates) { st.entries[d] = { kind: it.rain ? 'rain' : 'off' }; done.push(enDate(d)); }
+      return { state: st, msg: `${it.rain ? 'Congé — pluie' : 'Congé'}: ${done.join(', ')}.` };
+    case 'update':
+      for (const d of it.dates) {
+        const e = st.entries[d];
+        if (!e || e.kind !== 'work') return { state, error: `No shift on ${enDate(d)} to update.` };
+        if (it.lunch) e.lunch = it.lunch; if (it.pmBreak) e.pmBreak = it.pmBreak; done.push(enDate(d));
+      }
+      return { state: st, msg: `Updated ${done.join(', ')}.` };
+    case 'day': {
+      if (it.site) setSite(st, it.dates[0], it.site);
+      for (const d of it.dates) {
+        const ex = st.entries[d]; const exWork = ex && ex.kind === 'work';
+        const fallback = (exWork && ex.blocks[0] && ex.blocks[0].site) || siteAt(st, d) || '';
+        const blocks = it.blocks.map(b => ({ start: b.start, end: b.end, label: b.label || '', site: b.site || it.site || fallback }));
+        if (it.append && exWork) ex.blocks = ex.blocks.concat(blocks).sort((a, b) => a.start - b.start);
+        st.entries[d] = (it.append && exWork) ? ex : { kind: 'work', blocks, lunch: exWork ? ex.lunch : { mode: 'default' }, pmBreak: exWork ? ex.pmBreak : 'auto' };
+        if (it.lunch) st.entries[d].lunch = it.lunch;
+        if (it.pmBreak) st.entries[d].pmBreak = it.pmBreak;
+        done.push((ex ? 'Updated ' : 'Added ') + enDate(d));
+      }
+      return { state: st, msg: done.join(' · ') };
+    }
+  }
+  return { state, error: 'Unknown entry.' };
+}
+
+/* ---------- pay rules ---------- */
+const FLAG_TEXT = {
+  lunchQ: 'Short day — did you take lunch? (counted without lunch until you answer)',
+  assumedNoLunch: 'Target already reached, so no lunch question — counted as elapsed time. Confirm this rule.',
+  fridayFull: 'A full-length Friday isn’t in your rules — the full-day rule was applied.',
+  weekend: 'Weekend shift isn’t in your rules — weekday rule applied.',
+  gap: 'Gap between blocks is unpaid, and the default 30-min lunch was still deducted. Was the gap your lunch?',
+  lunchOutside: 'Lunch times fall outside your logged blocks — only the overlap was deducted.',
+  overlap: 'Two blocks overlap.'
+};
+
+function calcDay(e, date, prior, target, R) {
+  R = R || DEFAULT_RULES;
+  if (!e) return null;
+  if (e.kind !== 'work') return { paid: 0, off: true, flags: [] };
+  const blocks = e.blocks.map(b => ({ ...b, elapsed: b.end - b.start, paid: b.end - b.start }));
+  const flags = [];
+  const elapsed = blocks.reduce((a, b) => a + b.elapsed, 0);
+  const first = Math.min(...blocks.map(b => b.start)), last = Math.max(...blocks.map(b => b.end));
+  for (let i = 1; i < blocks.length; i++) if (blocks[i].start < blocks[i - 1].end) flags.push('overlap');
+  const hasGap = blocks.some((b, i) => i > 0 && b.start > blocks[i - 1].end);
+  const d = dow(date), short = (last - first) < R.fullDayMin;
+  const lunch = e.lunch || { mode: 'default' }, given = lunch.mode !== 'default';
+  let full, lunchMin = 0, pm = 0, needsLunch = false, rule;
+  if (d === 0 || d === 6) flags.push('weekend');
+  if (d === 5 && short) { full = false; rule = 'Short Friday: elapsed time'; }
+  else if (!short) { full = true; rule = `Full day: elapsed + ${R.pmBreak} min break − lunch`; if (d === 5) flags.push('fridayFull'); }
+  else {
+    full = false; rule = 'Short day: elapsed time';
+    if (!given) { if (prior >= target) flags.push('assumedNoLunch'); else { needsLunch = true; flags.push('lunchQ'); } }
+  }
+  if (lunch.mode === 'none') lunchMin = 0;
+  else if (lunch.mode === 'minutes') lunchMin = lunch.minutes;
+  else if (lunch.mode === 'times') lunchMin = lunch.end - lunch.start;
+  else lunchMin = full ? R.lunch : 0;
+  if (e.pmBreak === 'yes') pm = R.pmBreak; else if (e.pmBreak === 'no') pm = 0; else pm = full ? R.pmBreak : 0;
+  if (full && !given && hasGap) flags.push('gap');
+
+  // allocate lunch to blocks
+  if (lunch.mode === 'times') {
+    let got = 0;
+    for (const b of blocks) { const ov = Math.max(0, Math.min(b.end, lunch.end) - Math.max(b.start, lunch.start)); b.paid -= ov; got += ov; }
+    if (got !== lunchMin) flags.push('lunchOutside');
+    lunchMin = got;
+  } else if (lunchMin) {
+    const tgt = blocks.find(b => b.start <= 720 && b.end > 720) || blocks[blocks.length - 1];
+    tgt.paid -= lunchMin;
+  }
+  if (pm) blocks.reduce((a, b) => (b.end >= a.end ? b : a)).paid += pm;
+  const paid = elapsed + pm - lunchMin;
+  return { paid, elapsed, first, last, blocks, lunchMin, pm, rule, needsLunch, flags: [...new Set(flags)] };
+}
+
+const feriesOf = st => Array.isArray(st.feries) ? st.feries : DEFAULT_FERIES;
+function ferieOn(st, date) { const f = feriesOf(st).find(x => x.date === date); return f ? f.name : null; }
+const weekHasFerie = (st, sun) => weekDates(sun).some(d => ferieOn(st, d));
+/** Holiday week (32h target) = a week with a férié from the list. */
+function isHolidayWeek(st, sun) { return weekHasFerie(st, sun); }
+function weekTarget(st, sun) { return isHolidayWeek(st, sun) ? HOLIDAY_TARGET : NORMAL_TARGET; }
+function calcWeek(st, sun, skipDate) {
+  const target = weekTarget(st, sun), R = rulesOf(st);
+  let total = 0, pending = 0, flagged = 0;
+  const days = weekDates(sun).map(date => {
+    const entry = date === skipDate ? null : st.entries[date] || null;
+    const c = calcDay(entry, date, total, target, R);
+    if (c) { total += c.paid; if (c.needsLunch) pending++; if (c.flags.length) flagged++; }
+    return { date, entry, calc: c };
+  });
+  days.forEach(x => { x.ferie = ferieOn(st, x.date); });
+  const complete = days.slice(1, 6).every(x => x.entry || x.ferie);
+  return { sun, days, total, target, holiday: isHolidayWeek(st, sun), complete, pending, flagged };
+}
+
+/* ---------- finish time ---------- */
+function projectFinish(st, today, start) {
+  const sun = weekStart(today);
+  const w = calcWeek(st, sun, today);
+  const res = { logged: w.total, target: w.target, provisional: w.pending > 0, todayLogged: !!st.entries[today] };
+  const remaining = w.target - w.total;
+  if (remaining <= 0) return { ...res, reached: true };
+  const d = dow(today), R = rulesOf(st);
+  const full = start + remaining - R.pmBreak + R.lunch;   // paid = elapsed + break − lunch
+  const shortNo = start + remaining, short30 = start + remaining + R.lunch;
+  const isFull = f => f - start >= R.fullDayMin;
+  const fullOK = isFull(full), noOK = !isFull(shortNo), s30OK = !isFull(short30);
+  const out = { ...res, reached: false, remaining, notes: [] };
+  if (d === 0 || d === 6) out.notes.push(FLAG_TEXT.weekend);
+  if (d === 5) {
+    if (noOK) { out.finish = shortNo; out.rule = 'short Friday (no lunch deduction)'; }
+    else { out.finish = full; out.rule = 'full day'; out.notes.push(FLAG_TEXT.fridayFull); }
+  } else if (noOK && (!fullOK || shortNo <= full)) {
+    out.finish = shortNo; out.rule = 'short day, no lunch';
+    const alt = [s30OK && { f: short30, r: `short day with a ${R.lunch}-min lunch` }, fullOK && { f: full, r: 'full day' }].filter(Boolean).sort((a, b) => a.f - b.f)[0]
+      || { f: Math.max(full, start + R.fullDayMin), r: 'full day' };
+    out.alt = { finish: alt.f, rule: alt.r };
+  } else { out.finish = full; out.rule = 'full day'; }
+  if (out.finish >= 24 * 60) out.notes.push('That’s past midnight — target can’t be reached today.');
+  return out;
+}
+
+/* ---------- French summary ---------- */
+function lunchFr(e, R) {
+  const l = e.lunch || {};
+  if (l.mode === 'times') return `Pause-repas : ${fr(l.start)} à ${fr(l.end)}`;
+  if (l.mode === 'minutes' && l.minutes !== R.lunch) return `Pause-repas : ${l.minutes} min`;
+  return '';
+}
+/** French weekly summary, in the same layout as the user's own timesheets. */
+function summary(st, sun) {
+  const w = calcWeek(st, sun), R = rulesOf(st);
+  const groups = new Map();
+  const put = (key, lines) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(...lines); };
+  for (const { date, entry: e, calc: c, ferie } of w.days) {
+    if (!e && ferie) { put(siteAt(st, date) || '', [`${frDate(date)} : Congé — férié`]); continue; }
+    if (!e) continue;
+    if (e.kind !== 'work') { put(siteAt(st, date) || '', [`${frDate(date)} : ${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}`]); continue; }
+    const sites = [...new Set(e.blocks.map(b => b.site || ''))];
+    const multiSite = sites.filter(Boolean).length > 1;
+    const lines = [];
+    if (c.blocks.length === 1) { const b = c.blocks[0]; lines.push(`${frDate(date)} : ${b.label ? b.label + ' ' : ''}${fr(b.start)} à ${fr(b.end)} (${hrs(c.paid)}h)`); }
+    else {
+      lines.push(`${frDate(date)} : ${fr(c.first)} à ${fr(c.last)} (${hrs(c.paid)}h)`);
+      for (const b of c.blocks) { const name = multiSite ? [b.site, b.label].filter(Boolean).join(' — ') : b.label; lines.push(`${name ? name + ' : ' : ''}${fr(b.start)} à ${fr(b.end)} (${hrs(b.paid)}h)`); }
+    }
+    const ln = lunchFr(e, R); if (ln) lines.push(ln);
+    put(e.blocks[0].site || '', lines);
+  }
+  const out = [frWeekTitle(sun)];
+  for (const [k, lines] of groups) { if (k) out.push(k); out.push(...lines); }
+  out.push(`Total: ${hrs(w.total)}h`);
+  const fromBank = weekBankUse(st, sun);
+  if (fromBank) out.push(`Heures en banque : ${hrs(fromBank)}h`, `Total avec banque : ${hrs(w.total + fromBank)}h`);   // the week's total sits with the hours, before the extras
+  for (const g of groupExtras(extrasForWeek(st, sun))) {
+    out.push('', g.site ? `Extras — ${g.site}` : 'Extras', '');
+    for (const dg of g.dates) {
+      out.push(frDate(dg.date));
+      for (const x of dg.items) out.push(`${fr(x.start)} à ${fr(x.end)}${x.desc ? ' : ' + x.desc : ''}, ${x.workers} gars — Total : ${hrs(extraTotal(x))}h`);
+    }
+  }
+  return out.join('\n');
+}
+
+/* ---------- import past French summaries ---------- */
+const FR_DAY_IDX = { dimanche: 0, lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6 };
+function importText(text, st, today) {
+  const TM = String.raw`(\d{1,2})\s*h\s*(\d{2})`;
+  const DAY = /^(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\s+(\d{1,2})(?:er)?\s+([a-zà-ÿ]+)\.?\s*(?::\s*(.*))?$/i;
+  const TITLE = /^semaine du\s+(\d{1,2})(?:er)?\s*(?:([a-zà-ÿ]+)\.?\s*)?(?:(\d{4})\s*)?au\s+(\d{1,2})(?:er)?\s+([a-zà-ÿ]+)\.?\s+(\d{4})/i;
+  const BLOCK = new RegExp(String.raw`^(?:-\s*)?(?:(.+?)\s*:\s*)?` + TM + String.raw`\s*à\s*` + TM + String.raw`(?:\s*\(([\d.,]+)\s*h\))?$`, 'i');
+  const SPAN = new RegExp('^' + TM + String.raw`\s*à\s*` + TM + String.raw`\s*(?:,\s*(?:d[iî]ner|pause-repas)\s*:?\s*` + TM + String.raw`\s*à\s*` + TM + String.raw`)?\s*\(([\d.,]+)\s*h\)\s*$`, 'i');
+  const LUNCH = new RegExp(String.raw`^(?:pause-repas|pause repas|d[iî]ner|lunch)\s*:?\s*(?:` + TM + String.raw`\s*à\s*` + TM + String.raw`|(\d{1,3})\s*min)`, 'i');
+  const XITEM = new RegExp(String.raw`^(?:-\s*)?` + TM + String.raw`\s*à\s*` + TM + String.raw`\s*(.*?)\s*[—-]+\s*total\s*:\s*([\d.,]+)\s*h\s*$`, 'i');
+  const lines = String(text || '').split(/\r?\n/).map(l => l.trim().replace(/\s+/g, ' ').replace(/–/g, '—')).filter(Boolean);
+  const isStruct = l => DAY.test(l) || TITLE.test(l) || /^total\b/i.test(l) || /^extras\b/i.test(l) || LUNCH.test(l) || BLOCK.test(l) || XITEM.test(l) || /\d/.test(l) && /:/.test(l);
+  const headers = new Set(lines.filter(l => !isStruct(l)).map(l => l.toLowerCase()));
+  (st.siteList || []).forEach(s => headers.add(s.toLowerCase()));
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  const out = { days: [], extras: [], feries: [], totals: [], bankUses: [], warnings: [] };
+  let title = null, site = null, mode = 'days', day = null, exSite = null, exDate = null;
+  const resolve = (d, monName, raw) => {
+    const mo = MONTHS[strip(monName)]; if (!mo) { out.warnings.push(`Can’t read the month in “${raw}”.`); return null; }
+    let y;
+    if (title) { y = title.y; let iso = `${y}-${pad(mo)}-${pad(d)}`; if (iso > title.sat) iso = `${y - 1}-${pad(mo)}-${pad(d)}`; return iso; }
+    y = +today.slice(0, 4); let iso = `${y}-${pad(mo)}-${pad(d)}`; if (iso > today) iso = `${y - 1}-${pad(mo)}-${pad(d)}`; return iso;
+  };
+  const finishDay = () => { if (day) out.days.push(day); day = null; };
+  for (const raw of lines) {
+    let m;
+    if ((m = raw.match(TITLE))) { finishDay(); const y = +m[6], mo = MONTHS[strip(m[5])]; const sat = `${y}-${pad(mo)}-${pad(+m[4])}`; title = { y, sat }; site = null; mode = 'days'; continue; }
+    if ((m = raw.match(/^heures? (?:en|de|de la) banque[^:]*:\s*([\d.,]+)\s*h/i))) { finishDay(); const last = out.days[out.days.length - 1]; if (last) out.bankUses.push({ sun: weekStart(last.date), minutes: Math.round(num(m[1]) * 60) }); continue; }
+    if (/^total avec banque\b/i.test(raw)) continue;
+    if (/^total\b/i.test(raw)) { finishDay(); const t = raw.match(/([\d.,]+)\s*h\s*$/); const last = out.days[out.days.length - 1]; if (t && last) out.totals.push({ sun: weekStart(last.date), minutes: Math.round(num(t[1]) * 60), raw }); mode = 'days'; continue; }
+    if ((m = raw.match(/^extras\b(?:\s*[—:-]+\s*(.+))?$/i))) { finishDay(); mode = 'extras'; exSite = m[1] ? m[1].trim() : null; exDate = null; continue; }
+    if ((m = raw.match(DAY))) {
+      const date = resolve(+m[2], m[3], raw); if (!date) continue;
+      if (FR_DAY_IDX[strip(m[1])] !== dow(date)) out.warnings.push(`${raw}: that date is a ${FR_DAYS[dow(date)]}.`);
+      const rest = (m[4] || '').trim();
+      if (mode === 'extras' && !rest) { exDate = date; continue; }
+      finishDay(); mode = 'days';
+      if (!rest) continue;
+      if (/cong[ée]\s*[—-]+\s*f[ée]ri[ée]|^f[ée]ri[ée]/i.test(rest)) { if (!ferieOn(st, date)) out.feries.push({ date, name: 'Férié' }); continue; }
+      if (/cong[ée]\s*[—-]+\s*pluie|^pluie/i.test(rest)) { out.days.push({ date, kind: 'rain' }); continue; }
+      if (/^cong[ée]$/i.test(rest)) { out.days.push({ date, kind: 'off' }); continue; }
+      let s;
+      if ((s = rest.match(SPAN))) {
+        day = { date, kind: 'work', site, span: [hm(s[1], s[2]), hm(s[3], s[4])], logged: Math.round(num(s[9]) * 60), blocks: [], lunch: null };
+        if (s[5]) day.lunch = { mode: 'times', start: hm(s[5], s[6]), end: hm(s[7], s[8]) };
+      } else if ((s = rest.match(/^([\d.,]+)\s*h\b/))) day = { date, kind: 'work', site, span: null, logged: Math.round(num(s[1]) * 60), blocks: [], lunch: null };
+      else out.warnings.push(`Skipped “${raw}” — couldn’t read it.`);
+      continue;
+    }
+    if (mode === 'extras') {
+      if ((m = raw.match(XITEM))) {
+        if (!exDate) { out.warnings.push(`Extra without a date: “${raw}”.`); continue; }
+        let mid = m[5]; const wk = mid.match(/(\d{1,2})\s*(?:gars|travailleurs?|hommes?|ouvriers?)\b/i);
+        if (!wk) { out.warnings.push(`No worker count in “${raw}”.`); continue; }
+        mid = mid.replace(wk[0], ' ').replace(/^[\s:,]+|[\s:,]+$/g, '').replace(/\s*,\s*$/, '').replace(/\s{2,}/g, ' ');
+        out.extras.push({ date: exDate, site: exSite || site || '', start: hm(m[1], m[2]), end: hm(m[3], m[4]), workers: +wk[1], desc: mid, logged: Math.round(num(m[6]) * 60) });
+        continue;
+      }
+      if (!isStruct(raw)) { exSite = raw; continue; }
+    }
+    if (day && (m = raw.match(LUNCH))) { day.lunch = m[5] ? { mode: 'minutes', minutes: +m[5] } : { mode: 'times', start: hm(m[1], m[2]), end: hm(m[3], m[4]) }; continue; }
+    if (day && (m = raw.match(BLOCK))) {
+      let bs = day.site, label = '';
+      const name = (m[1] || '').trim();
+      if (name.includes(' — ')) { const i = name.indexOf(' — '); bs = name.slice(0, i).trim(); label = name.slice(i + 3).trim(); headers.add(bs.toLowerCase()); }
+      else if (name && headers.has(name.toLowerCase())) bs = name;
+      else label = name;
+      day.blocks.push({ start: hm(m[2], m[3]), end: hm(m[4], m[5]), site: bs || '', label });
+      continue;
+    }
+    if (!isStruct(raw)) { finishDay(); site = raw; mode = 'days'; continue; }
+    out.warnings.push(`Skipped “${raw}”.`);
+  }
+  finishDay();
+  // Turn days into entries; when the logged hours need it, record the lunch that reproduces them.
+  const R = rulesOf(st);
+  out.entries = {};
+  for (const d of out.days) {
+    if (d.kind !== 'work') { out.entries[d.date] = { kind: d.kind }; continue; }
+    const blocks = d.blocks.length ? d.blocks : d.span ? [{ start: d.span[0], end: d.span[1], site: d.site || '', label: '' }] : [];
+    if (!blocks.length) { out.warnings.push(`${frDate(d.date)}: no times found.`); continue; }
+    blocks.forEach(b => { if (b.end <= b.start) b.end += 720; });
+    const e = { kind: 'work', blocks: blocks.sort((a, b) => a.start - b.start), lunch: d.lunch || { mode: 'default' }, pmBreak: 'auto' };
+    let c = calcDay(e, d.date, 0, Infinity, R);
+    if (!d.lunch && d.logged != null && (c.paid !== d.logged || c.needsLunch)) {
+      const need = c.elapsed + c.pm - d.logged;
+      if (need === 0) e.lunch = { mode: 'none' };
+      else if (need > 0 && need <= 180) e.lunch = { mode: 'minutes', minutes: need };
+      c = calcDay(e, d.date, 0, Infinity, R);
+    }
+    if (d.logged != null && c.paid !== d.logged) out.warnings.push(`${frDate(d.date)}: logged ${hrs(d.logged)}h, the rules give ${hrs(c.paid)}h.`);
+    out.entries[d.date] = e;
+  }
+  return out;
+}
+function applyImport(st, imp) {
+  const s = clone(st); let added = 0, skipped = 0, xAdded = 0;
+  for (const f of imp.feries) if (!ferieOn(s, f.date)) s.feries = feriesOf(s).concat([f]);
+  const dates = Object.keys(imp.entries).sort();
+  let last = null;
+  for (const d of dates) {
+    const e = imp.entries[d];
+    if (s.entries[d]) { skipped++; continue; }
+    s.entries[d] = e; added++;
+    if (e.kind === 'work') { for (const b of e.blocks) addKnownSite(s, b.site); const site = e.blocks[0].site; if (site && site !== last && siteAt(s, d) !== site) setSite(s, d, site); if (site) last = site; }
+  }
+  for (const x of imp.extras) {
+    if (s.extras.some(y => y.date === x.date && y.start === x.start && y.end === x.end && y.desc === x.desc)) continue;
+    addKnownSite(s, x.site);
+    s.extras.push({ id: newId(), date: x.date, site: x.site, start: x.start, end: x.end, workers: x.workers, desc: x.desc }); xAdded++;
+  }
+  for (const u of imp.bankUses || []) if (!weekBankUse(s, u.sun)) { s.bankUsed = s.bankUsed || []; s.bankUsed.push({ id: newId(), date: addDays(u.sun, 5), minutes: u.minutes, note: `Ajouté à la ${frWeekTitle(u.sun).replace(/^Semaine/, 'semaine')}`, weekSun: u.sun }); }
+  const checks = imp.totals.map(t => ({ ...t, computed: calcWeek(s, t.sun).total }));
+  return { state: s, added, skipped, extras: xAdded, checks };
+}
+
+/* ---------- extras ---------- */
+const extraTotal = x => (x.end - x.start) * x.workers;
+function extrasForWeek(st, sun) { const end = addDays(sun, 6); return st.extras.filter(x => x.date >= sun && x.date <= end).sort((a, b) => (a.date + pad(a.start)).localeCompare(b.date + pad(b.start))); }
+function groupExtras(list) {
+  const sites = new Map();
+  for (const x of list) {
+    if (!sites.has(x.site)) sites.set(x.site, new Map());
+    const dm = sites.get(x.site); if (!dm.has(x.date)) dm.set(x.date, []); dm.get(x.date).push(x);
+  }
+  return [...sites].map(([site, dm]) => ({ site, dates: [...dm].map(([date, items]) => ({ date, items })) }));
+}
+
+/* ---------- km (round trip to the day's jobsite) ---------- */
+const kmStr = k => String(Math.round(k * 10) / 10);
+function dayKm(st, e) {
+  if (!e || e.kind !== 'work') return null;
+  if (e.km != null && e.km !== '') return { km: +e.km, override: true };
+  const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))];
+  if (!sites.length) return { km: 0, missing: '' };
+  const one = (st.siteKm || {})[sites[0]];
+  if (one == null || one === '') return { km: 0, missing: sites[0] };
+  return { km: Math.round(one * 2 * 10) / 10, multi: sites.length > 1 };
+}
+function weekKm(st, sun) {
+  let km = 0; const missing = new Set(); let multi = 0;
+  for (const d of weekDates(sun)) { const r = dayKm(st, st.entries[d]); if (!r) continue; km += r.km; if (r.missing != null) missing.add(r.missing || 'no jobsite'); if (r.multi) multi++; }
+  return { km: Math.round(km * 10) / 10, missing: [...missing], multi };
+}
+
+/** Km log for a year (taxes): one line per worked day with km. Never part of the weekly summary. */
+function kmLog(st, year) {
+  const rows = [];
+  for (const date of Object.keys(st.entries).sort()) {
+    if (!date.startsWith(String(year))) continue;
+    const e = st.entries[date]; const r = dayKm(st, e); if (!r) continue;
+    const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
+    rows.push({ date, site: sites, km: r.km, missing: r.missing != null, override: !!r.override });
+  }
+  const total = Math.round(rows.reduce((a, r) => a + r.km, 0) * 10) / 10;
+  return { rows, total, missing: rows.filter(r => r.missing).length };
+}
+function kmLogText(st, year) {
+  const L = kmLog(st, year);
+  return [`Km ${year}`, ...L.rows.map(r => `${r.date} · ${r.site || '—'} · ${r.missing ? '? km' : kmStr(r.km) + ' km'}`), `Total ${year}: ${kmStr(L.total)} km`].join('\n');
+}
+
+/* ---------- banked hours ---------- */
+/** Banked hours used to fill a given week (shown in that week's summary). */
+const weekBankUse = (st, sun) => (st.bankUsed || []).filter(u => u.weekSun === sun).reduce((a, u) => a + u.minutes, 0);
+/** How much of the bank can fill this week: the hours missing to the target, capped by the bank. */
+function fillInfo(st, sun) {
+  const w = calcWeek(st, sun), used = weekBankUse(st, sun), B = bank(st);
+  const missing = Math.max(0, w.target - w.total - used);
+  return { worked: w.total, target: w.target, used, missing, balance: B.balance, canUse: Math.min(missing, Math.max(0, B.balance)), complete: w.complete };
+}
+function useBankForWeek(st, sun, minutes) {
+  const f = fillInfo(st, sun);
+  if (!(minutes > 0)) return { state: st, error: 'Enter how many hours.' };
+  if (minutes > f.balance) return { state: st, error: `Only ${hrs(Math.max(0, f.balance))}h in the bank.` };
+  if (minutes > f.missing) return { state: st, error: `This week only needs ${hrs(f.missing)}h.` };
+  const s = clone(st); s.bankUsed = s.bankUsed || [];
+  s.bankUsed.push({ id: newId(), date: addDays(sun, 5), minutes, note: `Ajouté à la ${frWeekTitle(sun).replace(/^Semaine/, 'semaine')}`, weekSun: sun });
+  return { state: s, msg: `${hrs(minutes)}h from the bank added to this week.` };
+}
+/** Hours over the week's target (40h, or 32h in a holiday week) are banked 1:1.
+ *  Weeks under target don't take hours out; hours used are logged by hand in bankUsed. */
+function bank(st) {
+  const suns = [...new Set(Object.keys(st.entries).map(weekStart))].sort();
+  const weeks = suns.map(sun => {
+    const w = calcWeek(st, sun);
+    // Which days pushed the week over target: walk the week in order, the part of each day past the target is banked from that day.
+    const days = []; let run = 0;
+    for (const d of w.days) { const p = d.calc ? d.calc.paid : 0; const over = Math.min(p, Math.max(0, run + p - w.target)); if (over > 0) days.push({ date: d.date, minutes: over }); run += p; }
+    return { sun, total: w.total, target: w.target, holiday: w.holiday, complete: w.complete, banked: Math.max(0, w.total - w.target), days };
+  }).filter(w => w.banked > 0);
+  const used = [...(st.bankUsed || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const added = [...(st.bankAdded || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const earned = weeks.reduce((a, w) => a + w.banked, 0), spent = used.reduce((a, u) => a + u.minutes, 0), addedSum = added.reduce((a, u) => a + u.minutes, 0);
+  // History in date order with the balance after each line (earned on a date counts before hours used that date).
+  const items = [...weeks.map(w => ({ type: 'earn', date: w.days[w.days.length - 1].date, minutes: w.banked, week: w })), ...added.map(u => ({ type: 'add', date: u.date, minutes: u.minutes, add: u })), ...used.map(u => ({ type: 'use', date: u.date, minutes: u.minutes, use: u }))]
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.type === 'use' ? 1 : 0) - (b.type === 'use' ? 1 : 0));
+  let bal = 0; for (const it of items) { bal += it.type === 'use' ? -it.minutes : it.minutes; it.balance = bal; }
+  return { weeks, used, added, earned, addedSum, spent, balance: earned + addedSum - spent, history: items };
+}
+
+/* ---------- search ---------- */
+const TAGS = {
+  overtime: 'overtime over banked bank surplus temps supplementaire supplementaires heures accumulees ot',
+  short: 'short short-day courte journee-courte', full: 'full full-day journee-complete complete',
+  split: 'split blocks blocs partage partagee', multisite: 'multi-site multisite two-sites plusieurs-chantiers deux-chantiers',
+  nolunch: 'no-lunch nolunch sans-diner pas-de-diner', lunch: 'lunch diner pause-repas pause repas',
+  rain: 'rain pluie conge off', off: 'conge off day-off',
+  ferie: 'ferie holiday statutory conge-ferie', workedFerie: 'worked-holiday travaille-ferie',
+  weekend: 'weekend fin-de-semaine', flag: 'flag flags check warning question verifier a-verifier attention',
+  pmbreak: 'pause-pm pm-break afternoon-break', km: 'km kilometrage',
+  extra: 'extra extras', used: 'used bank-used utilise banque conge-banque', added: 'added add bank-added deposit ajoute ajout banque before avant',
+  week: 'week semaine', under: 'under below short-week manque sous', incomplete: 'incomplete en-cours a-ce-jour'
+};
+// a tag line also matches its words with spaces ("short day", "no lunch", "pause repas")
+const tagText = k => TAGS[k] + ' ' + TAGS[k].replace(/-/g, ' ');
+function search(st, q) {
+  const raw = strip(q || '').trim(); if (!raw) return [];
+  // hour filters: ">9h", ">=8.5", "<6h", "9h+" — under 16h they filter days, above they filter weeks
+  const filters = []; let text = raw;
+  text = text.replace(/(>=|<=|>|<)\s*(\d+(?:[.,]\d+)?)\s*h?|(\d+(?:[.,]\d+)?)\s*h\s*\+/g, (m, op, n, n2) => { filters.push({ op: op || '>=', v: Math.round(parseFloat((n || n2).replace(',', '.')) * 60) }); return ' '; });
+  const phrases = ['short day', 'full day', 'no lunch', 'day off', 'pause repas', 'fin de semaine', 'temps supplementaire', 'multi site', 'two sites', 'bank used', 'short week', 'worked holiday'];
+  const terms = []; for (const p of phrases) if (text.includes(p)) { terms.push(p); text = text.replace(p, ' '); }
+  terms.push(...text.split(/\s+/).filter(Boolean));
+  const hit = t => { const s = strip(t); return terms.every(x => s.includes(x)); };
+  const pass = (min, kind) => filters.filter(f => (f.v > 16 * 60) === (kind === 'week')).every(f => f.op === '>' ? min > f.v : f.op === '<' ? min < f.v : f.op === '<=' ? min <= f.v : min >= f.v);
+  const wantDays = !filters.length || filters.some(f => f.v <= 16 * 60), wantWeeks = !filters.length || filters.some(f => f.v > 16 * 60);
+  const R = rulesOf(st); const out = [];
+  const B = bank(st); const bankedDays = new Map(); B.weeks.forEach(w => w.days.forEach(d => bankedDays.set(d.date, d.minutes)));
+  const dateWords = d => [d, enDate(d), frDate(d), EN_MON[ymd(d).m - 1], FR_MON[ymd(d).m - 1], ymd(d).y, frWeekTitle(weekStart(d))].join(' ');
+  // weeks
+  if (wantWeeks && (filters.length || terms.length)) for (const sun of [...new Set(Object.keys(st.entries).map(weekStart))].sort().reverse()) {
+    const w = calcWeek(st, sun);
+    const tags = [tagText('week'), w.total > w.target ? tagText('overtime') : '', w.complete && w.total < w.target ? tagText('under') : '', w.holiday ? tagText('ferie') : '', w.complete ? '' : tagText('incomplete')];
+    const txt = [frWeekTitle(sun), hrs(w.total) + 'h', ...tags].join(' ');
+    if ((!terms.length || hit(txt)) && pass(w.total, 'week')) out.push({ type: 'week', date: sun, week: w });
+  }
+  // days
+  if (wantDays) for (const date of Object.keys(st.entries).sort().reverse()) {
+    const e = st.entries[date];
+    const c = calcWeek(st, weekStart(date)).days.find(x => x.date === date).calc;
+    const parts = [dateWords(date)]; const fer = ferieOn(st, date);
+    if (fer) parts.push(fer, tagText('ferie'));
+    if ([0, 6].includes(dow(date))) parts.push(tagText('weekend'));
+    if (e.kind !== 'work') parts.push(tagText(e.kind === 'rain' ? 'rain' : 'off'));
+    else {
+      for (const b of e.blocks) parts.push(b.site, b.label, h24(b.start), h24(b.end), fr(b.start), fr(b.end));
+      parts.push(hrs(c.paid) + 'h', lunchFr(e, R));
+      const short = (c.last - c.first) < R.fullDayMin; parts.push(tagText(short ? 'short' : 'full'));
+      if (e.blocks.length > 1) parts.push(tagText('split'));
+      if (new Set(e.blocks.map(b => b.site).filter(Boolean)).size > 1) parts.push(tagText('multisite'));
+      if (e.lunch && e.lunch.mode === 'none') parts.push(tagText('nolunch'));
+      if (e.lunch && (e.lunch.mode === 'times' || e.lunch.mode === 'minutes')) parts.push(tagText('lunch'));
+      if (e.pmBreak && e.pmBreak !== 'auto') parts.push(tagText('pmbreak'));
+      if (e.km != null) parts.push(tagText('km'));
+      if (c.flags.length) parts.push(tagText('flag'), c.flags.map(f => FLAG_TEXT[f]).join(' '));
+      if (bankedDays.has(date)) parts.push(tagText('overtime'));
+      if (fer) parts.push(tagText('workedFerie'));
+    }
+    if ((!terms.length || hit(parts.join(' '))) && (!filters.length || (e.kind === 'work' && pass(c.paid, 'day')))) out.push({ type: 'day', date, entry: e, paid: c ? c.paid : 0, banked: bankedDays.get(date) || 0 });
+  }
+  // extras & banked hours used (text only)
+  if (!filters.length) {
+    for (const x of [...st.extras].sort((a, b) => b.date.localeCompare(a.date) || b.start - a.start)) {
+      if (hit([tagText('extra'), dateWords(x.date), x.site, x.desc, h24(x.start), h24(x.end), fr(x.start), fr(x.end), 'x' + x.workers, x.workers + ' workers gars'].join(' '))) out.push({ type: 'extra', date: x.date, extra: x });
+    }
+    for (const u of [...(st.bankUsed || [])].sort((a, b) => b.date.localeCompare(a.date))) {
+      if (hit([tagText('used'), dateWords(u.date), u.note, hrs(u.minutes) + 'h'].join(' '))) out.push({ type: 'used', date: u.date, use: u });
+    }
+    for (const u of [...(st.bankAdded || [])].sort((a, b) => b.date.localeCompare(a.date))) {
+      if (hit([tagText('added'), dateWords(u.date), u.note, hrs(u.minutes) + 'h'].join(' '))) out.push({ type: 'added', date: u.date, add: u });
+    }
+  }
+  return out.slice(0, 300);
+}
+
+/* ---------- reports & reminder ---------- */
+function weeksOver40(st) {
+  const suns = [...new Set(Object.keys(st.entries).map(weekStart))].sort().reverse();
+  // Over the week's target: 40h, or 32h in a férié week. Exactly at target doesn't count.
+  return suns.map(s => { const w = calcWeek(st, s); return { sun: s, total: w.total, target: w.target, holiday: w.holiday }; }).filter(w => w.total > w.target);
+}
+function reminderDue(st, now = new Date()) {
+  const r = st.settings && st.settings.reminder; if (!r || !r.on) return false;
+  const t = todayISO(now), d = dow(t), mins = nowMinutes(now), sun = weekStart(t);
+  if (st.copied && st.copied[sun]) return false;
+  return d > r.dow || (d === r.dow && mins >= r.time);
+}
+
+const TS = { weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
+})(this);
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'carpenter-timesheet-v1';
+const toMin = v => { if (!v) return null; const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => m == null ? '' : TS.h24(m);
+function normalize(o) {
+  const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
+  if (!o || !Array.isArray(o.siteList)) { r.siteList = []; r.sites.forEach(c => TS.addKnownSite(r, c.site)); Object.values(r.entries).forEach(en => (en.blocks || []).forEach(b => TS.addKnownSite(r, b.site))); }
+  return r;
+}
+let localAt = 0;
+/* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
+const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
+const nativePost = (name, body) => { try { window.webkit.messageHandlers[name].postMessage(body); return true; } catch (e) { return false; } };
+function loadLocal() {
+  if (NATIVE && window.__nativeState && window.__nativeState.state) { localAt = window.__nativeState.at || 0; return normalize(window.__nativeState.state); }
+  try { const j = localStorage.getItem(LS); if (!j) return null; const o = JSON.parse(j); localAt = o.at || 0; return normalize(o.state); } catch (e) { return null; }
+}
+async function copyText(t) {
+  if (NATIVE && window.webkit.messageHandlers.copy) return nativePost('copy', t);
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
+}
+let st = loadLocal() || TS.emptyState();
+let today = TS.todayISO();
+let viewSun = TS.weekStart(today);
+let draft = null, hist = [], editing = null, ref = null, writing = false, dirty = false, saveT = null;
+const ctx = () => ({ today, viewSun, sites: TS.knownSites(st) });
+
+/* ---------- saving & sync ---------- */
+function setSync(t) { $('#sync').textContent = t; }
+function persist() {
+  localAt = Date.now();
+  const payload = JSON.stringify({ at: localAt, state: st });
+  if (NATIVE) nativePost('store', payload);
+  try { localStorage.setItem(LS, payload); } catch (e) {}
+  clearTimeout(saveT); saveT = setTimeout(pushRemote, 600);
+}
+async function pushRemote() {
+  if (!ref) return; dirty = true; if (writing) return; writing = true;
+  while (dirty) {
+    dirty = false; const json = JSON.stringify(st);
+    try { await ref.set({ json, at: localAt }); setSync('Synced'); }
+    catch (e) {
+      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 1200 + Math.random() * 800)); try { await ref.set({ json, at: localAt }); setSync('Synced'); continue; } catch (e2) {} }
+      setSync(e && e.code === 'quota_exceeded' ? 'Sync full — saved on this device only' : 'Saved on this device only'); break;
+    }
+  }
+  writing = false;
+}
+(async () => {
+  if (NATIVE) { setSync('Saved on this iPhone'); return; }
+  if (typeof claude === 'undefined' || !claude.use) { setSync('Saved on this device only'); return; }
+  const timer = setTimeout(() => setSync('Sync not reachable yet — saved on this device'), 10000);
+  try {
+    const db = await claude.use('db'); const user = await claude.use('user');
+    const id = user ? await user.id() : null;
+    if (!db || !id) { clearTimeout(timer); setSync('Saved on this device only'); return; }
+    ref = db.collection('data/users/' + id).doc('timesheet');
+    ref.onSnapshot(snap => {
+      if (snap.metadata.fromCache) return;
+      clearTimeout(timer);
+      if (snap.metadata.hasPendingWrites) return;
+      if (!snap.exists) { setSync('Synced'); if (Object.keys(st.entries).length || st.extras.length) pushRemote(); return; }
+      const d = snap.data();
+      if (d.json === JSON.stringify(st)) { setSync('Synced'); return; }
+      if ((d.at || 0) > localAt) { try { st = normalize(JSON.parse(d.json)); localAt = d.at; localStorage.setItem(LS, JSON.stringify({ at: localAt, state: st })); } catch (e) {} render(); setSync('Synced'); }
+      else pushRemote();
+    }, () => { clearTimeout(timer); setSync('Saved on this device only'); });
+  } catch (e) { clearTimeout(timer); setSync('Saved on this device only'); }
+})();
+
+/* ---------- changes ---------- */
+let toastT;
+/* ---------- locked weeks: a finished week can't be changed until it's unlocked ---------- */
+const unlocked = new Set();
+const isLockedWeek = sun => TS.addDays(sun, 6) < today && !unlocked.has(sun);
+function lockedChange(a, b) {
+  const J = v => JSON.stringify(v == null ? null : v);
+  for (const d of new Set([...Object.keys(a.entries), ...Object.keys(b.entries)])) { const sun = TS.weekStart(d); if (isLockedWeek(sun) && J(a.entries[d]) !== J(b.entries[d])) return sun; }
+  const exOf = (s, sun) => J(s.extras.filter(x => TS.weekStart(x.date) === sun));
+  for (const sun of new Set([...a.extras, ...b.extras].map(x => TS.weekStart(x.date)))) if (isLockedWeek(sun) && exOf(a, sun) !== exOf(b, sun)) return sun;
+  const fillOf = (s, sun) => J((s.bankUsed || []).filter(u => u.weekSun === sun));
+  for (const sun of new Set([...(a.bankUsed || []), ...(b.bankUsed || [])].map(u => u.weekSun).filter(Boolean))) if (isLockedWeek(sun) && fillOf(a, sun) !== fillOf(b, sun)) return sun;
+  return null;
+}
+function toast(msg, canUndo) { $('#toastTxt').textContent = msg; $('#undo').hidden = !canUndo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
+function commit(next, msg, opts) {
+  const lk = !(opts && opts.force) && lockedChange(st, next);
+  if (lk) { toast(`${TS.frWeekTitle(lk)} is locked — unlock it first.`, false); return false; }
+  hist.push(st); if (hist.length > 40) hist.shift();
+  st = next; persist(); render();
+  toast(msg || 'Saved', true);
+  return true;
+}
+$('#undo').onclick = () => { if (!hist.length) return; st = hist.pop(); persist(); render(); $('#toast').hidden = true; };
+
+/* ---------- quick entry ---------- */
+function describe(it, r) {
+  const c = ctx(), out = [];
+  if (it.type === 'day' || it.type === 'update') for (const d of it.dates) {
+    const e = r.state.entries[d]; const w = TS.calcWeek(r.state, TS.weekStart(d)); const cd = w.days.find(x => x.date === d).calc;
+    const bl = e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + esc(b.site) : ''}${b.label ? ' · ' + esc(b.label) : ''}`).join(' + ');
+    const was = st.entries[d] ? ' <span class="hint">(replaces current)</span>' : '';
+    out.push(`<div><b>${TS.enDate(d)}</b> · ${bl} → <span class="num">${TS.hrs(cd.paid)}h</span>${it.type === 'day' ? was : ''}${cd.flags.map(f => `<div class="err" style="border:0;padding:2px 0">${esc(TS.FLAG_TEXT[f])}</div>`).join('')}</div>`);
+  } else if (it.type === 'off') for (const d of it.dates) out.push(`<div><b>${TS.enDate(d)}</b> · ${it.rain ? 'Congé — pluie' : 'Congé'}</div>`);
+  else if (it.type === 'extra') for (const d of it.dates) out.push(`<div><b>Extra · ${TS.enDate(d)}</b> · ${TS.h24(it.start)}–${TS.h24(it.end)} × ${it.workers} · ${esc(it.desc || '')} → <span class="num">${TS.hrs((it.end - it.start) * it.workers)}h</span> <span class="hint">(extras log only)</span></div>`);
+  else out.push(`<div>${esc(r.msg)}</div>`);
+  return out.join('') + (it.warnings || []).map(w => `<div class="err">${esc(w)}</div>`).join('');
+}
+const DP = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], picked = new Set();
+$('#dayPick').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button type="button" data-d="${i}" aria-pressed="false">${d}</button>`).join('');
+$('#dayPick').onclick = ev => { const b = ev.target.closest('[data-d]'); if (!b) return; const i = +b.dataset.d; picked.has(i) ? picked.delete(i) : picked.add(i); b.setAttribute('aria-pressed', picked.has(i)); preview(); };
+const clearPicked = () => { picked.clear(); $('#dayPick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); };
+// the typed line, with the tapped days in front of it
+const entryText = () => {
+  let v = $('#q').value; if (!v.trim()) return v;
+  const site = $('#qSite').value; if (site) v = `${v} @${site.replace(/\s+/g, '_')}`;
+  if (!picked.size) return v;
+  const days = [...picked].sort().map(i => DP[i]).join(' ');
+  return /^\s*extras?\b/i.test(v) ? v.replace(/^\s*(extras?\b)/i, `$1 ${days}`) : `${days} ${v}`;
+};
+function renderQSite() {
+  const cur = TS.siteAt(st, today) || '', sel = $('#qSite').value;
+  const list = TS.knownSites(st);
+  $('#qSite').innerHTML = `<option value="">${cur ? `Current (${esc(cur)})` : 'Current'}</option>` + list.filter(x => x !== cur).map(x => `<option value="${esc(x)}" ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
+}
+$('#qSite').addEventListener('change', () => preview());
+$('#qOff').onclick = () => {
+  const dates = picked.size ? [...picked].sort().map(i => TS.addDays(viewSun, i)) : [today];
+  const r = TS.apply(st, { type: 'off', dates, rain: false }, ctx());
+  if (r.error) { $('#preview').innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  if (!commit(r.state, r.msg)) return;
+  if (!picked.size) { viewSun = TS.weekStart(today); render(); }
+  clearPicked(); $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
+};
+function preview() {
+  const v = entryText(); const pv = $('#preview');
+  if (!v.trim()) { pv.innerHTML = ''; return; }
+  const it = TS.parse(v, ctx());
+  if (!it) { pv.innerHTML = ''; return; }
+  if (it.type === 'error') { pv.innerHTML = `<div class="err">${esc(it.message)}</div>`; return; }
+  const r = TS.apply(st, it, ctx());
+  const lk = !r.error && lockedChange(st, r.state);
+  pv.innerHTML = r.error ? `<div class="err">${esc(r.error)}</div>` : describe(it, r) + (lk ? `<div class="err">${esc(TS.frWeekTitle(lk))} is locked — unlock it first.</div>` : '');
+}
+$('#q').addEventListener('input', preview);
+$('#qform').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const it = TS.parse(entryText(), ctx()); if (!it) return;
+  const r = TS.apply(st, it, ctx());
+  if (r.error) { $('#preview').innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  if (!commit(r.state, r.msg)) return;
+  if (it.dates && it.dates.length) { viewSun = TS.weekStart(it.dates[0]); render(); }
+  $('#q').value = ''; clearPicked(); $('#qSite').value = ''; $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
+});
+const EX = ['6h30-3h15', '6:30-3:15', '630-315', '6.30-3.15', '7-4', '6h30 à 15h15', '6h30-15h15', 'hopital 630-315', '630-315 no lunch', '7-345 lunch 1215-130', '630-1230 lunch 30', 'Nacelle 630-10, Groupe Noël 10-315', 'add 1-315', 'rain', 'off', 'extra 815-9 x2 description', '@École']
+$('#examples').innerHTML = EX.map(e => `<button type="button">${esc(e)}</button>`).join('');
+$('#examples').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; $('#q').value = b.textContent; $('#q').focus(); preview(); };
+
+/* ---------- finish time ---------- */
+function todayStart() {
+  const e = st.entries[today]; if (e && e.kind === 'work' && e.blocks.length) return { min: Math.min(...e.blocks.map(b => b.start)), rec: true, fromEntry: true };
+  return null;
+}
+function renderFinish(keepInput) {
+  const rec = todayStart(); const inp = $('#fStart');
+  if (!keepInput) inp.value = rec ? TS.fr(rec.min) : '';
+  $('#finTitle').textContent = `What time can I finish? (${TS.enDate(today)})`;
+  const start = TS.clockMin(inp.value); const o = $('#fOut');
+  const p = TS.projectFinish(st, today, start == null ? 420 : start);
+  const loggedTxt = `${TS.hrs(p.logged)}h logged this week${p.todayLogged ? ' (today’s entry left out)' : ''} · target ${TS.hrs(p.target)}h`;
+  if (p.reached) { o.innerHTML = `<div class="answer">Target reached</div><p class="hint">${loggedTxt}</p>`; return; }
+  if (start == null) { o.innerHTML = `<p class="hint">${loggedTxt} · ${TS.hrs(p.remaining)}h to go</p>`; return; }
+  const cond = rec && rec.min === start ? `Started ${TS.h24(start)}` : `If you start at ${TS.h24(start)}`;
+  o.innerHTML = `<div class="hint">${cond}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not today' : TS.h24(p.finish)}</div>
+    <p class="hint">${TS.hrs(p.remaining)}h to go · ${esc(p.rule)} · ${loggedTxt}</p>
+    ${p.alt ? `<p>If you take lunch: <b>${TS.h24(p.alt.finish)}</b> <span class="hint">(${esc(p.alt.rule)})</span></p>` : ''}
+    ${p.provisional ? '<p class="err">Includes a day with an open lunch question.</p>' : ''}
+    ${p.notes.map(n => `<p class="err">${esc(n)}</p>`).join('')}
+    <div class="bar"><button class="btn small ghost" id="prefill">Put ${TS.h24(start)}–${TS.h24(p.finish)} in the entry box</button></div>`;
+  $('#prefill').onclick = () => { $('#q').value = `${TS.h24(start)}-${TS.h24(p.finish)}`; $('#q').focus(); preview(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+}
+$('#fStart').addEventListener('input', () => renderFinish(true));
+$('#fStart').addEventListener('blur', () => { const m = TS.clockMin($('#fStart').value); if (m != null) $('#fStart').value = TS.fr(m); });
+
+/* ---------- week log ---------- */
+function sameFor(date) { const src = TS.prevWorkDay(st, date); return src ? { src, text: src === TS.addDays(date, -1) ? 'Same as yesterday' : `Same as ${TS.enDate(src)}` } : null; }
+function siteOptions(cur) {
+  const list = TS.knownSites(st); if (cur && !list.some(x => x.toLowerCase() === cur.toLowerCase())) list.push(cur);
+  return `<option value="">No jobsite</option>` + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+}
+function dayHTML(d) {
+  const { date, entry: e, calc: c, ferie } = d;
+  const cls = ['day', e ? '' : 'empty', ferie ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
+  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}</div>`;
+  let head = '', body = '';
+  const locked = isLockedWeek(TS.weekStart(date));
+  const sm = !e && !locked && sameFor(date);
+  if (!e) head = `<span class="dsite">${ferie ? 'Férié — ' + esc(ferie) : ''}</span>${locked ? '<span class="hrs hint">—</span>' : sm ? `<button class="linkbtn" data-act="same">${esc(sm.text)}</button>` : '<span class="hrs hint">—</span>'}`;
+  else if (e.kind !== 'work') head = `<span class="dsite">${ferie ? 'Férié — ' + esc(ferie) : ''}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
+  else {
+    const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
+    head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
+    body = c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
+    const l = e.lunch || {}; const lt = l.mode === 'none' ? 'No lunch' : l.mode === 'times' ? `Lunch ${TS.h24(l.start)}–${TS.h24(l.end)}` : l.mode === 'minutes' ? `Lunch ${l.minutes} min` : '';
+    const extra = [lt, e.pmBreak === 'yes' ? 'No break taken' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
+    const kmOn = st.settings.km && st.settings.km.on; const k = kmOn && TS.dayKm(st, e);
+    const extra2 = [extra, k && k.missing == null ? `${TS.kmStr(k.km)} km${k.override ? ' (set for this day)' : ''}` : ''].filter(Boolean).join(' · ');
+    if (extra2) body += `<div class="blk"><span class="hint">${esc(extra2)}</span></div>`;
+    if (k && k.missing != null) body += `<div class="flag">${k.missing ? `No km set for ${esc(k.missing)} — add it under Settings › Jobsites.` : 'No jobsite on this day, so no km — pick one under Edit › More options.'}</div>`;
+    if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
+    body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button><button data-act="ln-type">Enter lunch times</button></div>` : ''}</div>`).join('');
+  }
+  if (e && ferie) body = `<div class="blk"><span class="fer">Férié — ${esc(ferie)}</span></div>` + body;
+  return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
+}
+function editorHTML(date, e, saved) {
+  const blocks = e && e.kind === 'work' ? e.blocks : [{ start: null, end: null, site: TS.siteAt(st, date) || TS.siteAt(st, today) || '', label: '' }];
+  const sm = sameFor(date);
+  return `<div class="ed">
+    <div class="blocks">${blocks.map(blockRow).join('')}</div>
+    <div class="moreonly more">
+      <label class="chk"><input type="checkbox" class="nolunch" ${e && e.kind === 'work' && e.lunch && e.lunch.mode === 'none' ? 'checked' : ''}> No lunch taken</label>
+      <label class="chk"><input type="checkbox" class="nobreak" ${e && e.kind === 'work' && e.pmBreak === 'yes' ? 'checked' : ''}> No break taken</label>
+      <div><button class="btn small ghost" type="button" data-act="addb">+ Add a block (split day)</button></div>
+      ${st.settings.km && st.settings.km.on ? `<label class="stack-l">Km driven this day (blank = jobsite round trip)<input class="kmo" inputmode="decimal" autocomplete="off" placeholder="auto" value="${e && e.km != null ? esc(e.km) : ''}"></label>` : ''}
+      ${saved ? '<button class="linkbtn" type="button" data-act="clear">Clear this day</button>' : ''}
+    </div>
+    <div class="err edErr"></div>
+    <div class="bar"><button class="btn small" type="button" data-act="save">Save</button><button class="btn small ghost" type="button" data-act="cancel">Cancel</button>${sm ? `<button class="btn small ghost" type="button" data-act="same-ed">${esc(sm.text)}</button>` : ''}<button class="linkbtn" type="button" data-act="more">More options</button></div>
+  </div>`;
+}
+function blockRow(b) {
+  return `<div class="bwrap"><div class="brow"><label>Started<input class="bs tt" inputmode="decimal" autocomplete="off" placeholder="630" value="${b.start != null ? TS.fr(b.start) : ''}"></label><label>Finished<input class="be tt" inputmode="decimal" autocomplete="off" placeholder="315" value="${b.end != null ? TS.fr(b.end) : ''}"></label></div>
+    <div class="bsub moreonly"><label>Jobsite<select class="bsite">${siteOptions(b.site || '')}</select></label><button class="linkbtn" type="button" data-act="rmb">Remove this block</button></div></div>`;
+}
+/* The edit form has times, jobsite, blocks and km only. Lunch, break and "billed to" already on the day are kept as they are. */
+function readEditor(row, date) {
+  const base = draft || st.entries[date]; const prev = base && base.kind === 'work' ? base : null;
+  const wraps = [...row.querySelectorAll('.bwrap')];
+  if (!wraps.length) throw new Error('Add at least one block.');
+  const blocks = wraps.map((w, i) => {
+    const r = TS.parseTimes(w.querySelector('.bs').value, w.querySelector('.be').value);
+    if (r.error) throw new Error((wraps.length > 1 ? `Block ${i + 1}: ` : '') + r.error);
+    return { start: r.start, end: r.end, site: w.querySelector('.bsite').value, label: prev && prev.blocks[i] ? prev.blocks[i].label || '' : '' };
+  });
+  let lunch = prev ? prev.lunch : { mode: 'default' }, pmBreak = prev ? prev.pmBreak : 'auto';
+  const nl = row.querySelector('.nolunch'), nb = row.querySelector('.nobreak');
+  if (nl) { if (nl.checked) lunch = { mode: 'none' }; else if (lunch && lunch.mode === 'none') lunch = { mode: 'default' }; }
+  if (nb) { if (nb.checked) pmBreak = 'yes'; else if (pmBreak === 'yes') pmBreak = 'auto'; }
+  const out = { kind: 'work', blocks: blocks.sort((a, b) => a.start - b.start), lunch, pmBreak };
+  const ko = row.querySelector('.kmo');
+  if (ko && ko.value.trim() !== '') { const v = +ko.value.replace(',', '.'); if (!(v >= 0)) throw new Error('Km must be a number.'); out.km = v; }
+  else if (!ko && prev && prev.km != null) out.km = prev.km;
+  return out;
+}
+// tidy typed times when leaving a field: "630" → "6h30", finish "315" → "15h15"
+$('#days').addEventListener('focusout', ev => {
+  const t = ev.target; if (!t.classList || !t.classList.contains('tt')) return;
+  const box = t.closest('.bwrap') || t.closest('.two'); if (!box) return;
+  const a = box.querySelector('.bs, .ls'), b = box.querySelector('.be, .le');
+  if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value, a.classList.contains('ls') ? 'lunch' : undefined); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
+  else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
+});
+$('#days').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+  const row = ev.target.closest('.day'); const s = row && row.querySelector('[data-act="save"]'); if (s) { ev.preventDefault(); s.click(); }
+});
+$('#days').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const row = b.closest('.day'); const date = row.dataset.date; const act = b.dataset.act;
+  const n = () => JSON.parse(JSON.stringify(st));
+  const focusFirst = () => { const f = $('#days').querySelector(`[data-date="${date}"] .bs`); if (f) f.focus(); };
+  if (act === 'edit') { editing = date; draft = null; renderDays(); focusFirst(); return; }
+  if (act === 'cancel') { editing = null; draft = null; renderDays(); return; }
+  if (act === 'same') { const sm = sameFor(date); if (!sm) return; commit(TS.copyDay(st, sm.src, date), `${TS.enDate(date)}: same as ${TS.enDate(sm.src)}.`); return; }
+  if (act === 'same-ed') { const sm = sameFor(date); if (!sm) return; draft = JSON.parse(JSON.stringify(st.entries[sm.src])); renderDays(); row.querySelector; $('#days').querySelector(`[data-date="${date}"] .edErr`).textContent = `Copied from ${TS.enDate(sm.src)} — tap Save to keep it.`; return; }
+  if (act === 'more') { const ed = row.querySelector('.ed'); const open = ed.classList.toggle('open'); b.textContent = open ? 'Fewer options' : 'More options'; return; }
+  if (act === 'ln-type') { $('#q').value = `${TS.EN_DAYS[TS.dow(date)].toLowerCase()} lunch `; $('#q').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); preview(); return; }
+  if (act === 'ln-none' || act === 'ln-30') { const s = n(); s.entries[date].lunch = act === 'ln-none' ? { mode: 'none' } : { mode: 'minutes', minutes: TS.rulesOf(st).lunch }; commit(s, `${TS.enDate(date)}: ${act === 'ln-none' ? 'no lunch' : TS.rulesOf(st).lunch + ' min lunch'}.`); return; }
+  if (act === 'addb') { const wraps = row.querySelectorAll('.bwrap'); const last = wraps[wraps.length - 1]; const lr = last ? TS.parseTimes(last.querySelector('.bs').value, last.querySelector('.be').value) : {}; const t = document.createElement('div'); t.innerHTML = blockRow({ start: lr.error ? null : lr.end, end: null, site: last ? last.querySelector('.bsite').value : '', label: '' }); row.querySelector('.blocks').append(t.firstElementChild); return; }
+  if (act === 'rmb') { if (row.querySelectorAll('.bwrap').length > 1) b.closest('.bwrap').remove(); return; }
+  if (act === 'clear') { const s = n(); delete s.entries[date]; editing = null; draft = null; commit(s, `${TS.enDate(date)} cleared.`); return; }
+  if (act === 'save') {
+    try { const e = readEditor(row, date); const s = n(); s.entries[date] = e; editing = null; draft = null; commit(s, `${TS.enDate(date)} saved.`); }
+    catch (er) { row.querySelector('.edErr').textContent = er.message; }
+  }
+});
+function renderDays() {
+  const w = TS.calcWeek(st, viewSun);
+  $('#days').innerHTML = w.days.map(dayHTML).join('');
+  const kmOn = st.settings.km && st.settings.km.on; $('#kmWeek').hidden = !kmOn;
+  if (kmOn) { const k = TS.weekKm(st, viewSun); $('#kmWeek').textContent = `Km this week (to jobsite and back): ${TS.kmStr(k.km)} km${k.missing.length ? ' · some days missing km' : ''}`; }
+  return w;
+}
+
+/* ---------- extras ---------- */
+let exEditing = null;
+function renderExtras() {
+  const list = TS.extrasForWeek(st, viewSun);
+  $('#extras').innerHTML = list.length ? TS.groupExtras(list).map(g => `<div class="ex-site">${esc(g.site || 'No jobsite')}</div>` + g.dates.map(dg => `<div class="ex-date">${TS.enDate(dg.date)}</div>` + dg.items.map(x => `<div class="ex"><span>${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}${x.desc ? ' · ' + esc(x.desc) : ''}</span><span class="t">Total : ${TS.hrs(TS.extraTotal(x))}h</span>${isLockedWeek(viewSun) ? '' : `<button class="linkbtn" data-edit="${esc(x.id)}">Edit</button>${sampleFn && x.desc ? `<button class="linkbtn" data-fix="${esc(x.id)}">Fix wording</button>` : ''}<button class="linkbtn" data-id="${esc(x.id)}">Delete</button>`}</div>`).join('')).join('')).join('') : '<p class="hint" style="margin:0">No extras this week.</p>';
+  renderExForm();
+  const lk = isLockedWeek(viewSun); $('#exOpen').hidden = lk || !$('#exBox').hidden; if (lk) { $('#exBox').hidden = true; exEditing = null; }
+}
+function renderExForm(x) {
+  const days = TS.weekDates(viewSun);
+  const cur = $('#exDay').value;
+  const def = x ? x.date : (days.includes(cur) ? cur : days.includes(today) ? today : days[1]);
+  const opts = x && !days.includes(x.date) ? [x.date, ...days] : days;
+  $('#exDay').innerHTML = opts.map(d => `<option value="${d}" ${d === def ? 'selected' : ''}>${TS.enDate(d)}</option>`).join('');
+  const curSite = $('#exSite').value;
+  const site = x ? x.site : (curSite || TS.siteAt(st, def) || TS.siteAt(st, today) || '');
+  $('#exSite').innerHTML = siteOptions(site);
+  if (x) { $('#exS').value = TS.fr(x.start); $('#exE').value = TS.fr(x.end); $('#exW').value = x.workers; $('#exD').value = x.desc || ''; }
+  if (!x) $('#exFixOut').textContent = '';
+  $('#exFormTitle').textContent = exEditing ? 'Edit extra' : 'Add an extra';
+  $('#exSubmit').textContent = exEditing ? 'Save changes' : 'Add extra';
+  exTotal();
+}
+function exTotal() {
+  const r = TS.parseTimes($('#exS').value, $('#exE').value); const w = parseInt($('#exW').value, 10);
+  $('#exT').textContent = !r.error && w >= 1 ? `${TS.hrs((r.end - r.start) * w)}h` : '—';
+}
+['#exS', '#exE', '#exW'].forEach(id => $(id).addEventListener('input', exTotal));
+$('#exForm').addEventListener('focusout', ev => {
+  if (ev.target.id !== 'exS' && ev.target.id !== 'exE') return;
+  const a = $('#exS'), b = $('#exE');
+  if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
+  else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
+});
+$('#exForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const err = t => { $('#exErr').textContent = t; };
+  const r = TS.parseTimes($('#exS').value, $('#exE').value); if (r.error) return err(r.error);
+  const w = parseInt($('#exW').value, 10); if (!(w >= 1)) return err('How many workers?');
+  const item = { id: exEditing || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#exDay').value, site: $('#exSite').value, start: r.start, end: r.end, workers: w, desc: $('#exD').value.trim() };
+  const s = JSON.parse(JSON.stringify(st));
+  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? item : x); else s.extras.push(item);
+  const msg = `${exEditing ? 'Extra updated' : 'Extra added'}: ${TS.enDate(item.date)}, ${TS.hrs((item.end - item.start) * w)}h.`;
+  exEditing = null; err(''); ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exBox').hidden = true; $('#exOpen').hidden = false;
+  commit(s, msg);
+});
+$('#exCancel').onclick = () => { exEditing = null; ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exErr').textContent = ''; $('#exBox').hidden = true; $('#exOpen').hidden = false; renderExForm(); };
+$('#exOpen').onclick = () => { exEditing = null; renderExForm(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exS').focus(); };
+$('#extras').addEventListener('click', ev => {
+  const fx = ev.target.closest('[data-fix]');
+  if (fx) { const x = st.extras.find(y => y.id === fx.dataset.fix); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); fixWording(); return; }
+  const ed = ev.target.closest('[data-edit]');
+  if (ed) { const x = st.extras.find(y => y.id === ed.dataset.edit); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); $('#exS').focus(); return; }
+  const b = ev.target.closest('[data-id]'); if (!b) return;
+  const s = JSON.parse(JSON.stringify(st)); s.extras = s.extras.filter(x => x.id !== b.dataset.id); if (exEditing === b.dataset.id) exEditing = null; commit(s, 'Extra deleted.');
+});
+
+/* ---------- summary, reports, settings ---------- */
+function renderSummary(w) {
+  $('#sum').value = TS.summary(st, viewSun);
+  const warn = [];
+  if (w.pending) warn.push(`${w.pending} day${w.pending > 1 ? 's have' : ' has'} an open lunch question — the total may change.`);
+  const other = w.days.filter(d => d.calc && d.calc.flags.some(f => f !== 'lunchQ')).length;
+  if (other) warn.push(`${other} day${other > 1 ? 's use' : ' uses'} a rule you haven’t confirmed — see the week log.`);
+  $('#sumWarn').innerHTML = warn.map(t => `<div class="flag" style="margin:0 0 8px">${esc(t)}</div>`).join('');
+}
+$('#copy').onclick = async () => {
+  const t = $('#sum').value;
+  try { if (!(await copyText(t))) throw 0; $('#copyMsg').textContent = 'Copied. Paste it into your message.'; }
+  catch (e) { const a = $('#sum'); a.focus(); a.select(); $('#copyMsg').textContent = 'Text selected — copy it from the menu.'; }
+  const s = JSON.parse(JSON.stringify(st)); s.copied = s.copied || {}; s.copied[viewSun] = Date.now(); st = s; persist(); renderHeader();
+};
+function renderOver() {
+  const o = TS.weeksOver40(st);
+  $('#over').innerHTML = o.length ? o.map(w => `<button class="sr" data-sun="${w.sun}"><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''} · +${TS.hrs(w.total - w.target)}h</span></button>`).join('') : '<p class="hint" style="margin:0">No week over target yet.</p>';
+}
+$('#over').addEventListener('click', ev => { const b = ev.target.closest('[data-sun]'); if (!b) return; viewSun = b.dataset.sun; render(); showTab('week', true); });
+function renderSettings() {
+  const r = st.settings.reminder;
+  $('#remOn').checked = !!r.on; $('#remDow').value = String(r.dow); $('#remTime').value = TS.fr(r.time);
+  const ks = TS.knownSites(st), cur = TS.siteAt(st, today) || '';
+  $('#curSite').innerHTML = siteOptions(cur);
+  const kmOn = !!(st.settings.km && st.settings.km.on); $('#kmOn').checked = kmOn;
+  $('#siteListEl').innerHTML = ks.length ? ks.map(x => `<div class="ex"><span>${esc(x)}${x === cur ? ' <span class="hint">· current</span>' : ''}</span>${kmOn ? `<label class="hint" style="display:inline-flex;align-items:center;gap:6px">km one way<input data-km="${esc(x)}" inputmode="decimal" autocomplete="off" style="width:5.5em" value="${st.siteKm && st.siteKm[x] != null ? esc(st.siteKm[x]) : ''}"></label>` : ''}<button class="linkbtn" data-rm="${esc(x)}">Remove</button></div>`).join('') : '<p class="hint" style="margin:0">No jobsites yet.</p>';
+  $('#kmLogBox').hidden = !kmOn;
+  if (kmOn) {
+    const years = [...new Set([today.slice(0, 4), ...Object.keys(st.entries).map(d => d.slice(0, 4))])].sort().reverse();
+    const sel = $('#kmYear').value && years.includes($('#kmYear').value) ? $('#kmYear').value : years[0];
+    $('#kmYear').innerHTML = years.map(y => `<option ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
+    const L = TS.kmLog(st, sel);
+    $('#kmTotal').textContent = `${sel}: ${TS.kmStr(L.total)} km over ${L.rows.length} day${L.rows.length === 1 ? '' : 's'}${L.missing ? ` · ${L.missing} day${L.missing > 1 ? 's' : ''} missing km` : ''}`;
+    $('#kmLogTxt').value = TS.kmLogText(st, sel);
+  }
+  $('#sites').innerHTML = st.sites.length ? st.sites.map(c => `<div class="ex"><span>${esc(c.site)} — from ${TS.enDate(c.from)} ${c.from.slice(0, 4)}</span><button class="linkbtn" data-from="${c.from}">Remove</button></div>`).join('') : 'No jobsite set yet.';
+}
+$('#remDow').innerHTML = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => `<option value="${i}">${d}</option>`).join('');
+/* Phone notification: scheduled by the iPhone app (TestFlight build). In a browser there is no bridge, so only the in-app banner shows. */
+const nativeBridge = () => {
+  try { const C = window.Capacitor; if (C && C.Plugins && C.Plugins.LocalNotifications) return 'capacitor'; } catch (e) {}
+  try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.reminder) return 'webkit'; } catch (e) {}
+  return null;
+};
+async function syncNativeReminder() {
+  const r = st.settings.reminder, kind = nativeBridge(); if (!kind) return;
+  const msg = { on: !!r.on, weekday: r.dow + 1, hour: Math.floor(r.time / 60), minute: r.time % 60, title: 'Timesheet', body: 'Time to copy this week’s summary.' };   // weekday: 1 = Sunday (iOS)
+  try {
+    if (kind === 'webkit') { window.webkit.messageHandlers.reminder.postMessage(msg); return; }
+    const LN = window.Capacitor.Plugins.LocalNotifications;
+    await LN.cancel({ notifications: [{ id: 1 }] });
+    if (!msg.on) return;
+    const p = await LN.requestPermissions(); if (p.display !== 'granted') return;
+    await LN.schedule({ notifications: [{ id: 1, title: msg.title, body: msg.body, schedule: { on: { weekday: msg.weekday, hour: msg.hour, minute: msg.minute }, allowWhileIdle: true } }] });
+  } catch (e) {}
+}
+const saveRem = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.reminder = { on: $('#remOn').checked, dow: +$('#remDow').value, time: TS.clockMin($('#remTime').value) ?? 900 }; commit(s, 'Reminder updated.'); syncNativeReminder(); };
+['#remOn', '#remDow', '#remTime'].forEach(id => $(id).addEventListener('change', saveRem));
+$('#siteForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const name = $('#newSite').value.trim(); if (!name) return;
+  if (TS.knownSites(st).some(x => x.toLowerCase() === name.toLowerCase())) { $('#newSite').value = ''; return; }
+  const s = JSON.parse(JSON.stringify(st)); TS.addKnownSite(s, name); let msg = `Jobsite ${name} added.`;
+  if (!TS.siteAt(s, today)) { TS.setSite(s, today, name); msg += ' It’s now your current jobsite.'; }
+  $('#newSite').value = ''; commit(s, msg);
+});
+$('#curSite').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); TS.setSite(s, today, ev.target.value); commit(s, ev.target.value ? `Current jobsite: ${ev.target.value} (from today; earlier days unchanged).` : 'No current jobsite from today.'); });
+$('#kmYear').addEventListener('change', renderSettings);
+$('#kmCopy').onclick = async () => { try { if (!(await copyText($('#kmLogTxt').value))) throw 0; $('#kmMsg').textContent = 'Km log copied.'; } catch (e) { $('#kmLogTxt').focus(); $('#kmLogTxt').select(); $('#kmMsg').textContent = 'Text selected — copy it from the menu.'; } };
+$('#kmOn').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.km = { on: ev.target.checked }; commit(s, ev.target.checked ? 'Km tracking on. Enter one-way km for each jobsite.' : 'Km tracking off.'); });
+$('#siteListEl').addEventListener('change', ev => { const i = ev.target.closest('[data-km]'); if (!i) return; const s = JSON.parse(JSON.stringify(st)); s.siteKm = s.siteKm || {}; const v = i.value.trim().replace(',', '.'); if (v === '') delete s.siteKm[i.dataset.km]; else if (+v >= 0) s.siteKm[i.dataset.km] = +v; else return; commit(s, `${i.dataset.km}: ${v || 'no'} km one way.`); });
+$('#siteListEl').addEventListener('click', ev => { const b = ev.target.closest('[data-rm]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.siteList = (s.siteList || []).filter(x => x !== b.dataset.rm); commit(s, `${b.dataset.rm} removed from your jobsites. Logged days unchanged.`); });
+$('#sites').addEventListener('click', ev => { const b = ev.target.closest('[data-from]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.sites = s.sites.filter(c => c.from !== b.dataset.from); commit(s, 'Jobsite change removed (logged days unchanged).'); });
+
+/* ---------- hour rules ---------- */
+function renderRules() {
+  const R = TS.rulesOf(st); const a = document.activeElement;
+  if (a !== $('#rFull')) $('#rFull').value = TS.hrs(R.fullDayMin);
+  if (a !== $('#rLunch')) $('#rLunch').value = R.lunch;
+  if (a !== $('#rPm')) $('#rPm').value = R.pmBreak;
+}
+function saveRules() {
+  const f = parseFloat($('#rFull').value.replace(',', '.')), l = parseInt($('#rLunch').value, 10), p = parseInt($('#rPm').value, 10);
+  if (!(f > 0 && f <= 16) || !(l >= 0 && l <= 180) || !(p >= 0 && p <= 120)) { renderRules(); return; }
+  const s = JSON.parse(JSON.stringify(st)); s.settings.rules = { fullDayMin: Math.round(f * 60), lunch: l, pmBreak: p };
+  commit(s, `Rules: full day ${TS.hrs(Math.round(f * 60))}h+, lunch ${l} min, break ${p} min. All weeks recalculated.`);
+}
+['#rFull', '#rLunch', '#rPm'].forEach(id => $(id).addEventListener('change', saveRules));
+$('#rReset').onclick = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.rules = { ...TS.DEFAULT_RULES }; commit(s, 'Rules back to 8h, 30 min, 15 min.'); };
+
+/* ---------- search ---------- */
+const S_HINT = '';
+const S_CHIPS = ['overtime', 'added', 'short day', 'full day', 'no lunch', 'pause-repas', 'split', 'two sites', 'pluie', 'congé', 'férié', 'weekend', 'check', 'extra', 'used', '>9h', '<6h', '>40h'];
+$('#sChips').innerHTML = S_CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join('');
+$('#sChips').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; $('#sq').value = b.textContent; renderSearch(); };
+function renderSearch() {
+  const q = $('#sq').value; const res = TS.search(st, q);
+  $('#sChips').hidden = !!q.trim();
+  if (!q.trim()) { $('#sres').innerHTML = ''; $('#sCount').textContent = S_HINT; return; }
+  $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : 'Nothing found.') + ' · <button type="button" class="linkbtn" id="sClear">Clear</button>';
+  $('#sClear').onclick = () => { $('#sq').value = ''; renderSearch(); $('#sq').focus(); };
+  $('#sres').innerHTML = res.map(r => {
+    const yr = r.date.slice(0, 4);
+    if (r.type === 'week') { const w = r.week; const d = w.total - w.target; return `<button class="sr" data-go="${r.date}" data-to="week"><span class="tag">Week</span><b>${esc(TS.frWeekTitle(r.date))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''}${d > 0 ? ` · +${TS.hrs(d)}h over` : ''}${w.complete ? '' : ' · not finished'}</span></button>`; }
+    if (r.type === 'added') { const u = r.add; return `<button class="sr" data-go="${r.date}" data-to="bank"><span class="tag">Bank</span><b>Added ${TS.enDate(r.date)} ${yr}</b><span class="t">+${TS.hrs(u.minutes)}h</span><span class="s">${u.note ? esc(u.note) : 'Hours added to the bank'}</span></button>`; }
+    if (r.type === 'used') { const u = r.use; return `<button class="sr" data-go="${r.date}" data-to="bank"><span class="tag">Bank</span><b>Used ${TS.enDate(r.date)} ${yr}</b><span class="t">−${TS.hrs(u.minutes)}h</span><span class="s">${u.note ? esc(u.note) : 'Banked hours used'}</span></button>`; }
+    if (r.type === 'extra') { const x = r.extra; return `<button class="sr" data-go="${r.date}" data-to="extrasCard"><span class="tag">Extra</span><b>${TS.enDate(r.date)} ${yr}</b><span class="t">${TS.hrs(TS.extraTotal(x))}h</span><span class="s">${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}${x.site ? ' · ' + esc(x.site) : ''}${x.desc ? ' · ' + esc(x.desc) : ''}</span></button>`; }
+    const e = r.entry; const fer = TS.ferieOn(st, r.date);
+    const what = e.kind !== 'work' ? (e.kind === 'rain' ? 'Congé — pluie' : 'Congé') : e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + esc(b.site) : ''}${b.label ? ' · ' + esc(b.label) : ''}`).join(' + ');
+    return `<button class="sr" data-go="${r.date}" data-to="week"><b>${TS.enDate(r.date)} ${yr}</b><span class="t">${TS.hrs(r.paid)}h</span><span class="s">${what}${fer ? ' · férié' : ''}${r.banked ? ` · +${TS.hrs(r.banked)}h banked` : ''}</span></button>`;
+  }).join('');
+}
+$('#sq').addEventListener('input', renderSearch);
+$('#sres').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
+
+/* ---------- banked hours ---------- */
+function parseHours(v) {
+  v = String(v || '').trim().toLowerCase().replace(',', '.');
+  let m = v.match(/^(\d{1,3})\s*h\s*(\d{1,2})?$/); if (m) return +m[1] * 60 + (m[2] ? +m[2] : 0);
+  m = v.match(/^\d{1,3}(\.\d+)?$/); if (m) return Math.round(parseFloat(v) * 60);
+  return null;
+}
+function renderBank() {
+  const B = TS.bank(st);
+  $('#bankBal').innerHTML = `${TS.hrs(B.balance)}<small>h</small>`;
+  $('#bankSub').textContent = `Earned ${TS.hrs(B.earned)}h${B.addedSum ? ` · added ${TS.hrs(B.addedSum)}h` : ''} · used ${TS.hrs(B.spent)}h`;
+  if (!$('#buDate').value) $('#buDate').value = today;
+  $('#bankHist').innerHTML = B.history.length ? [...B.history].reverse().map(h => {
+    const yr = h.date.slice(0, 4);
+    if (h.type === 'add') { const u = h.add; return `<div class="hist add"><div class="hh"><span class="amt">+${TS.hrs(u.minutes)}h</span><b>Added ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-ba="${esc(u.id)}">Delete</button></div>`; }
+    if (h.type === 'use') { const u = h.use; return `<div class="hist use"><div class="hh"><span class="amt">−${TS.hrs(u.minutes)}h</span><b>Used ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-bu="${esc(u.id)}">Delete</button></div>`; }
+    const w = h.week;
+    return `<button class="hist earn" data-bsun="${w.sun}"><div class="hh"><span class="amt">+${TS.hrs(w.banked)}h</span><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>
+      <div class="s">${w.days.map(d => `${TS.enDate(d.date)} +${TS.hrs(d.minutes)}h`).join(' · ')}</div>
+      <div class="s">${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.holiday ? ' (holiday week)' : ''}${w.complete ? '' : ' · week not finished'}</div></button>`;
+  }).join('') : '<p class="hint" style="margin:0">Nothing banked yet.</p>';
+}
+function bankEntry(dir) {
+  const m = parseHours($('#buH').value), d = $('#buDate').value;
+  if (!d) { $('#buErr').textContent = 'Pick a date.'; return; }
+  if (!(m > 0)) { $('#buErr').textContent = 'Enter hours, like 8, 7.5 or 7h30.'; return; }
+  const s = JSON.parse(JSON.stringify(st)); const key = dir === 'add' ? 'bankAdded' : 'bankUsed'; s[key] = s[key] || [];
+  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim() });
+  $('#buErr').textContent = ''; $('#buH').value = ''; $('#buN').value = '';
+  commit(s, dir === 'add' ? `${TS.hrs(m)}h added to the bank.` : `${TS.hrs(m)}h taken from the bank.`);
+}
+$('#buForm').addEventListener('submit', ev => { ev.preventDefault(); bankEntry('use'); });
+$('#buAdd').onclick = () => bankEntry('add');
+$('#bankHist').addEventListener('click', ev => { const b = ev.target.closest('[data-bu]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.bankUsed = (s.bankUsed || []).filter(u => u.id !== b.dataset.bu); commit(s, 'Removed — hours back in the bank.'); });
+$('#bankHist').addEventListener('click', ev => { const ba = ev.target.closest('[data-ba]'); if (ba) { const s = JSON.parse(JSON.stringify(st)); s.bankAdded = (s.bankAdded || []).filter(u => u.id !== ba.dataset.ba); commit(s, 'Added hours removed.'); return; } if (ev.target.closest('[data-bu]')) return; const b = ev.target.closest('[data-bsun]'); if (!b) return; viewSun = b.dataset.bsun; editing = null; render(); showTab('week', true); });
+
+/* ---------- fériés ---------- */
+function renderFeries() {
+  const list = [...TS.feriesOf(st)].sort((a, b) => a.date.localeCompare(b.date));
+  const years = [...new Set(list.map(f => f.date.slice(0, 4)))];
+  const ty = today.slice(0, 4);
+  $('#ferList').innerHTML = years.map(y => {
+    const rows = list.filter(f => f.date.startsWith(y)).map(f => `<div class="ex"><span>${esc(TS.frDate(f.date))} — ${esc(f.name)}</span><button class="linkbtn" data-fer="${f.date}">Remove</button></div>`).join('');
+    return `<details ${y >= ty ? 'open' : ''}><summary>${y}${y < ty ? ' (past)' : ''}</summary>${rows}</details>`;
+  }).join('') || '<p class="hint">No holidays.</p>';
+}
+$('#ferForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const d = $('#ferDate').value, n = $('#ferName').value.trim();
+  if (!d || !n) { $('#ferErr').textContent = 'Enter a date and a name.'; return; }
+  const s = JSON.parse(JSON.stringify(st)); s.feries = TS.feriesOf(s).filter(f => f.date !== d).concat([{ date: d, name: n }]);
+  $('#ferErr').textContent = ''; $('#ferDate').value = ''; $('#ferName').value = '';
+  commit(s, `Férié added: ${TS.frDate(d)} ${d.slice(0, 4)}.`);
+});
+$('#ferList').addEventListener('click', ev => { const b = ev.target.closest('[data-fer]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.feries = TS.feriesOf(s).filter(f => f.date !== b.dataset.fer); commit(s, 'Férié removed.'); });
+
+/* ---------- import ---------- */
+let pendingImport = null;
+$('#impCheck').onclick = () => {
+  const imp = TS.importText($('#impTxt').value, st, today);
+  const r = TS.applyImport(st, imp); pendingImport = r;
+  const weeks = new Set(Object.keys(imp.entries).map(TS.weekStart)).size;
+  const bad = r.checks.filter(c => c.minutes !== c.computed);
+  const lines = [`${weeks} week${weeks === 1 ? '' : 's'} · ${r.added} new day${r.added === 1 ? '' : 's'}${r.skipped ? ` · ${r.skipped} already in the app (kept)` : ''} · ${r.extras} extra${r.extras === 1 ? '' : 's'}`];
+  if (r.checks.length) lines.push(bad.length ? '' : `All ${r.checks.length} weekly totals match your rules.`);
+  $('#impOut').innerHTML = `<p class="example">${lines.filter(Boolean).map(esc).join('<br>')}</p>`
+    + bad.map(c => `<div class="flag">${esc(TS.frWeekTitle(c.sun))}: your total ${TS.hrs(c.minutes)}h, the app gets ${TS.hrs(c.computed)}h.</div>`).join('')
+    + imp.warnings.map(w => `<div class="flag">${esc(w)}</div>`).join('')
+    + (r.added || r.extras ? `<div class="bar"><button class="btn vest" id="impGo" type="button">Import</button></div>` : '<p class="hint">Nothing new.</p>');
+  const go = $('#impGo'); if (go) go.onclick = () => { if (!pendingImport) return; const p = pendingImport; pendingImport = null; $('#impTxt').value = ''; $('#impOut').innerHTML = ''; commit(p.state, `Imported ${p.added} day${p.added === 1 ? '' : 's'} and ${p.extras} extra${p.extras === 1 ? '' : 's'}.`, { force: true }); };
+};
+
+/* ---------- fix wording of an extra (asks Claude) ---------- */
+let sampleFn = null;
+(async () => {
+  try { if (typeof claude !== 'undefined' && claude.use) sampleFn = await claude.use('sample'); } catch (e) { sampleFn = null; }
+  $('#exFixRow').hidden = !sampleFn; renderExtras();
+})();
+function cleanSuggestion(t) {
+  return String(t || '').trim().split(/\n/).map(l => l.trim()).filter(Boolean)[0]?.replace(/^(description|corrig[ée]e?)\s*:\s*/i, '').replace(/^["«“'\s]+|["»”'\s]+$/g, '').replace(/\s*\.$/, '').slice(0, 200) || '';
+}
+async function fixWording() {
+  const v = $('#exD').value.trim(); const out = $('#exFixOut');
+  if (!v) { out.textContent = 'Type a description first.'; return; }
+  if (!sampleFn) return;
+  $('#exFix').disabled = true; out.textContent = 'Fixing…';
+  try {
+    const r = await sampleFn(`Tu corriges les descriptions d’extras d’un charpentier-menuisier sur un chantier au Québec.
+Corrige l’orthographe et la grammaire de la description ci-dessous et simplifie-la si c’est possible : courte, claire, style note de chantier.
+Garde le sens, la même langue et les mots du métier (ex. backing, LED, gypse). N’ajoute rien qui n’est pas dans la description. Pas de point final.
+Réponds seulement avec la description corrigée, sans guillemets ni explication.
+
+Description : ${v}`, { modelTier: 'quick' });
+    const t = cleanSuggestion(r && r.text);
+    if (!t) { out.textContent = 'Couldn’t get a suggestion — try again.'; return; }
+    if (t === v) { out.textContent = 'Looks good already.'; return; }
+    out.innerHTML = `<div class="sugg"><span></span><div class="bar"><button type="button" class="btn small vest" id="exFixUse">Use this</button><button type="button" class="btn small ghost" id="exFixKeep">Keep mine</button></div></div>`;
+    out.querySelector('.sugg span').textContent = t;
+    $('#exFixUse').onclick = () => { $('#exD').value = t; out.textContent = exEditing ? 'Updated — tap Save changes to keep it.' : 'Updated.'; };
+    $('#exFixKeep').onclick = () => { out.textContent = ''; };
+  } catch (e) {
+    if (e && e.code === 'not_granted') { sampleFn = null; $('#exFixRow').hidden = true; renderExtras(); out.textContent = ''; }
+    else out.textContent = e && e.code === 'rate_limited' ? 'Too many tries — wait a minute.' : 'Couldn’t fix it right now.';
+  } finally { $('#exFix').disabled = false; }
+}
+$('#exFix').onclick = fixWording;
+
+/* ---------- fill the week from the bank ---------- */
+function renderFill() {
+  const f = TS.fillInfo(st, viewSun);
+  const show = (f.used > 0 || f.missing > 0) && !isLockedWeek(viewSun);
+  $('#fillCard').hidden = !show; if (!show) return;
+  const usedLines = (st.bankUsed || []).filter(u => u.weekSun === viewSun);
+  let txt = '';
+  if (f.used) txt += `${TS.hrs(f.used)}h from your bank is added to this week. `;
+  if (f.missing > 0) txt += `${TS.hrs(f.worked + f.used)}h of ${TS.hrs(f.target)}h${f.complete ? '' : ' so far'} — missing ${TS.hrs(f.missing)}h. Bank: ${TS.hrs(Math.max(0, f.balance))}h.`;
+  if (f.missing > 0 && f.canUse <= 0) txt += ' Your bank is empty.';
+  $('#fillTxt').innerHTML = esc(txt) + usedLines.map(u => ` <button class="linkbtn" data-unfill="${esc(u.id)}">Give ${TS.hrs(u.minutes)}h back to the bank</button>`).join('');
+  $('#fillForm').hidden = !(f.missing > 0 && f.canUse > 0);
+  if (document.activeElement !== $('#fillH')) $('#fillH').value = f.canUse > 0 ? TS.hrs(f.canUse) : '';
+}
+$('#fillGo').onclick = () => {
+  const m = parseHours($('#fillH').value); const r = TS.useBankForWeek(st, viewSun, m);
+  if (r.error) { $('#fillErr').textContent = r.error; return; }
+  $('#fillErr').textContent = ''; commit(r.state, r.msg);
+};
+$('#fillTxt').addEventListener('click', ev => { const b = ev.target.closest('[data-unfill]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.bankUsed = s.bankUsed.filter(u => u.id !== b.dataset.unfill); commit(s, 'Hours given back to the bank.'); });
+
+/* ---------- backup (also how you move your data into the iPhone app) ---------- */
+$('#bkExport').onclick = async () => {
+  const txt = JSON.stringify(st), name = `heures-backup-${today}.json`;
+  if (NATIVE && window.webkit.messageHandlers.share && nativePost('share', { text: txt, filename: name })) { $('#bkMsg').textContent = ''; return; }
+  if (await copyText(txt)) $('#bkMsg').textContent = 'Backup copied.';
+  else { $('#bkTxt').value = txt; $('#bkTxt').select(); $('#bkMsg').textContent = 'Copy the text in the box.'; }
+};
+function restoreFrom(text) {
+  try {
+    const o = JSON.parse(text); const data = o && o.state && o.state.entries ? o.state : o;
+    if (!data || typeof data.entries !== 'object') throw 0;
+    const n = Object.keys(data.entries).length;
+    if (commit(normalize(data), `Backup restored: ${n} day${n === 1 ? '' : 's'}.`, { force: true })) { $('#bkTxt').value = ''; $('#bkMsg').textContent = 'Restored.'; }
+  } catch (e) { $('#bkMsg').textContent = 'That isn’t a backup.'; }
+}
+$('#bkRestore').onclick = () => restoreFrom($('#bkTxt').value);
+$('#bkFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; f.text().then(restoreFrom); ev.target.value = ''; });
+
+/* ---------- tabs ---------- */
+const TABS = ['week', 'bank', 'summary', 'search', 'setup'], TITLES = { bank: 'Banked hours', search: 'Search', setup: 'Settings' };
+function showTab(t, push) {
+  if (!TABS.includes(t)) t = 'week';
+  document.body.dataset.tab = t; $('#pageTitle').textContent = TITLES[t] || '';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
+  if (push && location.hash !== '#' + t) { try { history.replaceState(null, '', '#' + t); } catch (e) { location.hash = t; } }
+  window.scrollTo(0, 0);
+}
+document.querySelector('.tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, true); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+/* ---------- header ---------- */
+function renderHeader(w) {
+  w = w || TS.calcWeek(st, viewSun);
+  $('#weekTitle').textContent = TS.frWeekTitle(viewSun);
+  const done = TS.addDays(viewSun, 6) < today;
+  $('#lockBar').hidden = !done;
+  $('#lockTxt').textContent = unlocked.has(viewSun) ? 'Week unlocked' : 'Week locked';
+  $('#lockBtn').textContent = unlocked.has(viewSun) ? 'Lock' : 'Unlock';
+  $('#total').innerHTML = `${TS.hrs(w.total)}<small>h</small>`;
+  const fromBank = TS.weekBankUse(st, viewSun);
+  const left = w.target - w.total - fromBank;
+  $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
+  $('#bar').style.width = Math.min(100, (w.total + fromBank) / w.target * 100) + '%';
+  $('#siteNow').textContent = TS.siteAt(st, today) || 'no jobsite yet';
+  $('#reminder').hidden = !(viewSun === TS.weekStart(today) && TS.reminderDue(st));
+}
+$('#lockBtn').onclick = () => { unlocked.has(viewSun) ? unlocked.delete(viewSun) : unlocked.add(viewSun); editing = null; render(); };
+$('#prev').onclick = () => { viewSun = TS.addDays(viewSun, -7); editing = null; render(); };
+$('#next').onclick = () => { viewSun = TS.addDays(viewSun, 7); editing = null; render(); };
+$('#goSum').onclick = () => showTab('summary', true);
+
+function render() {
+  for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
+  const w = renderDays();
+  renderHeader(w); renderExtras(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+}
+setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
+render();
+showTab(location.hash.slice(1));
+syncNativeReminder();
+}
+</script>
+</body>
+</html>
