@@ -14,8 +14,20 @@ write(os.path.join(root, 'LaunchBackground.colorset', 'Contents.json'),
 write(os.path.join(root, 'AppIcon.appiconset', 'Contents.json'),
       {"images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], "info": info})
 
-# Icon: clock on hi-vis orange with a tape-measure strip
-S, ss = 1024, 4; W = S * ss
+S = 1024
+import glob
+pngs = sorted(glob.glob(os.path.join(os.path.dirname(__file__), '*.png')))  # any icon image dropped into tools/
+src = pngs[0] if pngs else None
+if src:
+    # Your icon: trim the black edge around the glowing frame, then make it 1024x1024 with no transparency.
+    im = Image.open(src).convert('RGB')
+    box = im.point(lambda v: 255 if v > 40 else 0).getbbox() or (0, 0, im.width, im.height)
+    side = max(box[2] - box[0], box[3] - box[1]); cx, cy = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+    im = im.crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2))
+    im.resize((S, S), Image.LANCZOS).save(os.path.join(root, 'AppIcon.appiconset', 'AppIcon.png'))
+    print('assets written from', os.path.basename(src)); raise SystemExit
+# Fallback icon: clock on hi-vis orange with a tape-measure strip
+ss = 4; W = S * ss
 orange, ink, cream = (255, 100, 20), (22, 18, 14), (255, 244, 232)
 im = Image.new('RGB', (W, W), orange); d = ImageDraw.Draw(im)
 cx, cy, R = W // 2, int(W * 0.46), int(W * 0.31)
