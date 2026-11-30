@@ -1,0 +1,83 @@
+# Builds Heures on GitHub's Mac and uploads it to TestFlight.
+# Runs on every push to main that changes the app, or by hand (Actions › TestFlight › Run workflow).
+#
+# Repo secrets needed (Settings › Secrets and variables › Actions) — the same values as your other apps:
+#   APPLE_TEAM_ID                     your 10-character Apple team ID
+#   APP_STORE_CONNECT_KEY_ID          App Store Connect API key ID
+#   APP_STORE_CONNECT_ISSUER_ID       App Store Connect issuer ID
+#   APP_STORE_CONNECT_API_KEY         contents of the AuthKey_XXXX.p8 file (Admin or App Manager key)
+name: TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Heures/**', 'tools/**', 'project.yml', '.github/workflows/testflight.yml']
+
+concurrency:
+  group: testflight
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          for v in TEAM_ID KEY_ID ISSUER_ID; do [ -n "${!v}" ] || { echo "::error::Missing secret for $v"; exit 1; }; done
+          [ -n "${{ secrets.APP_STORE_CONNECT_API_KEY }}" ] || { echo "::error::Missing APP_STORE_CONNECT_API_KEY"; exit 1; }
+
+      - name: Make the app icon, then generate the Xcode project
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" tools/make_assets.py
+          brew install xcodegen
+          xcodegen
+
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project Heures.xcodeproj -scheme Heures -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Heures.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      - name: Upload to TestFlight
+        run: |
+          P="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$P"
+          plutil -insert method -string app-store-connect "$P"
+          plutil -insert destination -string upload "$P"
+          plutil -insert teamID -string "$TEAM_ID" "$P"
+          plutil -insert signingStyle -string automatic "$P"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$P"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Heures.xcarchive" \
+            -exportOptionsPlist "$P" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
