@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Carpenter timesheet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -115,6 +115,8 @@ textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-se
 .set .two label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 12px 12px}
+.sheet[hidden]{display:none}.sheet .card{width:100%;max-width:440px;margin:0}
 .toast button{background:var(--vest);color:var(--vink);border:0;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600}
 .sync{font-size:13px;opacity:.85}
 
@@ -164,7 +166,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 </head>
 <body data-tab="week">
 <header><div class="wrap">
-  <div class="topline"><span>Hours · <span id="siteNow"></span></span><span class="sync" id="sync">Saved on this device</span></div>
+  <div class="topline"><span>Hours<span id="siteNow"></span></span><span class="sync" id="sync">Saved on this device</span></div>
   <h1 class="pagetitle" id="pageTitle"></h1>
   <div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><h1 id="weekTitle"></h1><button id="next" aria-label="Next week">›</button></div>
   <div class="lockbar" id="lockBar" hidden><span id="lockTxt">Week locked</span><button type="button" class="btn small" id="lockBtn">Unlock</button></div>
@@ -179,7 +181,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 <main class="wrap">
  <div data-panel="week">
   <section class="card">
-    <form id="qform" autocomplete="off"><input id="q" placeholder="630-315" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
+    <form id="qform" autocomplete="off"><input id="q" placeholder="Enter hours (ex. 630-315)" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
     <div class="daypick" id="dayPick" role="group" aria-label="Days"></div>
     <div class="sitepick"><label for="qSite">Jobsite</label><select id="qSite"></select><button type="button" class="btn small ghost" id="qOff">Congé</button></div>
     <div class="pv" id="preview"></div>
@@ -298,6 +300,9 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 <nav class="tabs" aria-label="Sections">
   <button data-tab="week">Log</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="search">Search</button><button data-tab="setup">Settings</button>
 </nav>
+<div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
+  <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
+  <div class="bar" style="margin-top:10px"><button class="btn vest">Add jobsite</button><button type="button" class="btn ghost" id="nsCancel">Cancel</button></div></form></div>
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -1202,9 +1207,37 @@ const entryText = () => {
 function renderQSite() {
   const cur = TS.siteAt(st, today) || '', sel = $('#qSite').value;
   const list = TS.knownSites(st);
-  $('#qSite').innerHTML = `<option value="">${cur ? `Current (${esc(cur)})` : 'Current'}</option>` + list.filter(x => x !== cur).map(x => `<option value="${esc(x)}" ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  $('#qSite').innerHTML = `<option value="">${cur ? `Current (${esc(cur)})` : 'Current'}</option>` + list.filter(x => x !== cur).map(x => `<option value="${esc(x)}" ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('') + NEW_OPT;
 }
 $('#qSite').addEventListener('change', () => preview());
+
+/* ---------- "+ New jobsite…" in any jobsite dropdown ---------- */
+const NEW_OPT = '<option value="__new">+ New jobsite…</option>';
+let nsFrom = null, nsPrev = '';
+document.addEventListener('focusin', ev => { if (ev.target.tagName === 'SELECT') ev.target.dataset.prev = ev.target.value === '__new' ? '' : ev.target.value; });
+document.addEventListener('change', ev => {
+  const sel = ev.target; if (sel.tagName !== 'SELECT' || sel.value !== '__new') return;
+  ev.stopImmediatePropagation();
+  nsFrom = sel; nsPrev = sel.dataset.prev || ''; sel.value = nsPrev;
+  $('#nsName').value = ''; $('#nsSheet').hidden = false; setTimeout(() => $('#nsName').focus(), 50);
+}, true);
+function closeNs() { $('#nsSheet').hidden = true; nsFrom = null; }
+$('#nsCancel').onclick = closeNs;
+$('#nsSheet').addEventListener('click', ev => { if (ev.target.id === 'nsSheet') closeNs(); });
+$('#nsForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const sel = nsFrom;
+  let name = $('#nsName').value.trim().replace(/\s+/g, ' '); if (!name) return;
+  const known = TS.knownSites(st).find(x => x.toLowerCase() === name.toLowerCase());
+  if (known) name = known;
+  else { const s = JSON.parse(JSON.stringify(st)); TS.addKnownSite(s, name); hist.push(st); st = s; persist(); renderSettings(); }
+  closeNs();
+  if (sel === $('#qSite')) { renderQSite(); sel.value = name; preview(); }
+  else if (sel) {
+    if (![...sel.options].some(o => o.value === name)) { const o = document.createElement('option'); o.value = o.textContent = name; sel.insertBefore(o, sel.querySelector('option[value="__new"]')); }
+    sel.value = name; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  toast(known ? `${name} picked.` : `Jobsite ${name} added.`, true);
+});
 $('#qOff').onclick = () => {
   const dates = picked.size ? [...picked].sort().map(i => TS.addDays(viewSun, i)) : [today];
   const r = TS.apply(st, { type: 'off', dates, rain: false }, ctx());
@@ -1267,7 +1300,7 @@ $('#fStart').addEventListener('blur', () => { const m = TS.clockMin($('#fStart')
 function sameFor(date) { const src = TS.prevWorkDay(st, date); return src ? { src, text: src === TS.addDays(date, -1) ? 'Same as yesterday' : `Same as ${TS.enDate(src)}` } : null; }
 function siteOptions(cur) {
   const list = TS.knownSites(st); if (cur && !list.some(x => x.toLowerCase() === cur.toLowerCase())) list.push(cur);
-  return `<option value="">No jobsite</option>` + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  return `<option value="">No jobsite</option>` + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') + NEW_OPT;
 }
 function dayHTML(d) {
   const { date, entry: e, calc: c, ferie } = d;
@@ -1715,7 +1748,9 @@ function renderHeader(w) {
   const left = w.target - w.total - fromBank;
   $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
   $('#bar').style.width = Math.min(100, (w.total + fromBank) / w.target * 100) + '%';
-  $('#siteNow').textContent = TS.siteAt(st, today) || 'no jobsite yet';
+  const wk = []; for (const d of w.days) { const e = d.entry; if (e && e.kind === 'work') for (const bl of e.blocks) { const s = bl.site || TS.siteAt(st, d.date); if (s && !wk.includes(s)) wk.push(s); } }
+  if (!wk.length && viewSun === TS.weekStart(today) && TS.siteAt(st, today)) wk.push(TS.siteAt(st, today));
+  $('#siteNow').textContent = wk.length ? ' · ' + (wk.length > 2 ? `${wk.slice(0, 2).join(', ')} +${wk.length - 2}` : wk.join(', ')) : '';
   $('#reminder').hidden = !(viewSun === TS.weekStart(today) && TS.reminderDue(st));
 }
 $('#lockBtn').onclick = () => { unlocked.has(viewSun) ? unlocked.delete(viewSun) : unlocked.add(viewSun); editing = null; render(); };
