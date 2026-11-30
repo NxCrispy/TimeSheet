@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27  # Xcode 27 / iOS 27 SDK, same as the calculator app
     timeout-minutes: 40
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
