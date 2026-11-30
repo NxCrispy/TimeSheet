@@ -1,0 +1,196 @@
+import Foundation
+import SwiftUI
+import UIKit
+import UserNotifications
+import WebKit
+
+// MARK: - HeuresApp
+
+@main
+struct HeuresApp: App {
+    var body: some Scene {
+        WindowGroup {
+            TimesheetView()
+                .ignoresSafeArea()          // the page pads itself around the notch and home bar
+                .background(Color("LaunchBackground"))
+        }
+    }
+}
+
+// MARK: - TimesheetView
+
+/// Shows the timesheet page bundled in the app (Web/index.html) and connects it to the phone:
+///   store    – the page sends its data to be saved on the phone
+///   copy     – copy text to the clipboard (weekly summary, km log)
+///   share    – share a file (backup) with the iPhone share sheet
+///   reminder – weekly "copy your summary" notification (ReminderNotifications.swift)
+struct TimesheetView: UIViewRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "app")
+
+        // Hand the saved data to the page before its scripts run.
+        let saved = Storage.loadForPage()
+        let boot = WKUserScript(source: "window.__nativeState = \(saved);",
+                                injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        let ucc = config.userContentController
+        ucc.addUserScript(boot)
+        ucc.add(context.coordinator, name: "store")
+        ucc.add(context.coordinator, name: "copy")
+        ucc.add(context.coordinator, name: "share")
+        ucc.add(ReminderNotifications(), name: "reminder")
+
+        let webView = WKWebView(frame: .zero, configuration: config)
+        webView.isOpaque = false
+        webView.backgroundColor = UIColor(named: "LaunchBackground")
+        webView.scrollView.backgroundColor = UIColor(named: "LaunchBackground")
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.allowsBackForwardNavigationGestures = false
+        webView.load(URLRequest(url: URL(string: "app://local/index.html")!))
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, WKScriptMessageHandler {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            switch message.name {
+            case "store":
+                if let json = message.body as? String { Storage.save(json) }
+            case "copy":
+                if let text = message.body as? String { UIPasteboard.general.string = text }
+            case "share":
+                guard let d = message.body as? [String: Any], let text = d["text"] as? String else { return }
+                let name = (d["filename"] as? String) ?? "heures-backup.json"
+                share(text: text, filename: name)
+            default:
+                break
+            }
+        }
+
+        private func share(text: String, filename: String) {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+            do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { return }
+            guard let root = UIApplication.shared.connectedScenes
+                .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
+            var top = root
+            while let presented = top.presentedViewController { top = presented }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = top.view
+            top.present(sheet, animated: true)
+        }
+    }
+}
+
+/// Serves the files in the app's Web folder at app://local/…
+@MainActor
+final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
+    private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css",
+                         "json": "application/json", "png": "image/png", "svg": "image/svg+xml"]
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url,
+              let base = Bundle.main.resourceURL?.appendingPathComponent("Web", isDirectory: true) else {
+            task.didFailWithError(URLError(.badURL)); return
+        }
+        let path = url.path.isEmpty || url.path == "/" ? "index.html" : String(url.path.dropFirst())
+        let file = base.appendingPathComponent(path).standardizedFileURL
+        guard file.path.hasPrefix(base.standardizedFileURL.path), let data = try? Data(contentsOf: file) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let mime = types[file.pathExtension.lowercased()] ?? "application/octet-stream"
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Type": "\(mime); charset=utf-8",
+                                                      "Content-Length": "\(data.count)"])!
+        task.didReceive(response)
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+// MARK: - Storage
+
+/// Saves the timesheet as one JSON file in the app's Application Support folder
+/// (included in iPhone/iCloud backups). The previous save is kept as timesheet.prev.json.
+enum Storage {
+    private static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    }
+    private static var file: URL { folder.appendingPathComponent("timesheet.json") }
+    private static var previous: URL { folder.appendingPathComponent("timesheet.prev.json") }
+
+    /// The saved data as a JavaScript value for the page, or `null` when there is nothing (valid) saved.
+    /// A file that can't be read is set aside, never overwritten, so nothing is lost.
+    static func loadForPage() -> String {
+        for url in [file, previous] {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            if (try? JSONSerialization.jsonObject(with: data)) != nil,
+               let text = String(data: data, encoding: .utf8) {
+                return text
+                    .replacingOccurrences(of: "\u{2028}", with: "\\u2028")
+                    .replacingOccurrences(of: "\u{2029}", with: "\\u2029")
+            }
+            let stamp = Int(Date().timeIntervalSince1970)
+            try? FileManager.default.moveItem(at: url, to: folder.appendingPathComponent("timesheet-unreadable-\(stamp).json"))
+        }
+        return "null"
+    }
+
+    static func save(_ json: String) {
+        guard let data = json.data(using: .utf8),
+              (try? JSONSerialization.jsonObject(with: data)) != nil else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: file.path) {
+            try? fm.removeItem(at: previous)
+            try? fm.copyItem(at: file, to: previous)
+        }
+        try? data.write(to: file, options: .atomic)
+    }
+}
+
+// MARK: - ReminderNotifications
+
+/// Weekly "copy your summary" notification. The page sends its reminder setting on launch and whenever it changes:
+///   {on, weekday, hour, minute, title, body}   weekday: 1 = Sunday … 7 = Saturday, Toronto time.
+@MainActor
+final class ReminderNotifications: NSObject, WKScriptMessageHandler {
+    nonisolated static let requestID = "weekly-summary-reminder"
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let d = message.body as? [String: Any] else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.requestID])
+
+        guard (d["on"] as? Bool) == true,
+              let weekday = d["weekday"] as? Int,
+              let hour = d["hour"] as? Int,
+              let minute = d["minute"] as? Int else { return }
+        let title = d["title"] as? String ?? "Timesheet"
+        let body = d["body"] as? String ?? "Time to copy this week’s summary."
+        let id = Self.requestID
+
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+
+            var when = DateComponents()
+            when.calendar = Calendar(identifier: .gregorian)
+            when.timeZone = TimeZone(identifier: "America/Toronto")
+            when.weekday = weekday
+            when.hour = hour
+            when.minute = minute
+
+            let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: true)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+}
