@@ -1,0 +1,45 @@
+# XcodeGen spec — run `xcodegen` in this folder to create Heures.xcodeproj
+name: Heures
+options:
+  bundleIdPrefix: com.thinkkey
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Heures:
+    type: application
+    platform: iOS
+    scheme: {}                          # shared scheme so the cloud build can archive it
+    sources:
+      - path: Heures
+        excludes:
+          - Web
+          - Web/**
+          - Info.plist
+      - path: Heures/Web
+        type: folder                    # copied into the app as the "Web" folder
+        buildPhase: resources
+    info:
+      path: Heures/Info.plist
+      properties:
+        CFBundleDisplayName: Heures
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thinkkey.heures    # must match the app in App Store Connect
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"                       # iPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""                              # your Apple team ID, or pick it in Xcode
