@@ -37,6 +37,15 @@ struct TimesheetView: UIViewRepresentable {
                                 injectionTime: .atDocumentStart, forMainFrameOnly: true)
         let ucc = config.userContentController
         ucc.addUserScript(boot)
+        // No pinch or double-tap zoom: it should feel like an app, not a web page.
+        let noZoom = WKUserScript(source: """
+            var m = document.querySelector('meta[name=viewport]') || document.head.appendChild(document.createElement('meta'));
+            m.name = 'viewport';
+            m.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+            var s = document.createElement('style'); s.textContent = 'html{touch-action:manipulation;-webkit-text-size-adjust:100%}';
+            document.head.appendChild(s);
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        ucc.addUserScript(noZoom)
         ucc.add(context.coordinator, name: "store")
         ucc.add(context.coordinator, name: "copy")
         ucc.add(context.coordinator, name: "share")
@@ -48,6 +57,10 @@ struct TimesheetView: UIViewRepresentable {
         webView.scrollView.backgroundColor = UIColor(named: "LaunchBackground")
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = false
+        webView.scrollView.minimumZoomScale = 1
+        webView.scrollView.maximumZoomScale = 1
+        webView.scrollView.bouncesZoom = false
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
         webView.load(URLRequest(url: URL(string: "app://local/index.html")!))
         return webView
     }
