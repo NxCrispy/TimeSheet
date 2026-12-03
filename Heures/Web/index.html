@@ -51,11 +51,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.small{min-height:36px;padding:0 12px;font-size:15px}
 .btn.vest{background:var(--vest);color:var(--vink)}
-#qform{display:flex;gap:8px}#q{flex:1;font-size:18px}
+#qform{display:flex;gap:8px;margin-top:8px}#q{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
 .sitepick select{flex:1}
-.daypick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.daypick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .daypick button{min-height:40px;border:1.5px solid var(--line);background:transparent;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute);cursor:pointer;padding:0}
 .daypick button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .pv div{padding:6px 0;border-top:1px dashed var(--line)}
@@ -186,9 +186,9 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 <main class="wrap">
  <div data-panel="week">
   <section class="card">
-    <form id="qform" autocomplete="off"><input id="q" placeholder="Enter hours (ex. 630-315)" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
     <div class="daypick" id="dayPick" role="group" aria-label="Days"></div>
     <div class="sitepick"><label for="qSite">Jobsite</label><select id="qSite"></select><button type="button" class="btn small ghost" id="qOff">Congé</button></div>
+    <form id="qform" autocomplete="off"><input id="q" placeholder="Enter hours (ex. 630-315)" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
     <button type="button" class="btn small ghost usualbtn" id="qUsual" hidden></button>
     <div class="pv" id="preview"></div>
     <div class="msg" id="msg"></div>
