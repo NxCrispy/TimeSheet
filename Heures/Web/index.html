@@ -479,6 +479,8 @@ const niceName = t => { t = t.trim().replace(/\s+/g, ' '); return /[A-ZÀ-Ý]/.t
 function parse(input, ctx) {
   let s = String(input || '').normalize('NFC').replace(/[–—]/g, '-').trim();
   if (!s) return null;
+  // "630 315" (space instead of dash) is a time range, not a jobsite name.
+  if (!/\d\s*(?:-|à|a|to)\s*\d/i.test(s)) s = s.replace(/(^|\s)(\d{3,4}|\d{1,2}[h:]\d{0,2})\s+(\d{3,4}|\d{1,2}(?:[h:]\d{0,2})?)(?=\s|$)/i, '$1$2-$3');
   const warnings = [];
   const take = (re, fn) => { const m = s.match(re); if (m) { s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim(); if (fn) fn(m); } return m; };
 
@@ -606,6 +608,7 @@ function parse(input, ctx) {
     return { type: 'day', dates: targetDates, blocks: blocks.sort((a, b) => a.start - b.start), lunch, pmBreak, site: globalSite, append, warnings };
   }
   if (lunch || pmBreak) return { type: 'update', dates: targetDates, lunch, pmBreak, warnings };
+  if (globalSite && /^[\d\s:h.,-]+$/i.test(globalSite)) return { error: 'That looks like hours, not a jobsite. Use a dash, like 630-315.' };
   if (globalSite) return { type: 'site', site: globalSite, from: named ? uniq[0] : ctx.today, dates: named ? uniq : [], warnings };
   return { type: 'error', message: 'No time range found — try “6h30-3h15” or “mon-thu 7-4”.', warnings };
 }
