@@ -216,7 +216,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   </section>
   <section class="card" id="finishCard">
     <h2 id="finTitle">What time can I finish?</h2>
-    <div class="fin"><label class="hint" for="fStart">Start today</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
+    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
     <div class="fout" id="fOut"></div>
   </section>
  </div>
@@ -1332,23 +1332,38 @@ function todayStart() {
   const e = st.entries[today]; if (e && e.kind === 'work' && e.blocks.length) return { min: Math.min(...e.blocks.map(b => b.start)), rec: true, fromEntry: true };
   return null;
 }
+// Which day to plan: today if it's a workday not logged yet, otherwise the next workday this week that isn't logged.
+function finishDay() {
+  const sun = TS.weekStart(today);
+  for (let i = TS.dow(today); i <= 5; i++) {
+    const d = TS.addDays(sun, i); if (i < 1) continue;
+    if (!st.entries[d] && !TS.ferieOn(st, d) && !TS.vacationOn(st, d)) return d;
+  }
+  return null;
+}
 function renderFinish(keepInput) {
-  const rec = todayStart(); const inp = $('#fStart');
-  if (!keepInput) inp.value = rec ? TS.fr(rec.min) : '';
-  $('#finTitle').textContent = `What time can I finish? (${TS.enDate(today)})`;
-  const start = TS.clockMin(inp.value); const o = $('#fOut');
-  const p = TS.projectFinish(st, today, start == null ? 420 : start);
-  const loggedTxt = `${TS.hrs(p.logged)}h logged this week${p.todayLogged ? ' (today’s entry left out)' : ''} · target ${TS.hrs(p.target)}h`;
+  const day = finishDay(), inp = $('#fStart'), o = $('#fOut');
+  const w = TS.calcWeek(st, TS.weekStart(today));
+  if (!day) {
+    $('#finTitle').textContent = 'What time can I finish?'; $('.fin').hidden = true;
+    o.innerHTML = `<p class="hint">No workday left to plan this week · ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.total >= w.target ? ' · target reached' : ''}</p>`; return;
+  }
+  $('.fin').hidden = false;
+  const u = TS.usualDay(st, today);
+  if (!keepInput) inp.value = TS.fr(u ? u.start : 420);
+  $('#finTitle').textContent = `What time can I finish? (${TS.enDate(day)}${day === today ? ', today' : ''})`;
+  const start = TS.clockMin(inp.value);
+  const p = TS.projectFinish(st, day, start == null ? 420 : start);
+  const loggedTxt = `${TS.hrs(p.logged)}h logged so far · target ${TS.hrs(p.target)}h`;
   if (p.reached) { o.innerHTML = `<div class="answer">Target reached</div><p class="hint">${loggedTxt}</p>`; return; }
   if (start == null) { o.innerHTML = `<p class="hint">${loggedTxt} · ${TS.hrs(p.remaining)}h to go</p>`; return; }
-  const cond = rec && rec.min === start ? `Started ${TS.h24(start)}` : `If you start at ${TS.h24(start)}`;
-  o.innerHTML = `<div class="hint">${cond}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not today' : TS.h24(p.finish)}</div>
-    <p class="hint">${p.laterDays.length ? `${TS.hrs(p.need)}h today (${TS.hrs(p.remaining)}h left this week, split with ${p.laterDays.map(x => TS.enDate(x).split(' ')[0]).join(', ')})` : `${TS.hrs(p.remaining)}h to go`} · ${esc(p.rule)} · ${loggedTxt}</p>
+  o.innerHTML = `<div class="hint">Start ${TS.h24(start)}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not possible' : TS.h24(p.finish)}</div>
+    <p class="hint">${p.laterDays.length ? `${TS.hrs(p.need)}h on ${TS.enDate(day).split(' ')[0]} (${TS.hrs(p.remaining)}h left this week, split with ${p.laterDays.map(x => TS.enDate(x).split(' ')[0]).join(', ')})` : `${TS.hrs(p.remaining)}h to go`} · ${esc(p.rule)} · ${loggedTxt}</p>
     ${p.alt ? `<p>If you take lunch: <b>${TS.h24(p.alt.finish)}</b> <span class="hint">(${esc(p.alt.rule)})</span></p>` : ''}
     ${p.provisional ? '<p class="err">Includes a day with an open lunch question.</p>' : ''}
     ${p.notes.map(n => `<p class="err">${esc(n)}</p>`).join('')}
-    <div class="bar"><button class="btn small ghost" id="prefill">Put ${TS.h24(start)}–${TS.h24(p.finish)} in the entry box</button></div>`;
-  $('#prefill').onclick = () => { $('#q').value = `${TS.h24(start)}-${TS.h24(p.finish)}`; $('#q').focus(); preview(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    <div class="bar"><button class="btn small ghost" id="prefill">Log ${TS.enDate(day).split(' ')[0]} ${TS.h24(start)}–${TS.h24(p.finish)}</button></div>`;
+  $('#prefill').onclick = () => { $('#q').value = `${TS.EN_DAYS[TS.dow(day)].toLowerCase()} ${TS.h24(start)}-${TS.h24(p.finish)}`; preview(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 }
 $('#fStart').addEventListener('input', () => renderFinish(true));
 $('#fStart').addEventListener('blur', () => { const m = TS.clockMin($('#fStart').value); if (m != null) $('#fStart').value = TS.fr(m); });
