@@ -322,6 +322,15 @@ const DEFAULT_RULES = { fullDayMin: 8 * 60, lunch: 30, pmBreak: 15 };   // edita
 const numOr = (v, d) => (v === '' || v == null || isNaN(+v)) ? d : +v;
 function rulesOf(st) { const r = (st && st.settings && st.settings.rules) || {}; return { fullDayMin: numOr(r.fullDayMin, DEFAULT_RULES.fullDayMin), lunch: numOr(r.lunch, DEFAULT_RULES.lunch), pmBreak: numOr(r.pmBreak, DEFAULT_RULES.pmBreak) }; }
 const NORMAL_TARGET = 40 * 60, HOLIDAY_TARGET = 32 * 60;
+// Construction holidays (vacances de la construction), Sunday to Saturday.
+const VACATIONS = [
+  { from: '2026-07-19', to: '2026-08-01', name: 'Vacances d’été' },
+  { from: '2026-12-20', to: '2027-01-02', name: 'Vacances d’hiver' },
+  { from: '2027-07-25', to: '2027-08-07', name: 'Vacances d’été' },
+  { from: '2028-07-23', to: '2028-08-05', name: 'Vacances d’été' },
+  { from: '2028-12-24', to: '2029-01-06', name: 'Vacances d’hiver' },
+];
+function vacationOn(st, date) { const v = VACATIONS.find(x => date >= x.from && date <= x.to); return v ? v.name : null; }
 const DEFAULT_FERIES = [
   { date: '2026-04-03', name: 'Vendredi saint' },
   { date: '2026-04-06', name: 'Lundi de Pâques' },
@@ -711,7 +720,10 @@ function ferieOn(st, date) { const f = feriesOf(st).find(x => x.date === date); 
 const weekHasFerie = (st, sun) => weekDates(sun).some(d => ferieOn(st, d));
 /** Holiday week (32h target) = a week with a férié from the list. */
 function isHolidayWeek(st, sun) { return weekHasFerie(st, sun); }
-function weekTarget(st, sun) { return isHolidayWeek(st, sun) ? HOLIDAY_TARGET : NORMAL_TARGET; }
+function weekTarget(st, sun) {
+  const vac = weekDates(sun).filter(d => { const w = dow(d); return w >= 1 && w <= 5 && vacationOn(st, d) && !ferieOn(st, d); }).length;
+  return Math.max(0, (isHolidayWeek(st, sun) ? HOLIDAY_TARGET : NORMAL_TARGET) - vac * 8 * 60);
+}
 function calcWeek(st, sun, skipDate) {
   const target = weekTarget(st, sun), R = rulesOf(st);
   let total = 0, pending = 0, flagged = 0;
@@ -721,8 +733,8 @@ function calcWeek(st, sun, skipDate) {
     if (c) { total += c.paid; if (c.needsLunch) pending++; if (c.flags.length) flagged++; }
     return { date, entry, calc: c };
   });
-  days.forEach(x => { x.ferie = ferieOn(st, x.date); });
-  const complete = days.slice(1, 6).every(x => x.entry || x.ferie);
+  days.forEach(x => { x.ferie = ferieOn(st, x.date); x.vac = vacationOn(st, x.date); });
+  const complete = days.slice(1, 6).every(x => x.entry || x.ferie || x.vac);
   return { sun, days, total, target, holiday: isHolidayWeek(st, sun), complete, pending, flagged };
 }
 
@@ -736,7 +748,7 @@ function projectFinish(st, today, start) {
   const d = dow(today), R = rulesOf(st);
   // Spread what's left over today and the weekdays still to come (Mon–Fri, not fériés, not already logged).
   const later = [];
-  for (let i = d + 1; i <= 5 && d >= 1; i++) { const dt = addDays(sun, i); if (!ferieOn(st, dt) && !st.entries[dt]) later.push(dt); }
+  for (let i = d + 1; i <= 5 && d >= 1; i++) { const dt = addDays(sun, i); if (!ferieOn(st, dt) && !vacationOn(st, dt) && !st.entries[dt]) later.push(dt); }
   const need = later.length ? Math.min(remaining, Math.ceil(remaining / (later.length + 1) / 15) * 15) : remaining;
   const full = start + need - R.pmBreak + R.lunch;   // paid = elapsed + break − lunch
   const shortNo = start + need, short30 = start + need + R.lunch;
@@ -771,6 +783,7 @@ function summary(st, sun) {
   const put = (key, lines) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(...lines); };
   for (const { date, entry: e, calc: c, ferie } of w.days) {
     if (!e && ferie) { put(siteAt(st, date) || '', [`${frDate(date)} : Congé — férié`]); continue; }
+    if (!e && vacationOn(st, date) && dow(date) >= 1 && dow(date) <= 5) { put('', [`${frDate(date)} : Congé — vacances de la construction`]); continue; }
     if (!e) continue;
     if (e.kind !== 'work') { put(siteAt(st, date) || '', [`${frDate(date)} : ${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}`]); continue; }
     const sites = [...new Set(e.blocks.map(b => b.site || ''))];
@@ -1102,7 +1115,7 @@ function usualDay(st, today) {
 }
 // Weekdays (Mon–Fri, not fériés) before `today` with nothing logged.
 function missingDays(st, sun, today) {
-  return weekDates(sun).filter(d => { const w = dow(d); return w >= 1 && w <= 5 && d < today && !st.entries[d] && !ferieOn(st, d); });
+  return weekDates(sun).filter(d => { const w = dow(d); return w >= 1 && w <= 5 && d < today && !st.entries[d] && !ferieOn(st, d) && !vacationOn(st, d); });
 }
 // Jobsites worked in a week, in order of first use.
 function weekSites(st, sun) {
@@ -1110,7 +1123,7 @@ function weekSites(st, sun) {
   for (const d of weekDates(sun)) { const e = st.entries[d]; if (e && e.kind === 'work') for (const bl of e.blocks) { const s = bl.site || siteAt(st, d); if (s && !out.includes(s)) out.push(s); } }
   return out;
 }
-const TS = { weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+const TS = { VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);
 
@@ -1343,14 +1356,14 @@ function siteOptions(cur) {
   return `<option value="">No jobsite</option>` + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') + NEW_OPT;
 }
 function dayHTML(d) {
-  const { date, entry: e, calc: c, ferie } = d;
-  const cls = ['day', e ? '' : 'empty', ferie ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
+  const { date, entry: e, calc: c, ferie, vac } = d; const offTxt = ferie ? 'Férié — ' + esc(ferie) : vac ? esc(vac) + ' (construction)' : '';
+  const cls = ['day', e ? '' : 'empty', ferie || vac ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
   if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}</div>`;
   let head = '', body = '';
   const locked = isLockedWeek(TS.weekStart(date));
   const sm = !e && !locked && sameFor(date);
-  if (!e) head = `<span class="dsite">${ferie ? 'Férié — ' + esc(ferie) : ''}</span>${locked ? '<span class="hrs hint">—</span>' : sm ? `<button class="linkbtn" data-act="same">${esc(sm.text)}</button>` : '<span class="hrs hint">—</span>'}`;
-  else if (e.kind !== 'work') head = `<span class="dsite">${ferie ? 'Férié — ' + esc(ferie) : ''}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
+  if (!e) head = `<span class="dsite">${offTxt}</span>${locked ? '<span class="hrs hint">—</span>' : sm ? `<button class="linkbtn" data-act="same">${esc(sm.text)}</button>` : '<span class="hrs hint">—</span>'}`;
+  else if (e.kind !== 'work') head = `<span class="dsite">${offTxt}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
   else {
     const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
     head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
@@ -1364,7 +1377,7 @@ function dayHTML(d) {
     if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
     body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button><button data-act="ln-type">Enter lunch times</button></div>` : ''}</div>`).join('');
   }
-  if (e && ferie) body = `<div class="blk"><span class="fer">Férié — ${esc(ferie)}</span></div>` + body;
+  if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
   return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
 }
 function editorHTML(date, e, saved) {
@@ -1860,8 +1873,10 @@ function renderHeader(w) {
   $('#total').innerHTML = `${TS.hrs(w.total)}<small>h</small>`;
   const fromBank = TS.weekBankUse(st, viewSun);
   const left = w.target - w.total - fromBank;
-  $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
-  $('#bar').style.width = Math.min(100, (w.total + fromBank) / w.target * 100) + '%';
+  const vacW = w.days.some(d => d.vac);
+  if (w.target === 0 && w.total === 0) $('#targetTxt').innerHTML = `${esc(w.days.find(d => d.vac).vac)} de la construction`; else
+  $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${vacW ? ' (vacation week)' : w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
+  $('#bar').style.width = (w.target ? Math.min(100, (w.total + fromBank) / w.target * 100) : 0) + '%';
   const wk = TS.weekSites(st, viewSun);
   if (!wk.length && viewSun === TS.weekStart(today) && TS.siteAt(st, today)) wk.push(TS.siteAt(st, today));
   $('#siteNow').textContent = wk.length ? ' · ' + (wk.length > 2 ? `${wk.slice(0, 2).join(', ')} +${wk.length - 2}` : wk.join(', ')) : '';
