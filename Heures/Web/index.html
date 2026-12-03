@@ -1318,9 +1318,10 @@ $('#qform').addEventListener('submit', ev => {
   const it = TS.parse(entryText(), ctx()); if (!it) return;
   const r = TS.apply(st, it, ctx());
   if (r.error) { $('#preview').innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
-  if (!commit(r.state, r.msg)) return;
+  const wasEditing = editing; editing = null; draft = null;
+  if (!commit(r.state, r.msg)) { editing = wasEditing; return; }
   if (it.dates && it.dates.length) { viewSun = TS.weekStart(it.dates[0]); render(); }
-  $('#q').value = ''; clearPicked(); $('#qSite').value = ''; $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
+  $('#q').blur(); $('#q').value = ''; clearPicked(); $('#qSite').value = ''; $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
 });
 const EX = ['6h30-3h15', '6:30-3:15', '630-315', '6.30-3.15', '7-4', '6h30 à 15h15', '6h30-15h15', 'hopital 630-315', '630-315 no lunch', '7-345 lunch 1215-130', '630-1230 lunch 30', 'Nacelle 630-10, Groupe Noël 10-315', 'add 1-315', 'rain', 'off', 'extra 815-9 x2 description', '@École']
 $('#examples').innerHTML = EX.map(e => `<button type="button">${esc(e)}</button>`).join('');
@@ -1396,7 +1397,7 @@ function editorHTML(date, e, saved) {
       ${saved ? '<button class="linkbtn" type="button" data-act="clear">Clear this day</button>' : ''}
     </div>
     <div class="err edErr"></div>
-    <div class="bar"><button class="btn small" type="button" data-act="save">Save</button><button class="btn small ghost" type="button" data-act="cancel">Cancel</button>${sm ? `<button class="btn small ghost" type="button" data-act="same-ed">${esc(sm.text)}</button>` : ''}<button class="linkbtn" type="button" data-act="more">More options</button></div>
+    <div class="bar"><button class="btn small" type="button" data-act="save">Done</button><button class="btn small ghost" type="button" data-act="cancel">Cancel</button>${sm ? `<button class="btn small ghost" type="button" data-act="same-ed">${esc(sm.text)}</button>` : ''}<button class="linkbtn" type="button" data-act="more">More options</button></div>
   </div>`;
 }
 function blockRow(b) {
@@ -1430,6 +1431,14 @@ $('#days').addEventListener('focusout', ev => {
   const a = box.querySelector('.bs, .ls'), b = box.querySelector('.be, .le');
   if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value, a.classList.contains('ls') ? 'lunch' : undefined); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
   else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
+});
+// Auto-save: once every block has a start and a finish, save and close the editor (unless More options is open).
+$('#days').addEventListener('change', ev => {
+  const row = ev.target.closest('.day'); if (!row || row.dataset.date !== editing || !ev.target.matches('.bs, .be')) return;
+  if (row.querySelector('.ed.open')) return;
+  const wraps = [...row.querySelectorAll('.bwrap')];
+  if (!wraps.length || wraps.some(w => !w.querySelector('.bs').value.trim() || !w.querySelector('.be').value.trim())) return;
+  setTimeout(() => { const s = row.querySelector('[data-act="save"]'); if (s && editing === row.dataset.date && !row.contains(document.activeElement)) s.click(); }, 120);
 });
 $('#days').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
