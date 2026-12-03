@@ -726,11 +726,15 @@ function projectFinish(st, today, start) {
   const remaining = w.target - w.total;
   if (remaining <= 0) return { ...res, reached: true };
   const d = dow(today), R = rulesOf(st);
-  const full = start + remaining - R.pmBreak + R.lunch;   // paid = elapsed + break − lunch
-  const shortNo = start + remaining, short30 = start + remaining + R.lunch;
+  // Spread what's left over today and the weekdays still to come (Mon–Fri, not fériés, not already logged).
+  const later = [];
+  for (let i = d + 1; i <= 5 && d >= 1; i++) { const dt = addDays(sun, i); if (!ferieOn(st, dt) && !st.entries[dt]) later.push(dt); }
+  const need = later.length ? Math.min(remaining, Math.ceil(remaining / (later.length + 1) / 15) * 15) : remaining;
+  const full = start + need - R.pmBreak + R.lunch;   // paid = elapsed + break − lunch
+  const shortNo = start + need, short30 = start + need + R.lunch;
   const isFull = f => f - start >= R.fullDayMin;
   const fullOK = isFull(full), noOK = !isFull(shortNo), s30OK = !isFull(short30);
-  const out = { ...res, reached: false, remaining, notes: [] };
+  const out = { ...res, reached: false, remaining, need, laterDays: later, notes: [] };
   if (d === 0 || d === 6) out.notes.push(FLAG_TEXT.weekend);
   if (d === 5) {
     if (noOK) { out.finish = shortNo; out.rule = 'short Friday (no lunch deduction)'; }
@@ -1286,7 +1290,7 @@ function renderFinish(keepInput) {
   if (start == null) { o.innerHTML = `<p class="hint">${loggedTxt} · ${TS.hrs(p.remaining)}h to go</p>`; return; }
   const cond = rec && rec.min === start ? `Started ${TS.h24(start)}` : `If you start at ${TS.h24(start)}`;
   o.innerHTML = `<div class="hint">${cond}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not today' : TS.h24(p.finish)}</div>
-    <p class="hint">${TS.hrs(p.remaining)}h to go · ${esc(p.rule)} · ${loggedTxt}</p>
+    <p class="hint">${p.laterDays.length ? `${TS.hrs(p.need)}h today (${TS.hrs(p.remaining)}h left this week, split with ${p.laterDays.map(x => TS.enDate(x).split(' ')[0]).join(', ')})` : `${TS.hrs(p.remaining)}h to go`} · ${esc(p.rule)} · ${loggedTxt}</p>
     ${p.alt ? `<p>If you take lunch: <b>${TS.h24(p.alt.finish)}</b> <span class="hint">(${esc(p.alt.rule)})</span></p>` : ''}
     ${p.provisional ? '<p class="err">Includes a day with an open lunch question.</p>' : ''}
     ${p.notes.map(n => `<p class="err">${esc(n)}</p>`).join('')}
