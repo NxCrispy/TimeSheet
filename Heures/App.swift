@@ -49,6 +49,9 @@ struct TimesheetView: UIViewRepresentable {
         ucc.add(context.coordinator, name: "store")
         ucc.add(context.coordinator, name: "copy")
         ucc.add(context.coordinator, name: "share")
+        ucc.add(context.coordinator, name: "photo")
+        ucc.add(context.coordinator, name: "photoDelete")
+        ucc.add(context.coordinator, name: "shareExtras")
         ucc.add(ReminderNotifications(), name: "reminder")
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -79,6 +82,16 @@ struct TimesheetView: UIViewRepresentable {
                 guard let d = message.body as? [String: Any], let text = d["text"] as? String else { return }
                 let name = (d["filename"] as? String) ?? "heures-backup.json"
                 share(text: text, filename: name)
+            case "photo":
+                guard let d = message.body as? [String: Any], let id = d["id"] as? String,
+                      let b64 = d["data"] as? String, let data = Data(base64Encoded: b64) else { return }
+                Photos.save(id: id, data: data)
+            case "photoDelete":
+                if let id = message.body as? String { Photos.delete(id: id) }
+            case "shareExtras":
+                guard let d = message.body as? [String: Any], let text = d["text"] as? String else { return }
+                let urls = ((d["photos"] as? [String]) ?? []).compactMap { Photos.url(id: $0) }
+                present(items: [text as Any] + urls.map { $0 as Any })
             default:
                 break
             }
@@ -87,11 +100,15 @@ struct TimesheetView: UIViewRepresentable {
         private func share(text: String, filename: String) {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
             do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { return }
+            present(items: [url])
+        }
+
+        private func present(items: [Any]) {
             guard let root = UIApplication.shared.connectedScenes
                 .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
             var top = root
             while let presented = top.presentedViewController { top = presented }
-            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
             sheet.popoverPresentationController?.sourceView = top.view
             top.present(sheet, animated: true)
         }
@@ -110,6 +127,16 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.badURL)); return
         }
         let path = url.path.isEmpty || url.path == "/" ? "index.html" : String(url.path.dropFirst())
+        if path.hasPrefix("photos/") {
+            let id = String(path.dropFirst("photos/".count)).replacingOccurrences(of: ".jpg", with: "")
+            guard let file = Photos.url(id: id), let data = try? Data(contentsOf: file) else {
+                task.didFailWithError(URLError(.fileDoesNotExist)); return
+            }
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Content-Type": "image/jpeg", "Content-Length": "\(data.count)"])!
+            task.didReceive(response); task.didReceive(data); task.didFinish()
+            return
+        }
         let file = base.appendingPathComponent(path).standardizedFileURL
         guard file.path.hasPrefix(base.standardizedFileURL.path), let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
@@ -124,6 +151,34 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+// MARK: - Photos of extras
+
+/// Photos of extras, saved as JPEGs in Application Support/photos (included in iPhone/iCloud backups).
+enum Photos {
+    private static var folder: URL {
+        let f = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("photos", isDirectory: true)
+        try? FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+        return f
+    }
+    private static func safe(_ id: String) -> Bool {
+        !id.isEmpty && id.count <= 40 && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+    static func save(id: String, data: Data) {
+        guard safe(id) else { return }
+        try? data.write(to: folder.appendingPathComponent("\(id).jpg"), options: .atomic)
+    }
+    static func delete(id: String) {
+        guard safe(id) else { return }
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("\(id).jpg"))
+    }
+    static func url(id: String) -> URL? {
+        guard safe(id) else { return nil }
+        let u = folder.appendingPathComponent("\(id).jpg")
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
 }
 
 // MARK: - Storage

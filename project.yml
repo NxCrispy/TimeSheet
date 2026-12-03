@@ -33,6 +33,8 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take photos of extras as proof for your boss.
+        NSPhotoLibraryUsageDescription: Pick photos of extras from your camera roll.
         LSRequiresIPhoneOS: true
     settings:
       base:

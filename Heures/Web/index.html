@@ -116,7 +116,11 @@ textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-se
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 12px 12px}
-.sheet[hidden]{display:none}.sheet .card{width:100%;max-width:440px;margin:0}
+.sheet[hidden]{display:none}
+.phrow{flex-basis:100%;display:flex;gap:8px;margin-top:6px}
+.phthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.phadd{width:64px;height:64px;border-radius:10px;border:1.5px dashed var(--line);background:transparent;font-size:24px;cursor:pointer}
+.phview{align-items:center;padding:12px}.phbox{width:100%;max-width:560px}.phbox img{width:100%;max-height:75vh;object-fit:contain;border-radius:12px;display:block;margin-bottom:10px}.sheet .card{width:100%;max-width:440px;margin:0}
 .toast button{background:var(--vest);color:var(--vink);border:0;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600}
 .sync{font-size:13px;opacity:.85}
 
@@ -193,7 +197,8 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
   <section class="card" id="extrasCard"><h2>Extras</h2>
     <div id="extras"></div>
-    <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button></div>
+    <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button><button class="btn small ghost" id="exSend" type="button" hidden>Send extras</button></div>
+    <input type="file" id="phIn" accept="image/*" multiple hidden>
     <div id="exBox" hidden>
     <h3 id="exFormTitle" class="h3">Add an extra</h3>
     <form id="exForm" class="set" autocomplete="off">
@@ -303,6 +308,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 <div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
   <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
   <div class="bar" style="margin-top:10px"><button class="btn vest">Add jobsite</button><button type="button" class="btn ghost" id="nsCancel">Cancel</button></div></form></div>
+<div class="sheet phview" id="phView" hidden><div class="phbox"><img id="phBig" alt="Extra photo"><div class="bar"><button type="button" class="btn ghost" id="phDel">Delete photo</button><button type="button" class="btn vest" id="phClose">Close</button></div></div></div>
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -1415,8 +1421,9 @@ function renderDays() {
 let exEditing = null;
 function renderExtras() {
   const list = TS.extrasForWeek(st, viewSun);
-  $('#extras').innerHTML = list.length ? TS.groupExtras(list).map(g => `<div class="ex-site">${esc(g.site || 'No jobsite')}</div>` + g.dates.map(dg => `<div class="ex-date">${TS.enDate(dg.date)}</div>` + dg.items.map(x => `<div class="ex"><span>${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}${x.desc ? ' · ' + esc(x.desc) : ''}</span><span class="t">Total : ${TS.hrs(TS.extraTotal(x))}h</span>${isLockedWeek(viewSun) ? '' : `<button class="linkbtn" data-edit="${esc(x.id)}">Edit</button>${sampleFn && x.desc ? `<button class="linkbtn" data-fix="${esc(x.id)}">Fix wording</button>` : ''}<button class="linkbtn" data-id="${esc(x.id)}">Delete</button>`}</div>`).join('')).join('')).join('') : '<p class="hint" style="margin:0">No extras this week.</p>';
+  $('#extras').innerHTML = list.length ? TS.groupExtras(list).map(g => `<div class="ex-site">${esc(g.site || 'No jobsite')}</div>` + g.dates.map(dg => `<div class="ex-date">${TS.enDate(dg.date)}</div>` + dg.items.map(x => `<div class="ex"><span>${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}${x.desc ? ' · ' + esc(x.desc) : ''}</span><span class="t">Total : ${TS.hrs(TS.extraTotal(x))}h</span>${isLockedWeek(viewSun) ? '' : `<button class="linkbtn" data-edit="${esc(x.id)}">Edit</button>${sampleFn && x.desc ? `<button class="linkbtn" data-fix="${esc(x.id)}">Fix wording</button>` : ''}<button class="linkbtn" data-id="${esc(x.id)}">Delete</button>`}${photoRow(x)}</div>`).join('')).join('')).join('') : '<p class="hint" style="margin:0">No extras this week.</p>';
   renderExForm();
+  $('#exSend').hidden = !(NATIVE && list.length);
   const lk = isLockedWeek(viewSun); $('#exOpen').hidden = lk || !$('#exBox').hidden; if (lk) { $('#exBox').hidden = true; exEditing = null; }
 }
 function renderExForm(x) {
@@ -1451,7 +1458,7 @@ $('#exForm').addEventListener('submit', ev => {
   const w = parseInt($('#exW').value, 10); if (!(w >= 1)) return err('How many workers?');
   const item = { id: exEditing || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#exDay').value, site: $('#exSite').value, start: r.start, end: r.end, workers: w, desc: $('#exD').value.trim() };
   const s = JSON.parse(JSON.stringify(st));
-  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? item : x); else s.extras.push(item);
+  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? (x.photos && x.photos.length ? { ...item, photos: x.photos } : item) : x); else s.extras.push(item);
   const msg = `${exEditing ? 'Extra updated' : 'Extra added'}: ${TS.enDate(item.date)}, ${TS.hrs((item.end - item.start) * w)}h.`;
   exEditing = null; err(''); ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exBox').hidden = true; $('#exOpen').hidden = false;
   commit(s, msg);
@@ -1464,8 +1471,70 @@ $('#extras').addEventListener('click', ev => {
   const ed = ev.target.closest('[data-edit]');
   if (ed) { const x = st.extras.find(y => y.id === ed.dataset.edit); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); $('#exS').focus(); return; }
   const b = ev.target.closest('[data-id]'); if (!b) return;
-  const s = JSON.parse(JSON.stringify(st)); s.extras = s.extras.filter(x => x.id !== b.dataset.id); if (exEditing === b.dataset.id) exEditing = null; commit(s, 'Extra deleted.');
+  const gone = (st.extras.find(x => x.id === b.dataset.id) || {}).photos || [];
+  const s = JSON.parse(JSON.stringify(st)); s.extras = s.extras.filter(x => x.id !== b.dataset.id); if (exEditing === b.dataset.id) exEditing = null;
+  if (commit(s, 'Extra deleted.')) gone.forEach(id => nativePost('photoDelete', id));
 });
+
+/* ---------- photos of extras (iPhone app only) ---------- */
+const MAX_PH = 3; let phFor = null;
+function photoRow(x) {
+  if (!NATIVE) return '';
+  const ph = x.photos || [], lk = isLockedWeek(viewSun);
+  if (!ph.length && lk) return '';
+  return `<div class="phrow">${ph.map(id => `<img class="phthumb" src="app://local/photos/${esc(id)}.jpg" data-ph="${esc(id)}" data-x="${esc(x.id)}" alt="Photo">`).join('')}${!lk && ph.length < MAX_PH ? `<button type="button" class="phadd" data-cam="${esc(x.id)}" aria-label="Add photo">📷</button>` : ''}</div>`;
+}
+$('#extras').addEventListener('click', ev => {
+  const c = ev.target.closest('[data-cam]'); if (c) { phFor = c.dataset.cam; $('#phIn').value = ''; $('#phIn').click(); return; }
+  const im = ev.target.closest('[data-ph]'); if (im) openPhoto(im.dataset.x, im.dataset.ph);
+});
+function stampText(x) { return [TS.frDate(x.date) + ' ' + x.date.slice(0, 4), `${TS.fr(x.start)} à ${TS.fr(x.end)}`, x.site, 'Extra'].filter(Boolean).join(' · '); }
+function shrinkAndStamp(file, x) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      const fs = Math.max(16, Math.round(w / 38)), pad = Math.round(fs * 0.6), txt = stampText(x);
+      g.font = `600 ${fs}px system-ui, sans-serif`;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, h - fs - pad * 2, w, fs + pad * 2);
+      g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, pad, h - pad - fs / 2, w - pad * 2);
+      res(cv.toDataURL('image/jpeg', 0.72).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+$('#phIn').addEventListener('change', async ev => {
+  const x = st.extras.find(y => y.id === phFor); const files = [...(ev.target.files || [])]; if (!x || !files.length) return;
+  const room = MAX_PH - (x.photos || []).length; const ids = [];
+  for (const f of files.slice(0, room)) {
+    try { const data = await shrinkAndStamp(f, x); const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (nativePost('photo', { id, data })) ids.push(id); } catch (e) {}
+  }
+  if (!ids.length) { toast('Couldn’t add that photo.', false); return; }
+  const s = JSON.parse(JSON.stringify(st)); const y = s.extras.find(z => z.id === x.id); y.photos = (y.photos || []).concat(ids);
+  commit(s, ids.length > 1 ? `${ids.length} photos added.` : 'Photo added.', { force: true });
+});
+function openPhoto(xid, id) {
+  $('#phBig').src = `app://local/photos/${id}.jpg`; $('#phView').dataset.x = xid; $('#phView').dataset.ph = id;
+  $('#phDel').hidden = isLockedWeek(viewSun); $('#phView').hidden = false;
+}
+$('#phClose').onclick = () => { $('#phView').hidden = true; };
+$('#phView').addEventListener('click', ev => { if (ev.target.id === 'phView') $('#phView').hidden = true; });
+$('#phDel').onclick = () => {
+  const { x: xid, ph } = $('#phView').dataset; const s = JSON.parse(JSON.stringify(st)); const y = s.extras.find(z => z.id === xid); if (!y) return;
+  y.photos = (y.photos || []).filter(p => p !== ph); $('#phView').hidden = true;
+  if (commit(s, 'Photo deleted.')) nativePost('photoDelete', ph);
+};
+$('#exSend').onclick = () => {
+  const list = TS.extrasForWeek(st, viewSun); if (!list.length) return;
+  const sum = TS.summary(st, viewSun); const i = sum.search(/^Extras\b/m);
+  const text = TS.frWeekTitle(viewSun) + '\n\n' + (i >= 0 ? sum.slice(i) : '').trim();
+  const photos = list.flatMap(x => x.photos || []);
+  if (!nativePost('shareExtras', { text, photos })) copyText(text).then(ok => toast(ok ? 'Extras copied.' : 'Couldn’t share.', ok));
+};
 
 /* ---------- summary, reports, settings ---------- */
 function renderSummary(w) {
