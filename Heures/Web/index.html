@@ -117,6 +117,7 @@ textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-se
 .toast[hidden]{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 12px 12px}
 .sheet[hidden]{display:none}
+.usualbtn{margin-top:8px;width:100%}
 .phrow{flex-basis:100%;display:flex;gap:8px;margin-top:6px}
 .phthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
 .phadd{width:64px;height:64px;border-radius:10px;border:1.5px dashed var(--line);background:transparent;font-size:24px;cursor:pointer}
@@ -188,6 +189,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <form id="qform" autocomplete="off"><input id="q" placeholder="Enter hours (ex. 630-315)" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
     <div class="daypick" id="dayPick" role="group" aria-label="Days"></div>
     <div class="sitepick"><label for="qSite">Jobsite</label><select id="qSite"></select><button type="button" class="btn small ghost" id="qOff">Congé</button></div>
+    <button type="button" class="btn small ghost usualbtn" id="qUsual" hidden></button>
     <div class="pv" id="preview"></div>
     <div class="msg" id="msg"></div>
     <details><summary>Examples</summary>
@@ -245,7 +247,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <section class="card" id="sumCard"><h2>Weekly summary (French)</h2>
     <div id="sumWarn"></div>
     <textarea class="sum" id="sum" readonly aria-label="French weekly summary"></textarea>
-    <div class="bar"><button class="btn vest" id="copy">Copy</button><span class="hint" id="copyMsg"></span></div>
+    <div class="bar"><button class="btn vest" id="copy">Copy</button><button class="btn ghost" id="sendSum" type="button">Send</button><span class="hint" id="copyMsg"></span></div>
   </section>
  </div>
 
@@ -1086,7 +1088,23 @@ function reminderDue(st, now = new Date()) {
   return d > r.dow || (d === r.dow && mins >= r.time);
 }
 
-const TS = { weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+// Your usual day: the most common single start–end on Mon–Thu over the last 8 weeks.
+function usualDay(st, today) {
+  const from = addDays(today, -56), n = {};
+  for (const [d, e] of Object.entries(st.entries || {})) {
+    if (d < from || d > today || !e || e.kind !== 'work' || e.blocks.length !== 1) continue;
+    const w = dow(d); if (w < 1 || w > 4) continue;
+    const k = e.blocks[0].start + '-' + e.blocks[0].end; n[k] = (n[k] || 0) + 1;
+  }
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  if (!best || best[1] < 2) return null;
+  const [s, e] = best[0].split('-').map(Number); return { start: s, end: e };
+}
+// Weekdays (Mon–Fri, not fériés) before `today` with nothing logged.
+function missingDays(st, sun, today) {
+  return weekDates(sun).filter(d => { const w = dow(d); return w >= 1 && w <= 5 && d < today && !st.entries[d] && !ferieOn(st, d); });
+}
+const TS = { usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);
 
@@ -1267,6 +1285,12 @@ function preview() {
   pv.innerHTML = r.error ? `<div class="err">${esc(r.error)}</div>` : describe(it, r) + (lk ? `<div class="err">${esc(TS.frWeekTitle(lk))} is locked — unlock it first.</div>` : '');
 }
 $('#q').addEventListener('input', preview);
+function renderUsual() {
+  const u = TS.usualDay(st, today); const b = $('#qUsual');
+  b.hidden = !u || isLockedWeek(viewSun); if (!u) return;
+  b.textContent = `Usual day · ${TS.h24(u.start)}–${TS.h24(u.end)}`; b.dataset.v = `${TS.fr(u.start)}-${TS.fr(u.end)}`;
+}
+$('#qUsual').onclick = () => { $('#q').value = $('#qUsual').dataset.v; $('#qform').requestSubmit(); };
 $('#qform').addEventListener('submit', ev => {
   ev.preventDefault();
   const it = TS.parse(entryText(), ctx()); if (!it) return;
@@ -1540,11 +1564,21 @@ $('#exSend').onclick = () => {
 function renderSummary(w) {
   $('#sum').value = TS.summary(st, viewSun);
   const warn = [];
+  const miss = TS.missingDays(st, viewSun, today);
+  if (miss.length) warn.push(`Not logged: ${miss.map(d => TS.enDate(d)).join(', ')}.`);
   if (w.pending) warn.push(`${w.pending} day${w.pending > 1 ? 's have' : ' has'} an open lunch question — the total may change.`);
   const other = w.days.filter(d => d.calc && d.calc.flags.some(f => f !== 'lunchQ')).length;
   if (other) warn.push(`${other} day${other > 1 ? 's use' : ' uses'} a rule you haven’t confirmed — see the week log.`);
   $('#sumWarn').innerHTML = warn.map(t => `<div class="flag" style="margin:0 0 8px">${esc(t)}</div>`).join('');
 }
+function markSent() { const s = JSON.parse(JSON.stringify(st)); s.copied = s.copied || {}; s.copied[viewSun] = Date.now(); st = s; persist(); renderHeader(); }
+$('#sendSum').onclick = async () => {
+  const text = $('#sum').value; if (!text.trim()) return;
+  const photos = TS.extrasForWeek(st, viewSun).flatMap(x => x.photos || []);
+  if (NATIVE && nativePost('shareExtras', { text, photos })) { markSent(); return; }
+  try { if (navigator.share) { await navigator.share({ text }); markSent(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (await copyText(text)) { $('#copyMsg').textContent = 'Copied. Paste it into your message.'; markSent(); }
+};
 $('#copy').onclick = async () => {
   const t = $('#sum').value;
   try { if (!(await copyText(t))) throw 0; $('#copyMsg').textContent = 'Copied. Paste it into your message.'; }
@@ -1834,7 +1868,7 @@ $('#goSum').onclick = () => showTab('summary', true);
 function render() {
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
-  renderHeader(w); renderExtras(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+  renderHeader(w); renderExtras(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
 }
 setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
 render();
