@@ -1104,7 +1104,13 @@ function usualDay(st, today) {
 function missingDays(st, sun, today) {
   return weekDates(sun).filter(d => { const w = dow(d); return w >= 1 && w <= 5 && d < today && !st.entries[d] && !ferieOn(st, d); });
 }
-const TS = { usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+// Jobsites worked in a week, in order of first use.
+function weekSites(st, sun) {
+  const out = [];
+  for (const d of weekDates(sun)) { const e = st.entries[d]; if (e && e.kind === 'work') for (const bl of e.blocks) { const s = bl.site || siteAt(st, d); if (s && !out.includes(s)) out.push(s); } }
+  return out;
+}
+const TS = { weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);
 
@@ -1587,7 +1593,7 @@ $('#copy').onclick = async () => {
 };
 function renderOver() {
   const o = TS.weeksOver40(st);
-  $('#over').innerHTML = o.length ? o.map(w => `<button class="sr" data-sun="${w.sun}"><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''} · +${TS.hrs(w.total - w.target)}h</span></button>`).join('') : '<p class="hint" style="margin:0">No week over target yet.</p>';
+  $('#over').innerHTML = o.length ? o.map(w => `<button class="sr" data-sun="${w.sun}"><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''} · +${TS.hrs(w.total - w.target)}h${TS.weekSites(st, w.sun).length ? ' · ' + esc(TS.weekSites(st, w.sun).join(', ')) : ''}</span></button>`).join('') : '<p class="hint" style="margin:0">No week over target yet.</p>';
 }
 $('#over').addEventListener('click', ev => { const b = ev.target.closest('[data-sun]'); if (!b) return; viewSun = b.dataset.sun; render(); showTab('week', true); });
 function renderSettings() {
@@ -1703,6 +1709,7 @@ function renderBank() {
     if (h.type === 'use') { const u = h.use; return `<div class="hist use"><div class="hh"><span class="amt">−${TS.hrs(u.minutes)}h</span><b>Used ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-bu="${esc(u.id)}">Delete</button></div>`; }
     const w = h.week;
     return `<button class="hist earn" data-bsun="${w.sun}"><div class="hh"><span class="amt">+${TS.hrs(w.banked)}h</span><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>
+      ${TS.weekSites(st, w.sun).length ? `<div class="s"><b>${esc(TS.weekSites(st, w.sun).join(', '))}</b></div>` : ''}
       <div class="s">${w.days.map(d => `${TS.enDate(d.date)} +${TS.hrs(d.minutes)}h`).join(' · ')}</div>
       <div class="s">${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.holiday ? ' (holiday week)' : ''}${w.complete ? '' : ' · week not finished'}</div></button>`;
   }).join('') : '<p class="hint" style="margin:0">Nothing banked yet.</p>';
@@ -1855,7 +1862,7 @@ function renderHeader(w) {
   const left = w.target - w.total - fromBank;
   $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
   $('#bar').style.width = Math.min(100, (w.total + fromBank) / w.target * 100) + '%';
-  const wk = []; for (const d of w.days) { const e = d.entry; if (e && e.kind === 'work') for (const bl of e.blocks) { const s = bl.site || TS.siteAt(st, d.date); if (s && !wk.includes(s)) wk.push(s); } }
+  const wk = TS.weekSites(st, viewSun);
   if (!wk.length && viewSun === TS.weekStart(today) && TS.siteAt(st, today)) wk.push(TS.siteAt(st, today));
   $('#siteNow').textContent = wk.length ? ' · ' + (wk.length > 2 ? `${wk.slice(0, 2).join(', ')} +${wk.length - 2}` : wk.join(', ')) : '';
   $('#reminder').hidden = !(viewSun === TS.weekStart(today) && TS.reminderDue(st));
