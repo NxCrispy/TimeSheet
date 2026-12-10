@@ -669,7 +669,7 @@ function apply(state, it, ctx) {
 const FLAG_TEXT = {
   lunchQ: 'Short day — did you take lunch? (counted without lunch until you answer)',
   assumedNoLunch: 'Target already reached, so no lunch question — counted as elapsed time. Confirm this rule.',
-  fridayFull: 'A full-length Friday isn’t in your rules — the full-day rule was applied.',
+  fridayFull: 'That’s a full day on a Friday (with lunch and break).',
   weekend: 'Weekend shift isn’t in your rules — weekday rule applied.',
   gap: 'Gap between blocks is unpaid, and the default 30-min lunch was still deducted. Was the gap your lunch?',
   lunchOutside: 'Lunch times fall outside your logged blocks — only the overlap was deducted.',
@@ -1357,11 +1357,20 @@ function renderFinish(keepInput) {
   const loggedTxt = `${TS.hrs(p.logged)}h logged so far · target ${TS.hrs(p.target)}h`;
   if (p.reached) { o.innerHTML = `<div class="answer">Target reached</div><p class="hint">${loggedTxt}</p>`; return; }
   if (start == null) { o.innerHTML = `<p class="hint">${loggedTxt} · ${TS.hrs(p.remaining)}h to go</p>`; return; }
+  const miss = TS.missingDays(st, TS.weekStart(today), day);
+  const missTxt = miss.length ? `<p class="err">Not logged: ${miss.map(d => TS.enDate(d)).join(', ')}. Log ${miss.length > 1 ? 'them' : 'it'} first.</p>` : '';
+  if (p.need > 10 * 60) {
+    const bal = TS.bank(st).balance;
+    o.innerHTML = `<div class="answer">Can’t reach ${TS.hrs(p.target)}h</div>
+      <p class="hint">${TS.hrs(p.need)}h left for ${TS.enDate(day)} — more than a day. ${loggedTxt}</p>${missTxt}
+      ${bal > 0 ? `<p class="hint">You have ${TS.hrs(bal)}h in the bank. After this week is done, you can use it to fill the week.</p>` : ''}`;
+    return;
+  }
   o.innerHTML = `<div class="hint">Start ${TS.h24(start)}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not possible' : TS.h24(p.finish)}</div>
     <p class="hint">${p.laterDays.length ? `${TS.hrs(p.need)}h on ${TS.enDate(day).split(' ')[0]} (${TS.hrs(p.remaining)}h left this week, split with ${p.laterDays.map(x => TS.enDate(x).split(' ')[0]).join(', ')})` : `${TS.hrs(p.remaining)}h to go`} · ${esc(p.rule)} · ${loggedTxt}</p>
     ${p.alt ? `<p>If you take lunch: <b>${TS.h24(p.alt.finish)}</b> <span class="hint">(${esc(p.alt.rule)})</span></p>` : ''}
     ${p.provisional ? '<p class="err">Includes a day with an open lunch question.</p>' : ''}
-    ${p.notes.map(n => `<p class="err">${esc(n)}</p>`).join('')}
+    ${p.notes.map(n => `<p class="hint">${esc(n)}</p>`).join('')}${missTxt}
     <div class="bar"><button class="btn small ghost" id="prefill">Log ${TS.enDate(day).split(' ')[0]} ${TS.h24(start)}–${TS.h24(p.finish)}</button></div>`;
   $('#prefill').onclick = () => { $('#q').value = `${TS.EN_DAYS[TS.dow(day)].toLowerCase()} ${TS.h24(start)}-${TS.h24(p.finish)}`; preview(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 }
