@@ -22,6 +22,7 @@ if src:
     # Your icon: trim the black edge around the glowing frame, then make it 1024x1024 with no transparency.
     im = Image.open(src).convert('RGB')
     box = im.point(lambda v: 255 if v > 40 else 0).getbbox() or (0, 0, im.width, im.height)
+    if min(box[0], box[1], im.width - box[2], im.height - box[3]) > im.width * 0.08: box = (0, 0, im.width, im.height)  # dark-background icon: don't trim
     side = max(box[2] - box[0], box[3] - box[1]); cx, cy = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
     im = im.crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2))
     im.resize((S, S), Image.LANCZOS).save(os.path.join(root, 'AppIcon.appiconset', 'AppIcon.png'))
