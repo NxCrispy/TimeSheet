@@ -39,7 +39,7 @@ header{background:var(--vest);color:var(--vink);padding:max(12px, env(safe-area-
 .chk input{width:20px;height:20px;accent-color:var(--vink)}
 .lockbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font-weight:600}
 .lockbar .btn{background:var(--vink);color:#fff;min-height:36px}
-body[data-tab=bank] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
+body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
 .reminder{margin-top:10px;background:var(--vink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
 main{padding:14px 0 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -80,6 +80,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px;
 .day.ferie .dsite{color:var(--warn);font-weight:600}
 .blk .fer{color:var(--warn);font-weight:600}
 .day.today .dname::after{content:" · today";color:var(--vest);font-weight:600}
+html[lang=fr] .day.today .dname::after{content:" · auj."}
+#undo{white-space:nowrap;flex-shrink:0}
 .blk{display:flex;gap:8px;font-size:15px;color:var(--mute);padding-left:12px}
 .blk span:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
 .blk .bh{margin-left:auto;white-space:nowrap}
@@ -119,10 +121,18 @@ textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-se
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .set{display:grid;gap:10px}
 .set .two label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 12px 12px}
 .sheet[hidden]{display:none}
+body:not(.boss-ready) .bossfeat{display:none!important}
+.crewnav{display:flex;align-items:center;gap:8px}.crewnav b{flex:1;text-align:center;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px}
+.crewstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.crewstats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.crewstats span{display:block;font-size:13px;color:var(--mute)}.crewstats b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:30px}
+.crow{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}.crow:first-child{border-top:0}
+.crow .nm{flex:1;min-width:0}.crow .nm b{display:block}.crow .nm span{font-size:13px;color:var(--mute)}.crow .ch{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;font-weight:700;min-width:62px;text-align:right}
+.cpill{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.cpill.wait{background:rgba(255,100,20,.15);color:var(--vest)}.cpill.ot{background:rgba(70,140,255,.15);color:#4a8cff}.cpill.ok{background:rgba(60,170,90,.15);color:#3caa5a}
+.cdet{padding:0 0 12px}.cday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;color:var(--mute)}.cday b{color:var(--ink);font-weight:500}
+.cex{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}.cteam{display:flex;gap:6px;align-items:center;margin-top:10px}.cteam input{flex:1}
 .usualbtn{margin-top:8px;width:100%}
 .phrow{flex-basis:100%;display:flex;gap:8px;margin-top:6px}
 .phthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
@@ -133,12 +143,13 @@ textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-se
 
 /* tabs */
 [data-panel]{display:none}
-body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup]{display:block}
+body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup],body[data-tab=crew] [data-panel=crew]{display:block}
 body:not([data-tab=week]) .weekonly,body:not([data-tab=week]) .reminder{display:none!important}
-body[data-tab=bank] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
+body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
 .pagetitle{display:none;margin:6px 0 0;font-size:30px;line-height:1.1}
-body[data-tab=bank] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
+body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
 .tabs{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.tabs.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs.six button{font-size:13px}
 .tabs button{background:none;border:0;min-height:56px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
 .tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--vest)}
 main.wrap{padding-top:14px;padding-bottom:110px}
@@ -199,7 +210,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <div class="pv" id="preview"></div>
     <div class="msg" id="msg"></div>
     <details><summary>Examples</summary>
-      <div class="chips" id="examples"></div>
+      <div class="chips" id="examples" data-noi18n></div>
     </details>
   </section>
   <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
@@ -253,8 +264,21 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <section class="card" id="sumCard"><h2>Weekly summary (French)</h2>
     <div id="sumWarn"></div>
     <textarea class="sum" id="sum" readonly aria-label="French weekly summary"></textarea>
-    <div class="bar"><button class="btn vest" id="copy">Copy</button><button class="btn ghost" id="sendSum" type="button">Send</button><span class="hint" id="copyMsg"></span></div>
+    <div class="bar"><button class="btn vest" id="copy">Copy</button><button class="btn ghost" id="sendSum" type="button">Send</button><button class="btn ghost bossfeat" id="sendBoss" type="button">Send to boss</button><span class="hint" id="copyMsg"></span></div>
+    <p class="hint bossfeat" id="bossHint" style="margin:6px 0 0"></p>
   </section>
+ </div>
+
+ <div data-panel="crew">
+  <section class="card">
+    <div class="crewnav"><button class="btn small ghost" id="cPrev" type="button" aria-label="Previous week">‹</button><b id="cWeek"></b><button class="btn small ghost" id="cNext" type="button" aria-label="Next week">›</button></div>
+    <div class="bar" style="margin:10px 0 0"><select id="cTeam" aria-label="Team" style="flex:1"></select><label class="btn small vest" style="display:inline-flex;align-items:center">Add files<input type="file" id="cFiles" multiple hidden></label></div>
+    <p class="hint" id="cMsg" style="margin:8px 0 0"></p>
+  </section>
+  <div class="crewstats"><div><span>Crew total</span><b id="cTot"></b></div><div><span>Extras to bill</span><b id="cExt"></b></div></div>
+  <section class="card" id="cList"></section>
+  <div class="bar"><button class="btn vest" id="cPay" type="button">Export for payroll</button><button class="btn ghost" id="cBill" type="button">Extras to bill</button></div>
+  <datalist id="teamList"></datalist>
  </div>
 
  <div data-panel="search">
@@ -267,6 +291,11 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  </div>
 
  <div data-panel="setup">
+  <section class="card set bossfeat"><h2>You and your boss</h2>
+    <div class="two"><label class="stack-l">Your name<input id="pName" placeholder="John C." autocomplete="name"></label><label class="stack-l">Team<input id="pTeam" placeholder="Équipe Marc" list="teamList"></label></div>
+    <p class="hint" style="margin:0">Goes on the file you send your boss.</p>
+    <label class="chk"><input type="checkbox" id="bossOn"> Boss mode: see my crew’s hours</label>
+  </section>
   <section class="card set"><h2>How hours are calculated</h2>
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" inputmode="decimal"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" inputmode="numeric"> min</span> for lunch</label>
@@ -304,6 +333,9 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <textarea id="bkTxt" rows="3" style="width:100%" placeholder="Paste a backup here"></textarea>
     <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
   </section>
+  <section class="card set"><h2>Language</h2>
+    <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
+  </section>
   <section class="card set"><h2>Reminder</h2>
     <label class="chk"><input type="checkbox" id="remOn"> Remind me to copy the weekly summary</label>
     <div class="two"><label class="stack-l">Day<select id="remDow"></select></label><label class="stack-l">Time (Toronto)<input id="remTime" inputmode="decimal" autocomplete="off" placeholder="15h00"></label></div>
@@ -311,7 +343,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="week">Log</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="search">Search</button><button data-tab="setup">Settings</button>
+  <button data-tab="week">Log</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="setup">Settings</button>
 </nav>
 <div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
   <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
@@ -324,6 +356,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 (function (root) {
 'use strict';
 const TZ = 'America/Toronto';
+const AM_BREAK = 15;   // morning break skipped
 const DEFAULT_RULES = { fullDayMin: 8 * 60, lunch: 30, pmBreak: 15 };   // editable in Settings
 const numOr = (v, d) => (v === '' || v == null || isNaN(+v)) ? d : +v;
 function rulesOf(st) { const r = (st && st.settings && st.settings.rules) || {}; return { fullDayMin: numOr(r.fullDayMin, DEFAULT_RULES.fullDayMin), lunch: numOr(r.lunch, DEFAULT_RULES.lunch), pmBreak: numOr(r.pmBreak, DEFAULT_RULES.pmBreak) }; }
@@ -411,7 +444,7 @@ const DAY_ALIASES = [
   ['sat', 'saturday', 'sam', 'samedi']
 ];
 const DAY_FULL = [['sunday', 'dimanche'], ['monday', 'lundi'], ['tuesday', 'mardi'], ['wednesday', 'mercredi'], ['thursday', 'jeudi'], ['friday', 'vendredi'], ['saturday', 'samedi']];
-const RESERVED = new Set(['lunch', 'dinner', 'diner', 'pause', 'break', 'pluie', 'rain', 'off', 'conge', 'site', 'extra', 'extras', 'start', 'holiday', 'week', 'semaine', 'workers', 'worker', 'gars', 'hommes', 'homme', 'add', 'ajoute', 'from', 'until', 'then', 'puis', 'normal', 'chantier', 'nacelle', 'monter', 'lundis']);
+const RESERVED = new Set(['lunch', 'dinner', 'diner', 'pause', 'break', 'pluie', 'rain', 'off', 'conge', 'site', 'extra', 'extras', 'start', 'holiday', 'week', 'semaine', 'workers', 'worker', 'gars', 'hommes', 'homme', 'add', 'ajoute', 'ajouter', 'from', 'until', 'then', 'puis', 'normal', 'chantier', 'nacelle', 'monter', 'lundis']);
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -492,7 +525,7 @@ function parse(input, ctx) {
 
   let mode = 'day', append = false;
   if (take(/^\s*extras?\b\s*:?/i)) mode = 'extra';
-  if (take(/^\s*(?:add|ajoute|\+)\s+/i)) append = true;
+  if (take(/^\s*(?:add|ajouter|ajoute|\+)\s+/i)) append = true;
 
 
   // explicit dates
@@ -535,8 +568,8 @@ function parse(input, ctx) {
 
   // off / rain
   let off = null;
-  if (take(/\b(?:rain(?:ed|ing)?(?:\s+day)?|pluie)\b/i)) off = 'rain';
-  if (take(/\b(?:day\s+off|off|cong[ée]|conge)\b/i)) off = off || 'off';
+  if (take(/\b(?:rain(?:ed|ing)?(?:\s+day)?|pluie|cong[ée]\s*[—-]?\s*pluie)(?![a-zà-ÿ])/i)) off = 'rain';
+  if (take(/\b(?:day\s+off|off|cong[ée]|conge)(?![a-zà-ÿ])/i)) off = off || 'off';
 
   // workers (extras)
   let workers = null;
@@ -719,6 +752,7 @@ function calcDay(e, date, prior, target, R) {
     const tgt = blocks.find(b => b.start <= 720 && b.end > 720) || blocks[blocks.length - 1];
     tgt.paid -= lunchMin;
   }
+  if (e.noAmBreak) pm += AM_BREAK;   // skipped the morning break: +15 min on top
   if (pm) blocks.reduce((a, b) => (b.end >= a.end ? b : a)).paid += pm;
   const paid = elapsed + pm - lunchMin;
   return { paid, elapsed, first, last, blocks, lunchMin, pm, rule, needsLunch, flags: [...new Set(flags)] };
@@ -1075,6 +1109,7 @@ function search(st, q) {
       if (e.lunch && e.lunch.mode === 'none') parts.push(tagText('nolunch'));
       if (e.lunch && (e.lunch.mode === 'times' || e.lunch.mode === 'minutes')) parts.push(tagText('lunch'));
       if (e.pmBreak && e.pmBreak !== 'auto') parts.push(tagText('pmbreak'));
+      if (e.noAmBreak) parts.push('pause sans-pause no-break');
       if (e.km != null) parts.push(tagText('km'));
       if (c.flags.length) parts.push(tagText('flag'), c.flags.map(f => FLAG_TEXT[f]).join(' '));
       if (bankedDays.has(date)) parts.push(tagText('overtime'));
@@ -1132,9 +1167,310 @@ function weekSites(st, sun) {
   for (const d of weekDates(sun)) { const e = st.entries[d]; if (e && e.kind === 'work') for (const bl of e.blocks) { const s = bl.site || siteAt(st, d); if (s && !out.includes(s)) out.push(s); } }
   return out;
 }
-const TS = { VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+/* ---------- crew (boss mode) ---------- */
+// The file a worker sends to the boss for one week. Photos are filled in by the app (base64 JPEGs).
+function weekFile(st, sun, photoData) {
+  const w = calcWeek(st, sun), prof = st.profile || {};
+  const days = w.days.map(d => {
+    const e = d.entry;
+    if (!e) return { date: d.date, kind: d.ferie ? 'ferie' : d.vac ? 'vac' : 'none', paid: 0 };
+    if (e.kind !== 'work') return { date: d.date, kind: e.kind, paid: 0 };
+    return { date: d.date, kind: 'work', paid: d.calc ? d.calc.paid : 0, blocks: e.blocks.map(b => ({ start: b.start, end: b.end, site: b.site || siteAt(st, d.date) || '', label: b.label || '' })) };
+  });
+  const extras = extrasForWeek(st, sun).map(x => ({ date: x.date, start: x.start, end: x.end, workers: x.workers, desc: x.desc || '', site: x.site || '', photos: (x.photos || []).map(id => photoData ? photoData[id] : null).filter(Boolean) }));
+  return { type: 'heures-week', v: 1, name: (prof.name || '').trim(), team: (prof.team || '').trim(), sun, target: w.target, total: w.total, bank: weekBankUse(st, sun), days, extras, summary: summary(st, sun), sent: Date.now() };
+}
+const crewKey = name => String(name || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+function readWeekFile(text) {
+  let o; try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return { error: 'That file isn’t an Heures week file.' }; }
+  if (!o || o.type !== 'heures-week' || !Array.isArray(o.days) || !/^\d{4}-\d{2}-\d{2}$/.test(o.sun || '')) return { error: 'That file isn’t an Heures week file.' };
+  if (!String(o.name || '').trim()) return { error: 'That file has no worker name. Ask them to add their name in Settings.' };
+  return { file: o };
+}
+// Add a worker's week to the crew. Photos must already be swapped for saved photo ids by the caller.
+function crewAdd(st, f) {
+  const s = JSON.parse(JSON.stringify(st)); s.crew = s.crew || { workers: {}, weeks: {} };
+  const k = crewKey(f.name); const wk = s.crew.workers[k] || { name: f.name.trim(), team: '' };
+  wk.name = f.name.trim(); if (!wk.teamSet) wk.team = (f.team || '').trim();
+  s.crew.workers[k] = wk; s.crew.weeks[f.sun] = s.crew.weeks[f.sun] || {};
+  const replaced = !!s.crew.weeks[f.sun][k];
+  s.crew.weeks[f.sun][k] = { ...f, key: k };
+  return { state: s, replaced, key: k };
+}
+function crewWeek(st, sun, team) {
+  const c = st.crew || { workers: {}, weeks: {} }; const got = c.weeks[sun] || {};
+  const inTeam = k => !team || (c.workers[k] && c.workers[k].team === team);
+  const rows = Object.keys(c.workers).filter(inTeam).map(k => {
+    const f = got[k], wk = c.workers[k];
+    if (!f) return { key: k, name: wk.name, team: wk.team, waiting: true };
+    const total = f.total + (f.bank || 0);
+    const sites = [...new Set(f.days.flatMap(d => (d.blocks || []).map(b => b.site)).filter(Boolean))];
+    const extraH = f.extras.reduce((a, x) => a + extraTotal(x), 0);
+    return { key: k, name: wk.name, team: wk.team, file: f, worked: f.total, bank: f.bank || 0, total, target: f.target, over: Math.max(0, total - f.target), sites, extraH };
+  }).sort((a, b) => (a.waiting - b.waiting) || a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
+  const got2 = rows.filter(r => !r.waiting);
+  return { rows, total: got2.reduce((a, r) => a + r.total, 0), extraH: got2.reduce((a, r) => a + r.extraH, 0), teams: [...new Set(Object.values(c.workers).map(w => w.team).filter(Boolean))].sort(), received: got2.length };
+}
+function crewWeeks(st) { return Object.keys((st.crew || {}).weeks || {}).sort(); }
+function crewExtrasText(st, sun, team) {
+  const v = crewWeek(st, sun, team); const by = new Map();
+  for (const r of v.rows) if (!r.waiting) for (const x of r.file.extras) { if (!by.has(x.site)) by.set(x.site, []); by.get(x.site).push({ ...x, who: r.name }); }
+  if (!by.size) return '';
+  const out = [frWeekTitle(sun), ''];
+  for (const [site, list] of by) {
+    out.push(`Extras — ${site || 'Sans chantier'}`, '');
+    let last = '';
+    for (const x of list.sort((a, b) => (a.date + pad(a.start)).localeCompare(b.date + pad(b.start)))) {
+      if (x.date !== last) { if (last) out.push(''); out.push(frDate(x.date).replace(/^./, c => c.toUpperCase())); last = x.date; }
+      out.push(`${fr(x.start)} à ${fr(x.end)}${x.desc ? ' : ' + x.desc : ''}, ${x.workers} gars — Total : ${hrs(extraTotal(x))}h (${x.who})`);
+    }
+    out.push('');
+  }
+  return out.join('\n').trim();
+}
+
+/* ---------- tiny .xlsx writer (no library) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0)];
+    parts.push(Uint8Array.from(head), nb, data);
+    cen.push(Uint8Array.from([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += head.length + nb.length + data.length;
+  }
+  const cenLen = cen.reduce((a, b) => a + b.length, 0);
+  const end = Uint8Array.from([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenLen), ...u32(off), ...u16(0)]);
+  const all = [...parts, ...cen, end]; const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+}
+// sheets: [{ name, widths:[...], rows:[[cell...]] }]; a cell is a string, a number, or { v, b:true } for bold.
+function xlsx(sheets) {
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
+    if (c == null || c === '') return '';
+    const o = typeof c === 'object' ? c : { v: c }; const ref = col(ci) + (ri + 1); const st = o.b || ri === 0 ? ' s="1"' : (typeof o.v === 'number' ? ' s="2"' : '');
+    return typeof o.v === 'number' ? `<c r="${ref}"${o.b || ri === 0 ? ' s="3"' : st}><v>${o.v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t>${x(o.v)}</t></is></c>`;
+  }).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${x(s.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
+  ];
+  return zipStore(files);
+}
+const FR_DAY = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+function crewPayroll(st, sun, team) {
+  const v = crewWeek(st, sun, team), h = m => Math.round(m / 60 * 100) / 100;
+  const sum = [['Équipe', 'Travailleur', 'Heures travaillées', 'Banque utilisée', 'Total payé', 'Temps supp. (banque)', 'Extras (h)', 'Chantiers']];
+  const det = [['Équipe', 'Travailleur', 'Date', 'Jour', 'Début', 'Fin', 'Chantier', 'Heures', 'Note']];
+  for (const r of v.rows) {
+    if (r.waiting) { sum.push([r.team, r.name, 'Pas reçu', '', '', '', '', '']); continue; }
+    sum.push([r.team, r.name, h(r.worked), h(r.bank), h(r.total), h(r.over), h(r.extraH), r.sites.join(', ')]);
+    for (const d of r.file.days) {
+      const day = FR_DAY[dow(d.date)];
+      if (d.kind === 'work') d.blocks.forEach((b, i) => det.push([r.team, r.name, d.date, day, h24(b.start), h24(b.end), b.site, i === 0 ? h(d.paid) : '', b.label]));
+      else if (d.kind !== 'none' && dow(d.date) >= 1 && dow(d.date) <= 5) det.push([r.team, r.name, d.date, day, '', '', '', 0, d.kind === 'rain' ? 'Congé — pluie' : d.kind === 'ferie' ? 'Férié' : d.kind === 'vac' ? 'Vacances de la construction' : 'Congé']);
+    }
+    if (r.bank) det.push([r.team, r.name, '', '', '', '', '', h(r.bank), 'Heures en banque utilisées']);
+    det.push([{ v: r.team, b: true }, { v: r.name, b: true }, '', '', '', '', { v: 'Total', b: true }, { v: h(r.total), b: true }, '']);
+  }
+  return xlsx([{ name: 'Résumé', widths: [16, 22, 18, 16, 12, 20, 11, 34], rows: sum }, { name: 'Détail', widths: [16, 22, 12, 11, 8, 8, 22, 9, 28], rows: det }]);
+}
+const TS = { weekFile, crewKey, readWeekFile, crewAdd, crewWeek, crewWeeks, crewExtrasText, crewPayroll, xlsx, VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);
+
+/* ---------- French (automatic when the phone is in French) ---------- */
+// The app is written in English; this layer translates what's on screen into French.
+// LANG: settings.lang = 'fr' | 'en' | '' (auto: follow the phone's language).
+const I18N = (() => {
+  const D = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  const DAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const FULL = { Sunday: 'Dimanche', Monday: 'Lundi', Tuesday: 'Mardi', Wednesday: 'Mercredi', Thursday: 'Jeudi', Friday: 'Vendredi', Saturday: 'Samedi' };
+  const MON = { Jan: 'janv.', Feb: 'févr.', Mar: 'mars', Apr: 'avr.', May: 'mai', Jun: 'juin', Jul: 'juil.', Aug: 'août', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'déc.' };
+  const MONRX = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec', DAYRX = 'Sun|Mon|Tue|Wed|Thu|Fri|Sat';
+
+  // Whole strings (labels, buttons, headings, placeholders).
+  const FR = {
+    'Hours': 'Heures', 'Log': 'Heures', 'Bank': 'Banque', 'Summary': 'Résumé', 'Search': 'Recherche', 'Settings': 'Réglages', 'Crew': 'Équipe',
+    'Banked hours': 'Heures en banque', 'Saved on this iPhone': 'Enregistré sur cet iPhone', 'Saved on this device only': 'Enregistré sur cet appareil seulement',
+    'Week locked': 'Semaine verrouillée', 'Week unlocked': 'Semaine déverrouillée', 'Lock': 'Verrouiller', 'Unlock': 'Déverrouiller',
+    'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
+    'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
+    'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
+    'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
+    'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
+    'Day': 'Jour', 'Workers': 'Gars', 'Total': 'Total', 'Description': 'Description', 'Short description': 'Courte description', 'Send extras': 'Envoyer les extras',
+    'Delete this extra?': 'Supprimer cet extra?', 'Delete this extra and its photos?': 'Supprimer cet extra et ses photos?', 'Delete this extra': 'Supprimer cet extra', 'Add photo': 'Ajouter une photo', 'Delete photo': 'Supprimer la photo', 'Photo': 'Photo',
+    'Fix spelling & simplify': 'Corriger et simplifier', 'Fix wording': 'Corriger', 'Use this': 'Utiliser', 'Keep mine': 'Garder le mien', 'Fixing…': 'Correction…', 'Looks good already.': 'C’est déjà bon.',
+    'Undo': 'Annuler', 'Open': 'Ouvrir', 'Usual day': 'Journée habituelle',
+    'Add or use banked hours': 'Ajouter ou utiliser des heures en banque', 'Date': 'Date', 'Take from bank': 'Prendre dans la banque', 'Add to bank': 'Mettre en banque',
+    'Optional, e.g. banked before the app': 'Facultatif, ex. mises en banque avant l’app', 'History': 'Historique', 'Nothing banked yet.': 'Rien en banque pour l’instant.',
+    'Weeks over 40h': 'Semaines de plus de 40h', 'Fill this week with banked hours': 'Compléter la semaine avec la banque', 'Use from bank': 'Prendre dans la banque', 'Hours from the bank': 'Heures de la banque',
+    'Weekly summary (French)': 'Résumé de la semaine', 'French weekly summary': 'Résumé de la semaine', 'Copy': 'Copier', 'Send': 'Envoyer', 'Send to boss': 'Envoyer au boss',
+    'Jobsite, billed to, extra, date…': 'Chantier, extra, date…', 'Nothing found.': 'Rien trouvé.',
+    'How hours are calculated': 'Calcul des heures', 'A day is a': 'Une journée est une', 'full day': 'journée complète', 'when it’s at least': 'quand elle dure au moins',
+    'long, start to finish': 'du début à la fin', 'Full day: remove': 'Journée complète : enlever', 'for lunch': 'pour le dîner', 'Full day: add': 'Journée complète : ajouter',
+    'for the afternoon break you skip': 'pour la pause de l’après-midi pas prise', 'min': 'min', 'Back to 8h · 30 min · 15 min': 'Revenir à 8h · 30 min · 15 min',
+    'Holidays (fériés)': 'Jours fériés', 'Name': 'Nom', 'Add holiday': 'Ajouter le férié', 'Current jobsite (from today on)': 'Chantier actuel (à partir d’aujourd’hui)',
+    'Track km to the jobsite and back': 'Calculer les km aller-retour au chantier', 'km one way': 'km aller', 'Km log for taxes': 'Registre des km pour les impôts', 'Year': 'Année', 'Copy km log': 'Copier le registre',
+    'Jobsite change history': 'Historique des changements de chantier', 'Import past weeks': 'Importer des semaines passées', 'Check': 'Vérifier', 'Import': 'Importer', 'Nothing new.': 'Rien de nouveau.',
+    'Backup': 'Sauvegarde', 'Export backup': 'Exporter la sauvegarde', 'Paste a backup here': 'Collez une sauvegarde ici', 'Restore': 'Restaurer', 'Open file': 'Ouvrir un fichier',
+    'Reminder': 'Rappel', 'Remind me to copy the weekly summary': 'Me rappeler d’envoyer le résumé', 'Time (Toronto)': 'Heure', 'Time to copy this week’s summary.': 'C’est le temps d’envoyer le résumé de la semaine.',
+    'Language': 'Langue', 'Automatic (phone language)': 'Automatique (langue du téléphone)',
+    'What time can I finish?': 'À quelle heure je peux finir?', 'Target reached': 'Objectif atteint', 'Not possible': 'Impossible',
+    'Days': 'Jours', 'Quick entry': 'Entrée rapide', 'Enter hours (ex. 630-315)': 'Heures (ex. 630-315)', 'Previous week': 'Semaine précédente', 'Next week': 'Semaine suivante', 'Sections': 'Sections',
+    'Week': 'Semaine', 'Bank:': 'Banque :', 'added': 'ajouté', 'used': 'utilisé', 'overtime': 'temps supp.', 'short day': 'courte journée', 'no lunch': 'sans dîner', 'two sites': 'deux chantiers', 'split': 'séparée', 'weekend': 'fin de semaine', 'check': 'à vérifier', 'extra': 'extra', 'off': 'congé', 'rain': 'pluie',
+    'Unknown entry.': 'Entrée non reconnue.', 'Time out of range.': 'Heure invalide.', 'Enter how many hours.': 'Entrez le nombre d’heures.', 'Pick a date.': 'Choisissez une date.',
+    'Enter hours, like 8, 7.5 or 7h30.': 'Entrez des heures, ex. 8, 7.5 ou 7h30.', 'Enter a date and a name.': 'Entrez une date et un nom.', 'Your bank is empty.': 'Votre banque est vide.',
+    'That looks like hours, not a jobsite. Use a dash, like 630-315.': 'Ça ressemble à des heures, pas à un chantier. Mettez un tiret, ex. 630-315.',
+    'Extra deleted.': 'Extra supprimé.', 'Photo added.': 'Photo ajoutée.', 'Photo deleted.': 'Photo supprimée.', 'Couldn’t add that photo.': 'Impossible d’ajouter cette photo.', 'Extras copied.': 'Extras copiés.', 'Couldn’t share.': 'Impossible de partager.',
+    'Km log copied.': 'Registre copié.', 'Restored.': 'Restauré.', 'Backup copied.': 'Sauvegarde copiée.', 'Copy the text in the box.': 'Copiez le texte dans la boîte.', 'That isn’t a backup.': 'Ce n’est pas une sauvegarde.',
+    'Copied. Paste it into your message.': 'Copié. Collez-le dans votre message.', 'Copied.': 'Copié.', 'Hours given back to the bank.': 'Heures remises dans la banque.', 'Removed — hours back in the bank.': 'Retiré — heures remises dans la banque.',
+    'Added hours removed.': 'Heures ajoutées retirées.', 'Férié removed.': 'Férié retiré.', 'Rules back to 8h, 30 min, 15 min.': 'Règles remises à 8h, 30 min, 15 min.', 'Km tracking off.': 'Calcul des km désactivé.',
+    'Km tracking on. Enter one-way km for each jobsite.': 'Calcul des km activé. Entrez les km aller pour chaque chantier.', 'No current jobsite from today.': 'Aucun chantier actuel à partir d’aujourd’hui.',
+    'Jobsite change removed (logged days unchanged).': 'Changement de chantier retiré (les jours inscrits ne changent pas).', 'Text selected — copy it from the menu.': 'Texte sélectionné — copiez-le avec le menu.',
+    'Updated — tap Save changes to keep it.': 'Modifié — touchez Enregistrer pour le garder.', 'Updated.': 'Modifié.', 'Couldn’t get a suggestion — try again.': 'Pas de suggestion — réessayez.',
+    'Too many tries — wait a minute.': 'Trop d’essais — attendez une minute.', 'Couldn’t fix it right now.': 'Impossible de corriger pour l’instant.', 'Type a description first.': 'Écrivez d’abord une description.',
+    'Not logged': 'Pas inscrit', 'Congé — pluie': 'Congé — pluie', 'Vacances': 'Vacances', 'Férié': 'Férié',
+    'Short Friday: elapsed time': 'Vendredi court : temps écoulé', 'Short day: elapsed time': 'Courte journée : temps écoulé', 'short Friday (no lunch deduction)': 'vendredi court (sans dîner déduit)', 'short day, no lunch': 'courte journée, sans dîner',
+    'Short day — did you take lunch? (counted without lunch until you answer)': 'Courte journée — avez-vous pris votre dîner? (compté sans dîner en attendant)',
+    'Target already reached, so no lunch question — counted as elapsed time. Confirm this rule.': 'Objectif déjà atteint, donc pas de question pour le dîner — compté en temps écoulé. Confirmez cette règle.',
+    'That’s a full day on a Friday (with lunch and break).': 'C’est une journée complète un vendredi (avec dîner et pause).',
+    'Weekend shift isn’t in your rules — weekday rule applied.': 'Les fins de semaine ne sont pas dans vos règles — règle de semaine appliquée.',
+    'Gap between blocks is unpaid, and the default 30-min lunch was still deducted. Was the gap your lunch?': 'Le trou entre les blocs n’est pas payé et le dîner de 30 min a quand même été déduit. Le trou, c’était votre dîner?',
+    'Lunch times fall outside your logged blocks — only the overlap was deducted.': 'Le dîner est en dehors de vos heures — seule la partie qui chevauche a été déduite.', 'Two blocks overlap.': 'Deux blocs se chevauchent.',
+    'Includes a day with an open lunch question.': 'Inclut une journée avec une question de dîner en suspens.',
+    'Did you take lunch?': 'Avez-vous pris votre dîner?', 'Yes': 'Oui', 'No': 'Non',
+    'Lunch': 'Dîner', 'Lunch start': 'Début du dîner', 'Lunch end': 'Fin du dîner', 'Default': 'Par défaut', 'None': 'Aucun', 'Times': 'Heures', 'Minutes': 'Minutes',
+    'Afternoon break': 'Pause de l’après-midi', 'Auto': 'Auto', 'Taken': 'Prise', 'Skipped': 'Pas prise', 'Billed to': 'Facturé à', 'Label': 'Étiquette',
+    'Time to send your timesheet': 'C’est le temps d’envoyer vos heures', 'in the bank': 'en banque',
+    'You and your boss': 'Vous et votre boss', 'Your name': 'Votre nom', 'Team': 'Équipe', 'Goes on the file you send your boss.': 'Va sur le fichier envoyé à votre boss.',
+    'Boss mode: see my crew’s hours': 'Mode boss : voir les heures de mon équipe', 'Add your name in Settings to send your week to your boss.': 'Ajoutez votre nom dans Réglages pour envoyer votre semaine au boss.',
+    'Add files': 'Ajouter des fichiers', 'Export for payroll': 'Exporter pour la paie', 'Extras to bill': 'Extras à facturer', 'Crew total': 'Total de l’équipe', 'All teams': 'Toutes les équipes',
+  };
+
+  const RX = [
+    // dates: "Mon 14 Dec 2026", "Mon 14 Dec", "14 Dec"
+    [new RegExp(`\\b(${DAYRX}) (\\d{1,2}) (${MONRX})( \\d{4})?\\b`, 'g'), (m, d, n, mo, y) => `${D[DAYS[d]]} ${n} ${MON[mo]}${y || ''}`],
+    [new RegExp(`\\b(${DAYRX})\\b(?= \\d{2}:\\d{2})`, 'g'), (m, d) => D[DAYS[d]]],
+    [new RegExp(`(split with |, )(${DAYRX})\\b`, 'g'), (m, p, d) => p + D[DAYS[d]]],
+    [/\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/g, m => FULL[m]],
+    // rules / finish time
+    [/^Full day: elapsed \+ (\d+) min break − lunch$/, 'Journée complète : temps écoulé + $1 min de pause − dîner'],
+    [/^What time can I finish\? \((.+?), today\)$/, 'À quelle heure je peux finir? ($1, aujourd’hui)'],
+    [/^What time can I finish\? \((.+)\)$/, 'À quelle heure je peux finir? ($1)'],
+    [/^Start (\d\d:\d\d), finish at$/, 'Début $1, fin à'],
+    [/^Can’t reach ([\d.]+h)$/, 'Impossible d’atteindre $1'],
+    [/^([\d.]+h) left for (.+) — more than a day\. /, '$1 à faire pour $2 — plus d’une journée. '],
+    [/^([\d.]+h) on (\S+) \(([\d.]+h) left this week, split with /, (m, a, d, b) => `${a} ${D[DAYS[d]] || d} (${b} à faire cette semaine, partagées avec `],
+    [/([\d.]+h) logged so far · target ([\d.]+h)/g, '$1 inscrites · objectif $2'],
+    [/([\d.]+h) to go\b/g, 'il reste $1'],
+    [/ · full day\b/g, ' · journée complète'], [/ · short day, no lunch\b/g, ' · courte journée, sans dîner'],
+    [/^If you take lunch:/, 'Si vous prenez un dîner :'], [/\(short day with a 30-min lunch\)/, '(courte journée avec 30 min de dîner)'],
+    [/^Log (\S+) (\d\d:\d\d–\d\d:\d\d)$/, 'Inscrire $1 $2'],
+    [/^You have ([\d.]+h) in the bank\. After this week is done, you can use it to fill the week\.$/, 'Vous avez $1 en banque. Une fois la semaine finie, vous pouvez l’utiliser pour la compléter.'],
+    [/^No workday left to plan this week · /, 'Plus de journée à planifier cette semaine · '],
+    [/ · target reached$/, ' · objectif atteint'],
+    // header
+    [/^target · /, 'objectif · '], [/ · to date$/, ' · à date'], [/^target reached$/, 'objectif atteint'],
+    [/ \(férié week\)/g, ' (semaine avec férié)'], [/ \(vacation week\)/g, ' (semaine de vacances)'], [/ \(holiday week\)/g, ' (semaine avec férié)'],
+    [/ from bank\b/g, ' de la banque'], [/^of$/, 'sur'],
+    [/^(.+) de la construction$/, '$1 de la construction'],
+    // day rows
+    [/^Same as (.+)$/, 'Comme $1'], [/^Usual day · /, 'Journée habituelle · '],
+    [/\b(\d+) workers?\b/g, '$1 gars'],
+    [/ \(construction\)$/, ' (construction)'],
+    [/^Total : /, 'Total : '],
+    // bank
+    [/^([\d.]+h) left$/, 'reste $1'], [/^Earned ([\d.]+h)/, 'Gagné $1'], [/ · added ([\d.]+h)/, ' · ajouté $1'], [/ · used ([\d.]+h)/, ' · utilisé $1'],
+    [/^Added (.+)$/, 'Ajouté $1'], [/^Used (.+)$/, 'Utilisé $1'],
+    [/^([\d.]+h) of ([\d.]+h)/, '$1 sur $2'], [/^of ([\d.]+h)/, 'sur $1'], [/ · week not finished\b/, ' · semaine pas finie'], [/ · not finished\b/, ' · pas finie'], [/ \+([\d.]+h) over\b/g, ' +$1 de plus'],
+    [/ so far — missing ([\d.]+h)\./, ' à date — il manque $1.'], [/^([\d.]+h) from your bank is added to this week\. /, '$1 de votre banque est ajouté à cette semaine. '],
+    [/^Give ([\d.]+h) back to the bank$/, 'Remettre $1 dans la banque'],
+    [/^([\d.]+h) added to the bank\.$/, '$1 ajoutées à la banque.'], [/^([\d.]+h) taken from the bank\.$/, '$1 prises dans la banque.'],
+    [/^([\d.]+h) from the bank added to this week\.$/, '$1 de la banque ajoutées à cette semaine.'],
+    [/^Only ([\d.]+h) in the bank\.$/, 'Seulement $1 en banque.'], [/^This week only needs ([\d.]+h)\.$/, 'Cette semaine a besoin de seulement $1.'],
+    [/ \+([\d.]+h) banked\b/g, ' +$1 en banque'],
+    // summary warnings
+    [/^Not logged: (.+)\. Log (it|them) first\.$/, 'Pas inscrit : $1. Inscrivez-le d’abord.'], [/^Not logged: /, 'Pas inscrit : '],
+    [/^No km set for (.+) — add it under Settings › Jobsites\.$/, 'Pas de km pour $1 — ajoutez-les dans Réglages › Chantiers.'],
+    [/^Km this week \(to jobsite and back\): /, 'Km cette semaine (aller-retour) : '], [/ · some days missing km$/, ' · des jours sans km'],
+    // search
+    [/^(\d+) results? ·$/, '$1 résultat(s) ·'], [/^Nothing found\. ·$/, 'Rien trouvé. ·'],
+    // messages from entries
+    [/^Updated (.+)\.$/, 'Modifié : $1.'], [/^Updated (.+)$/, 'Modifié : $1'], [/^Extra added \((.+)\)\.$/, 'Extra ajouté ($1).'],
+    [/^Congé: (.+)\.$/, 'Congé : $1.'], [/^Congé — pluie: (.+)\.$/, 'Congé — pluie : $1.'],
+    [/^(.+) saved\.$/, '$1 enregistré.'], [/^(.+) is in the future\.$/, '$1 est dans le futur.'],
+    [/^No shift on (.+) to update\.$/, 'Rien d’inscrit le $1 à modifier.'], [/^Jobsite (.+) from (.+)\.$/, 'Chantier $1 à partir du $2.'],
+    [/^Jobsite (.+) added\.(.*)$/, (m, a, b) => `Chantier ${a} ajouté.${b ? ' C’est votre chantier actuel.' : ''}`],
+    [/^(.+) picked\.$/, '$1 choisi.'], [/^Current jobsite: (.+) \(from today; earlier days unchanged\)\.$/, 'Chantier actuel : $1 (à partir d’aujourd’hui; les jours avant ne changent pas).'],
+    [/^(.+) removed from your jobsites\. Logged days unchanged\.$/, '$1 retiré de vos chantiers. Les jours inscrits ne changent pas.'],
+    [/^Start (\d\d:\d\d) is very early — check it\.$/, 'Début à $1, c’est très tôt — vérifiez.'],
+    [/^Finish (\d\d:\d\d) is not after start (\d\d:\d\d)\.$/, 'La fin $1 n’est pas après le début $2.'],
+    [/^Can’t read start “(.*)”\. Try 630, 6\.30 or 6h30\.$/, 'Début « $1 » illisible. Essayez 630, 6.30 ou 6h30.'],
+    [/^Can’t read finish “(.*)”\. Try 315, 3\.15 or 15h15\.$/, 'Fin « $1 » illisible. Essayez 315, 3.15 ou 15h15.'],
+    [/^Ignored: “(.*)”$/, 'Ignoré : « $1 »'], [/^Lunch: /, 'Dîner : '],
+    [/^Rules: full day (.+)\+, lunch (\d+) min, break (\d+) min\. All weeks recalculated\.$/, 'Règles : journée complète $1+, dîner $2 min, pause $3 min. Toutes les semaines recalculées.'],
+    [/^(.+): (.+) km one way\.$/, '$1 : $2 km aller.'], [/^Férié added: (.+)\.$/, 'Férié ajouté : $1.'],
+    [/^Imported (\d+) days? and (\d+) extras?\.$/, '$1 jour(s) et $2 extra(s) importés.'],
+    [/^(\d+) weeks? · (\d+) new days? · /, '$1 semaine(s) · $2 nouveau(x) jour(s) · '], [/(\d+) already in the app \(kept\) · /, '$1 déjà dans l’app (gardés) · '], [/(\d+) extras?$/, '$1 extra(s)'],
+    [/^All (\d+) weekly totals match your rules\.$/, 'Les $1 totaux de semaine respectent vos règles.'],
+    [/^(.+): your total ([\d.]+h), the app gets ([\d.]+h)\.$/, '$1 : votre total $2, l’app calcule $3.'],
+    [/^Backup restored: (\d+) days?\.$/, 'Sauvegarde restaurée : $1 jour(s).'], [/^(\d+) photos added\.$/, '$1 photos ajoutées.'],
+    [/^Current \((.+)\)$/, 'Actuel ($1)'], [/ — from (.+)$/, ' — à partir du $1'], [/^· current$/, '· actuel'],
+    [/^(\d{4}): ([\d.]+) km over (\d+) days?/, '$1 : $2 km sur $3 jour(s)'], [/ · (\d+) days? missing km$/, ' · $1 jour(s) sans km'],
+    [/^Time to copy this week’s summary\.$/, 'C’est le temps d’envoyer le résumé de la semaine.'],
+    [/^(.+) is locked — unlock it first\.$/, '$1 est verrouillée — déverrouillez-la d’abord.'],
+    [/^Copied from (.+) — tap Save to keep it\.$/, 'Copié de $1 — touchez OK pour le garder.'],
+    [/^(\d+) days? (?:has|have) an open lunch question — the total may change\.$/, '$1 jour(s) avec une question de dîner — le total peut changer.'],
+    [/^(\d+) days? uses? a rule you haven’t confirmed — see the week log\.$/, '$1 jour(s) avec une règle pas confirmée — voir la semaine.'],
+    [/^That’s past midnight — target can’t be reached today\.$/, 'Ça passe minuit — l’objectif ne peut pas être atteint aujourd’hui.'],
+    [/^Can’t read the month in “(.*)”\.$/, 'Mois illisible dans « $1 ».'], [/^(.+): that date is a (.+)\.$/, '$1 : cette date est un $2.'],
+    [/^Skipped “(.*)” — couldn’t read it\.$/, 'Ignoré « $1 » — illisible.'], [/^Skipped “(.*)”\.$/, 'Ignoré « $1 ».'],
+    [/^No worker count in “(.*)”\.$/, 'Nombre de gars manquant dans « $1 ».'], [/^Extra without a date: “(.*)”\.$/, 'Extra sans date : « $1 ».'],
+    [/^(.+): no times found\.$/, '$1 : aucune heure trouvée.'], [/^(.+): logged ([\d.]+h), the rules give ([\d.]+h)\.$/, '$1 : inscrit $2, les règles donnent $3.'],
+    [/^Add your name first, then send\.$/, 'Ajoutez d’abord votre nom, puis envoyez.'], [/^File saved\. Send it to your boss with the summary\.$/, 'Fichier enregistré. Envoyez-le au boss avec le résumé.'],
+    [/^File removed for this week\.$/, 'Fichier retiré pour cette semaine.'], [/^(.+) moved to (.+)\.$/, '$1 déplacé dans $2.'], [/^No files for this week yet\.$/, 'Aucun fichier pour cette semaine.'],
+    [/^That file has no worker name\./, 'Ce fichier n’a pas de nom. Demandez au gars d’ajouter son nom dans Réglages.'], [/^That file isn’t an Heures week file\.$/, 'Ce n’est pas un fichier de semaine Heures.'],
+    [/^That looks like hours/, 'Ça ressemble à des heures, pas à un chantier. Mettez un tiret, ex. 630-315.'],
+  ];
+
+  function tr(s) {
+    if (!s || !/[A-Za-z]/.test(s)) return s;
+    const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.slice(lead.length, s.length - trail.length);
+    if (Object.prototype.hasOwnProperty.call(FR, core)) return lead + FR[core] + trail;
+    let out = core;
+    for (const [rx, rep] of RX) out = out.replace(rx, rep);
+    return lead + out + trail;
+  }
+  const SKIP = 'script,style,textarea,[data-noi18n],.exd,#sum,#kmLogTxt';
+  const ATTRS = ['placeholder', 'aria-label', 'title'];
+  function node(n) {
+    if (n.nodeType === 3) { const p = n.parentElement; if (!p || p.closest(SKIP)) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
+    if (n.nodeType !== 1 || n.closest(SKIP)) return;
+    for (const a of ATTRS) { const v = n.getAttribute(a); if (v) { const t = tr(v); if (t !== v) n.setAttribute(a, t); } }
+    for (const c of n.childNodes) node(c);
+  }
+  let on = false;
+  function start() {
+    on = true; document.documentElement.lang = 'fr';
+    node(document.body); document.title = tr(document.title);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') node(m.target); else if (m.type === 'attributes') node(m.target); else m.addedNodes.forEach(node); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  const phoneFr = () => { try { return /^fr\b/i.test(navigator.language || '') || (navigator.languages || []).slice(0, 1).some(l => /^fr\b/i.test(l)); } catch (e) { return false; } };
+  return { tr, start, phoneFr, get on() { return on; } };
+})();
 
 </script>
 <script>
@@ -1162,6 +1498,10 @@ async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
 }
 let st = loadLocal() || TS.emptyState();
+// The old "No break taken" box stored pmBreak 'yes'; it meant the skipped morning break.
+if (!st.settings.amBreakFix) { for (const e of Object.values(st.entries || {})) if (e && e.pmBreak === 'yes') { e.pmBreak = 'auto'; e.noAmBreak = true; } st.settings.amBreakFix = 1; }
+const LANG = st.settings.lang === 'en' || st.settings.lang === 'fr' ? st.settings.lang : (I18N.phoneFr() ? 'fr' : 'en');
+if (LANG === 'fr') I18N.start();
 let today = TS.todayISO();
 let viewSun = TS.weekStart(today);
 let draft = null, hist = [], editing = null, ref = null, writing = false, dirty = false, saveT = null;
@@ -1329,7 +1669,9 @@ $('#qform').addEventListener('submit', ev => {
   if (it.dates && it.dates.length) { viewSun = TS.weekStart(it.dates[0]); render(); }
   $('#q').blur(); $('#q').value = ''; clearPicked(); $('#qSite').value = ''; $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
 });
-const EX = ['6h30-3h15', '6:30-3:15', '630-315', '6.30-3.15', '7-4', '6h30 à 15h15', '6h30-15h15', 'hopital 630-315', '630-315 no lunch', '7-345 lunch 1215-130', '630-1230 lunch 30', 'Nacelle 630-10, Groupe Noël 10-315', 'add 1-315', 'rain', 'off', 'extra 815-9 x2 description', '@École']
+const EX = LANG === 'fr'
+  ? ['630-315', '6h30 à 15h15', 'lun-jeu 630-315', 'hopital 630-315', '630-315 sans dîner', '7-345 dîner 1215-130', '630-1230 dîner 30', 'Nacelle 630-10, Groupe Noël 10-315', 'ajouter 1-315', 'pluie', 'congé', 'extra 815-9 x2 description', '@École']
+  : ['6h30-3h15', '6:30-3:15', '630-315', '6.30-3.15', '7-4', '6h30 à 15h15', '6h30-15h15', 'hopital 630-315', '630-315 no lunch', '7-345 lunch 1215-130', '630-1230 lunch 30', 'Nacelle 630-10, Groupe Noël 10-315', 'add 1-315', 'rain', 'off', 'extra 815-9 x2 description', '@École']
 $('#examples').innerHTML = EX.map(e => `<button type="button">${esc(e)}</button>`).join('');
 $('#examples').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; $('#q').value = b.textContent; $('#q').focus(); preview(); };
 
@@ -1403,7 +1745,7 @@ function dayHTML(d) {
     head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
     body = c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
     const l = e.lunch || {}; const lt = l.mode === 'none' ? 'No lunch' : l.mode === 'times' ? `Lunch ${TS.h24(l.start)}–${TS.h24(l.end)}` : l.mode === 'minutes' ? `Lunch ${l.minutes} min` : '';
-    const extra = [lt, e.pmBreak === 'yes' ? 'No break taken' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
+    const extra = [lt, e.noAmBreak ? 'No morning break (+15 min)' : '', e.pmBreak === 'yes' ? 'pm break added' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
     const kmOn = st.settings.km && st.settings.km.on; const k = kmOn && TS.dayKm(st, e);
     const extra2 = [extra, k && k.missing == null ? `${TS.kmStr(k.km)} km${k.override ? ' (set for this day)' : ''}` : ''].filter(Boolean).join(' · ');
     if (extra2) body += `<div class="blk"><span class="hint">${esc(extra2)}</span></div>`;
@@ -1421,7 +1763,7 @@ function editorHTML(date, e, saved) {
     <div class="blocks">${blocks.map(blockRow).join('')}</div>
     <div class="moreonly more">
       <label class="chk"><input type="checkbox" class="nolunch" ${e && e.kind === 'work' && e.lunch && e.lunch.mode === 'none' ? 'checked' : ''}> No lunch taken</label>
-      <label class="chk"><input type="checkbox" class="nobreak" ${e && e.kind === 'work' && e.pmBreak === 'yes' ? 'checked' : ''}> No break taken</label>
+      <label class="chk"><input type="checkbox" class="nobreak" ${e && e.kind === 'work' && e.noAmBreak ? 'checked' : ''}> No morning break (+15 min)</label>
       <div><button class="btn small ghost" type="button" data-act="addb">+ Add a block (split day)</button></div>
       ${st.settings.km && st.settings.km.on ? `<label class="stack-l">Km driven this day (blank = jobsite round trip)<input class="kmo" inputmode="decimal" autocomplete="off" placeholder="auto" value="${e && e.km != null ? esc(e.km) : ''}"></label>` : ''}
       ${saved ? '<button class="linkbtn" type="button" data-act="clear">Clear this day</button>' : ''}
@@ -1447,8 +1789,8 @@ function readEditor(row, date) {
   let lunch = prev ? prev.lunch : { mode: 'default' }, pmBreak = prev ? prev.pmBreak : 'auto';
   const nl = row.querySelector('.nolunch'), nb = row.querySelector('.nobreak');
   if (nl) { if (nl.checked) lunch = { mode: 'none' }; else if (lunch && lunch.mode === 'none') lunch = { mode: 'default' }; }
-  if (nb) { if (nb.checked) pmBreak = 'yes'; else if (pmBreak === 'yes') pmBreak = 'auto'; }
   const out = { kind: 'work', blocks: blocks.sort((a, b) => a.start - b.start), lunch, pmBreak };
+  if (nb ? nb.checked : prev && prev.noAmBreak) out.noAmBreak = true;
   const ko = row.querySelector('.kmo');
   if (ko && ko.value.trim() !== '') { const v = +ko.value.replace(',', '.'); if (!(v >= 0)) throw new Error('Km must be a number.'); out.km = v; }
   else if (!ko && prev && prev.km != null) out.km = prev.km;
@@ -1895,8 +2237,120 @@ function restoreFrom(text) {
 $('#bkRestore').onclick = () => restoreFrom($('#bkTxt').value);
 $('#bkFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; f.text().then(restoreFrom); ev.target.value = ''; });
 
+/* ---------- you and your boss / crew (boss mode) ---------- */
+const FEATURE_BOSS = false; // boss mode is built but switched off until it's approved
+if (FEATURE_BOSS) document.body.classList.add('boss-ready');
+const b64FromBytes = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64FromText = txt => b64FromBytes(new TextEncoder().encode(txt));
+const photoSrc = id => String(id).startsWith('data:') ? id : `app://local/photos/${id}.jpg`;
+function downloadBytes(name, bytes, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+function renderProfile() {
+  const p = st.profile || {}, a = document.activeElement;
+  if (a !== $('#pName')) $('#pName').value = p.name || '';
+  if (a !== $('#pTeam')) $('#pTeam').value = p.team || '';
+  $('#bossOn').checked = !!st.settings.bossMode;
+  $('#crewTabBtn').hidden = !st.settings.bossMode;
+  document.querySelector('.tabs').classList.toggle('six', !!st.settings.bossMode && FEATURE_BOSS);
+  $('#bossHint').textContent = p.name ? `Sends this summary and a file your boss can open in Heures (as ${p.name}${p.team ? ', ' + p.team : ''}).` : 'Add your name in Settings to send your week to your boss.';
+  const teams = new Set([...(TS.crewWeek(st, crewSun).teams || []), p.team].filter(Boolean));
+  $('#teamList').innerHTML = [...teams].map(x => `<option value="${esc(x)}">`).join('');
+}
+function saveProfile() {
+  const s = JSON.parse(JSON.stringify(st)); s.profile = { name: $('#pName').value.trim().replace(/\s+/g, ' '), team: $('#pTeam').value.trim().replace(/\s+/g, ' ') };
+  commit(s, s.profile.name ? `Saved: ${s.profile.name}${s.profile.team ? ' · ' + s.profile.team : ''}.` : 'Name cleared.', { force: true });
+}
+$('#pName').addEventListener('change', saveProfile); $('#pTeam').addEventListener('change', saveProfile);
+$('#bossOn').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.bossMode = ev.target.checked; commit(s, ev.target.checked ? 'Boss mode on. Your crew’s hours are in the Crew tab.' : 'Boss mode off.', { force: true }); });
+
+async function photoB64(id) { try { const r = await fetch(photoSrc(id)); const u8 = new Uint8Array(await r.arrayBuffer()); return b64FromBytes(u8); } catch (e) { return null; } }
+$('#sendBoss').onclick = async () => {
+  const p = st.profile || {};
+  if (!p.name) { showTab('setup', true); $('#pName').focus(); toast('Add your name first, then send.', false); return; }
+  const ids = TS.extrasForWeek(st, viewSun).flatMap(x => x.photos || []); const data = {};
+  for (const id of ids) { const b = await photoB64(id); if (b) data[id] = b; }
+  const f = TS.weekFile(st, viewSun, data);
+  const json = JSON.stringify(f), name = `Heures ${p.name.replace(/[\\/:*?"<>|]/g, '')} ${viewSun}.heures`;
+  if (NATIVE && nativePost('shareFiles', { text: f.summary, files: [{ name, b64: b64FromText(json) }] })) { markSent(); return; }
+  downloadBytes(name, new TextEncoder().encode(json), 'application/json'); markSent(); $('#copyMsg').textContent = 'File saved. Send it to your boss with the summary.';
+};
+
+let crewSun = null, crewTeam = '', crewOpen = null;
+function crewDefaultSun() { const ws = TS.crewWeeks(st); return ws.length ? ws[ws.length - 1] : TS.weekStart(today); }
+async function importCrewTexts(texts) {
+  let s = st, added = 0, replaced = 0, lastSun = null; const errs = [];
+  for (const txt of texts) {
+    const r = TS.readWeekFile(txt); if (r.error) { errs.push(r.error); continue; }
+    const f = r.file;
+    for (const x of f.extras) x.photos = (x.photos || []).map(b => {
+      if (NATIVE) { const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); return nativePost('photo', { id, data: b }) ? id : null; }
+      return 'data:image/jpeg;base64,' + b;
+    }).filter(Boolean);
+    const out = TS.crewAdd(s, f); s = out.state; out.replaced ? replaced++ : added++; lastSun = f.sun;
+  }
+  if (!added && !replaced) { $('#cMsg').textContent = errs[0] || 'Nothing added.'; return; }
+  if (!s.settings.bossMode) { s = JSON.parse(JSON.stringify(s)); s.settings.bossMode = true; }
+  crewSun = lastSun; crewOpen = null;
+  commit(s, `${added + replaced} file${added + replaced > 1 ? 's' : ''} added${replaced ? ` (${replaced} replaced an older one)` : ''}.`, { force: true });
+  showTab('crew', true); $('#cMsg').textContent = errs.length ? `${errs.length} file${errs.length > 1 ? 's' : ''} skipped: ${errs[0]}` : '';
+}
+window.__crewImport = text => importCrewTexts([text]);
+$('#cFiles').addEventListener('change', async ev => { const fs = [...(ev.target.files || [])]; ev.target.value = ''; importCrewTexts(await Promise.all(fs.map(f => f.text()))); });
+$('#cPrev').onclick = () => { crewSun = TS.addDays(crewSun, -7); crewOpen = null; renderCrew(); };
+$('#cNext').onclick = () => { crewSun = TS.addDays(crewSun, 7); crewOpen = null; renderCrew(); };
+$('#cTeam').addEventListener('change', ev => { crewTeam = ev.target.value; crewOpen = null; renderCrew(); });
+function renderCrew() {
+  if (!crewSun) crewSun = crewDefaultSun();
+  const v = TS.crewWeek(st, crewSun, crewTeam);
+  if (crewTeam && !v.teams.includes(crewTeam)) { crewTeam = ''; return renderCrew(); }
+  $('#cWeek').textContent = TS.frWeekTitle(crewSun);
+  $('#cTeam').innerHTML = `<option value="">All teams</option>` + v.teams.map(x => `<option ${x === crewTeam ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  $('#cTot').textContent = `${TS.hrs(v.total)}h`; $('#cExt').textContent = `${TS.hrs(v.extraH)}h`;
+  const waiting = v.rows.filter(r => r.waiting).length;
+  if (!$('#cMsg').dataset.keep) $('#cMsg').textContent = !v.rows.length ? 'No files yet. Tap Add files, or open a file your workers sent.' : `${v.received} of ${v.rows.length} received${waiting ? ` · ${waiting} waiting` : ''}`;
+  $('#cList').hidden = !v.rows.length;
+  $('#cList').innerHTML = v.rows.map(r => {
+    if (r.waiting) return `<div class="crow" style="cursor:default"><div class="nm"><b>${esc(r.name)}</b><span>${esc(r.team || 'No team')} · No file yet</span></div><span class="cpill wait">Waiting</span><span class="ch">—</span></div>`;
+    const off = r.file.days.filter(d => ['off', 'rain'].includes(d.kind) && TS.dow(d.date) >= 1 && TS.dow(d.date) <= 5).length;
+    const sub = [r.team || 'No team', r.sites.join(', '), off ? `${off} congé` : '', r.bank ? `+${TS.hrs(r.bank)}h bank` : '', r.file.extras.length ? `${r.file.extras.length} extra${r.file.extras.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const pill = r.over > 0 ? `<span class="cpill ot">+${TS.hrs(r.over)} OT</span>` : r.total < r.target ? `<span class="cpill wait">−${TS.hrs(r.target - r.total)}h</span>` : '<span class="cpill ok">Received</span>';
+    const open = crewOpen === r.key;
+    const det = !open ? '' : `<div class="cdet">${r.file.days.filter(d => d.kind !== 'none' || (TS.dow(d.date) >= 1 && TS.dow(d.date) <= 5)).map(d => {
+        const lbl = TS.enDate(d.date);
+        if (d.kind === 'work') return d.blocks.map((b, i) => `<div class="cday"><span>${i ? '' : `<b>${lbl}</b> · `}${esc(b.site)}${b.label ? ' · ' + esc(b.label) : ''}</span><span>${TS.h24(b.start)}–${TS.h24(b.end)}${i === 0 ? ` · <b>${TS.hrs(d.paid)}h</b>` : ''}</span></div>`).join('');
+        return `<div class="cday"><span><b>${lbl}</b></span><span>${d.kind === 'rain' ? 'Congé — pluie' : d.kind === 'ferie' ? 'Férié' : d.kind === 'vac' ? 'Vacances' : d.kind === 'none' ? 'Not logged' : 'Congé'}</span></div>`;
+      }).join('')}${r.bank ? `<div class="cday"><span>From bank</span><span><b>+${TS.hrs(r.bank)}h</b></span></div>` : ''}
+      ${r.file.extras.map(x => `<div class="cex"><b>Extra · ${TS.enDate(x.date)} ${TS.h24(x.start)}–${TS.h24(x.end)}</b> · ${x.workers} gars · ${TS.hrs(TS.extraTotal(x))}h${x.site ? ' · ' + esc(x.site) : ''}<br>${esc(x.desc)}${x.photos.length ? `<div class="phrow">${x.photos.map(id => `<img class="phthumb" src="${esc(photoSrc(id))}" data-cph="${esc(id)}" alt="Photo">`).join('')}</div>` : ''}</div>`).join('')}
+      <div class="cteam"><input value="${esc(r.team)}" placeholder="Team" list="teamList" data-cteam="${esc(r.key)}" aria-label="Team for ${esc(r.name)}"><button class="btn small ghost" type="button" data-crm="${esc(r.key)}">Remove this week</button></div></div>`;
+    return `<button type="button" class="crow" data-ck="${esc(r.key)}"><div class="nm"><b>${esc(r.name)}</b><span>${esc(sub)}</span></div>${pill}<span class="ch">${TS.hrs(r.total)}h</span></button>${det}`;
+  }).join('');
+}
+$('#cList').addEventListener('click', ev => {
+  const ph = ev.target.closest('[data-cph]'); if (ph) { $('#phBig').src = photoSrc(ph.dataset.cph); $('#phDel').hidden = true; $('#phView').hidden = false; return; }
+  const rm = ev.target.closest('[data-crm]'); if (rm) { const s = JSON.parse(JSON.stringify(st)); delete s.crew.weeks[crewSun][rm.dataset.crm]; crewOpen = null; commit(s, 'File removed for this week.', { force: true }); return; }
+  const row = ev.target.closest('[data-ck]'); if (!row) return; crewOpen = crewOpen === row.dataset.ck ? null : row.dataset.ck; renderCrew();
+});
+$('#cList').addEventListener('change', ev => {
+  const i = ev.target.closest('[data-cteam]'); if (!i) return; const s = JSON.parse(JSON.stringify(st)); const w = s.crew.workers[i.dataset.cteam]; if (!w) return;
+  w.team = i.value.trim(); w.teamSet = true; commit(s, `${w.name} moved to ${w.team || 'no team'}.`, { force: true });
+});
+$('#cPay').onclick = () => {
+  const v = TS.crewWeek(st, crewSun, crewTeam); if (!v.received) { toast('No files for this week yet.', false); return; }
+  const bytes = TS.crewPayroll(st, crewSun, crewTeam), name = `Paie ${crewTeam ? crewTeam + ' ' : ''}${crewSun}.xlsx`;
+  if (NATIVE && nativePost('shareFiles', { files: [{ name, b64: b64FromBytes(bytes) }] })) return;
+  downloadBytes(name, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
+$('#cBill').onclick = async () => {
+  const text = TS.crewExtrasText(st, crewSun, crewTeam); if (!text) { toast('No extras this week.', false); return; }
+  const v = TS.crewWeek(st, crewSun, crewTeam); const photos = v.rows.filter(r => !r.waiting).flatMap(r => r.file.extras.flatMap(x => x.photos)).filter(id => !String(id).startsWith('data:'));
+  if (NATIVE && nativePost('shareExtras', { text, photos })) return;
+  if (await copyText(text)) toast('Extras copied.', true);
+};
+
+$('#langSel').value = st.settings.lang || '';
+$('#langSel').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.lang = ev.target.value; st = s; persist(); setTimeout(() => location.reload(), 150); });
+
 /* ---------- tabs ---------- */
-const TABS = ['week', 'bank', 'summary', 'search', 'setup'], TITLES = { bank: 'Banked hours', search: 'Search', setup: 'Settings' };
+const TABS = ['week', 'bank', 'summary', 'crew', 'search', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', search: 'Search', setup: 'Settings' };
 function showTab(t, push) {
   if (!TABS.includes(t)) t = 'week';
   document.body.dataset.tab = t; $('#pageTitle').textContent = TITLES[t] || '';
@@ -1935,6 +2389,7 @@ $('#goSum').onclick = () => showTab('summary', true);
 function render() {
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
+  renderProfile(); if (st.settings.bossMode) renderCrew();
   renderHeader(w); renderExtras(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
 }
 setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
