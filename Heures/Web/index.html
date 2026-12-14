@@ -63,6 +63,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .err{color:var(--warn);font-weight:600}
 .msg{margin-top:8px;font-size:14px;color:var(--ok);font-weight:600}
 .rules-ro .ri input{border:0;background:transparent;width:2.6em;padding:0;text-align:center;font-weight:700;pointer-events:none;min-height:0;box-shadow:none}.rules-ro .ri{display:inline}.rules-ro .rule{margin:6px 0}
+details.fold>summary{list-style:none;color:var(--ink);display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;cursor:pointer;min-height:28px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'›';font-size:26px;font-weight:400;color:#999;transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(90deg)}
+details.fold>.fbody{margin-top:12px;display:grid;gap:10px}
+[data-panel=setup] .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:18px 4px 6px}
 .exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
@@ -298,17 +304,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <p class="hint" style="margin:0">Goes on the file you send your boss.</p>
     <label class="chk"><input type="checkbox" id="bossOn"> Boss mode: see my crew’s hours</label>
   </section>
-  <section class="card set rules-ro"><h2>How hours are calculated</h2>
-    <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
-    <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
-    <label class="rule">Full day: add <span class="ri"><input id="rPm" readonly tabindex="-1"> min</span> for the afternoon break you skip</label>
-    <label class="rule">Short day: start to finish (you’re asked about lunch)</label>
-    <label class="rule">Morning break skipped: add 15 min</label>
-    <div hidden><button class="btn small ghost" id="rReset" type="button">Back to 8h · 30 min · 15 min</button></div>
-  </section>
-  <section class="card set"><h2>Holidays (fériés)</h2>
-    <div id="ferList"></div>
-  </section>
+  <div class="grp">Everyday</div>
   <section class="card set" id="jobsites"><h2>Jobsites</h2>
     <label class="stack-l">Current jobsite (from today on)<select id="curSite"></select></label>
     <form id="siteForm" class="addsite"><input id="newSite" placeholder="New jobsite name" aria-label="New jobsite name"><button class="btn small">Add jobsite</button></form>
@@ -322,23 +318,35 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     </details>
     <details><summary>Jobsite change history</summary><div id="sites" class="hint"></div></details>
   </section>
-  <section class="card set"><h2>Import past weeks</h2>
-    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;Hôpital&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
-    <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
-    <div id="impOut"></div>
-  </section>
-  <section class="card set"><h2>Backup</h2>
-    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkExport" type="button">Export backup</button><span class="hint" id="bkMsg"></span></div>
-    <textarea id="bkTxt" rows="3" style="width:100%" placeholder="Paste a backup here"></textarea>
-    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
-  </section>
-  <section class="card set"><h2>Language</h2>
-    <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
-  </section>
   <section class="card set"><h2>Reminder</h2>
     <label class="chk"><input type="checkbox" id="remOn"> Remind me to copy the weekly summary</label>
     <div class="two"><label class="stack-l">Day<select id="remDow"></select></label><label class="stack-l">Time (Toronto)<input id="remTime" inputmode="decimal" autocomplete="off" placeholder="15h00"></label></div>
   </section>
+  <section class="card set"><h2>Language</h2>
+    <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
+  </section>
+  <div class="grp">Info &amp; data</div>
+  <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
+    <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
+    <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
+    <label class="rule">Full day: add <span class="ri"><input id="rPm" readonly tabindex="-1"> min</span> for the afternoon break you skip</label>
+    <label class="rule">Short day: start to finish (you’re asked about lunch)</label>
+    <label class="rule">Morning break skipped: add 15 min</label>
+    <div hidden><button class="btn small ghost" id="rReset" type="button">Back to 8h · 30 min · 15 min</button></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Holidays (fériés)</summary><div class="fbody">
+    <div id="ferList"></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Backup</summary><div class="fbody">
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkExport" type="button">Export backup</button><span class="hint" id="bkMsg"></span></div>
+    <textarea id="bkTxt" rows="3" style="width:100%" placeholder="Paste a backup here"></textarea>
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Import past weeks</summary><div class="fbody">
+    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;Hôpital&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
+    <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
+    <div id="impOut"></div>
+  </div></details></section>
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
@@ -1304,7 +1312,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Everyday': 'Au quotidien', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
