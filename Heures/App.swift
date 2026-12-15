@@ -53,6 +53,7 @@ struct TimesheetView: UIViewRepresentable {
         ucc.add(context.coordinator, name: "photoDelete")
         ucc.add(context.coordinator, name: "shareExtras")
         ucc.add(ReminderNotifications(), name: "reminder")
+        ucc.add(context.coordinator.auth, name: "auth")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
@@ -64,6 +65,7 @@ struct TimesheetView: UIViewRepresentable {
         webView.scrollView.maximumZoomScale = 1
         webView.scrollView.bouncesZoom = false
         webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        context.coordinator.auth.webView = webView
         webView.load(URLRequest(url: URL(string: "app://local/index.html")!))
         return webView
     }
@@ -72,6 +74,7 @@ struct TimesheetView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler {
+        let auth = AuthBridge()
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             switch message.name {
             case "store":
