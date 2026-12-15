@@ -1919,15 +1919,11 @@ $('#qform').addEventListener('submit', ev => {
 const EX = LANG === 'fr' ? [
   ['Les heures (toutes marchent)', [['630-315', ''], ['6h30-3h15', ''], ['6:30-3:15', ''], ['6.30-3.15', ''], ['6h30-15h15', ''], ['6h30 à 15h15', ''], ['7-4', '']]],
   ['Choisir le jour', [['lun 630-315', 'un jour'], ['lun-jeu 630-315', 'plusieurs jours'], ['Sans jour', 'aujourd’hui (ou le jour choisi en haut)']]],
-  ['Dîner', [['630-315 sans dîner', 'pas pris de dîner'], ['630-1230 dîner 30', 'dîner de 30 min'], ['7-345 dîner 1215-130', 'heures du dîner']]],
-  ['Chantier', [['hopital 630-315', 'nom avant les heures'], ['Nacelle 630-10, Groupe Noël 10-315', 'deux chantiers'], ['@École', 'changer le chantier actuel']]],
-  ['Autres', [['ajouter 1-315', 'ajoute un bloc à la journée'], ['pluie', 'journée de pluie'], ['congé', 'journée off'], ['extra 815-9 x2 description', 'extra, 2 gars']]]
+  ['Autres', [['ajouter 1-315', 'ajoute un bloc à la journée'], ['pluie', 'journée de pluie'], ['congé', 'journée off']]]
 ] : [
   ['Times (any of these work)', [['630-315', ''], ['6h30-3h15', ''], ['6:30-3:15', ''], ['6.30-3.15', ''], ['6h30-15h15', ''], ['6h30 à 15h15', ''], ['7-4', '']]],
   ['Pick the day', [['mon 630-315', 'one day'], ['mon-thu 630-315', 'several days'], ['No day', 'today (or the day picked above)']]],
-  ['Lunch', [['630-315 no lunch', 'no lunch taken'], ['630-1230 lunch 30', '30 min lunch'], ['7-345 lunch 1215-130', 'lunch times']]],
-  ['Jobsite', [['hopital 630-315', 'name before the times'], ['Nacelle 630-10, Groupe Noël 10-315', 'two jobsites'], ['@École', 'change the current jobsite']]],
-  ['Other', [['add 1-315', 'adds a block to the day'], ['rain', 'rain day'], ['off', 'day off'], ['extra 815-9 x2 description', 'extra, 2 workers']]]
+  ['Other', [['add 1-315', 'adds a block to the day'], ['rain', 'rain day'], ['off', 'day off']]]
 ];
 $('#examples').innerHTML = EX.map(([h, rows], gi) => `<div class="exg${gi ? '' : ' times'}"><div class="exgh">${esc(h)}</div><div class="exrs">${rows.map(([c, n]) => `<div class="exr">${/^(No day|Sans jour)$/.test(c) ? `<span class="exn">${esc(c)}</span>` : `<code>${esc(c)}</code>`}${n && gi ? `<span class="exn">${esc(n)}</span>` : ''}</div>`).join('')}</div></div>`).join('');
 
