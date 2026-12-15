@@ -37,6 +37,7 @@ struct TimesheetView: UIViewRepresentable {
                                 injectionTime: .atDocumentStart, forMainFrameOnly: true)
         let ucc = config.userContentController
         ucc.addUserScript(boot)
+        context.coordinator.ucc = ucc
         // No pinch or double-tap zoom: it should feel like an app, not a web page.
         let noZoom = WKUserScript(source: """
             var m = document.querySelector('meta[name=viewport]') || document.head.appendChild(document.createElement('meta'));
@@ -46,6 +47,7 @@ struct TimesheetView: UIViewRepresentable {
             document.head.appendChild(s);
             """, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         ucc.addUserScript(noZoom)
+        context.coordinator.noZoom = noZoom
         ucc.add(context.coordinator, name: "store")
         ucc.add(context.coordinator, name: "copy")
         ucc.add(context.coordinator, name: "share")
@@ -76,10 +78,21 @@ struct TimesheetView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler {
         let auth = AuthBridge()
+        weak var ucc: WKUserContentController?
+        var noZoom: WKUserScript?
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             switch message.name {
             case "store":
-                if let json = message.body as? String { Storage.save(json) }
+                if let json = message.body as? String {
+                    Storage.save(json)
+                    // Keep the start-up data current, so a reload (e.g. after changing the language) gets the latest save.
+                    if let ucc, let noZoom {
+                        ucc.removeAllUserScripts()
+                        ucc.addUserScript(WKUserScript(source: "window.__nativeState = \(Storage.loadForPage());",
+                                                       injectionTime: .atDocumentStart, forMainFrameOnly: true))
+                        ucc.addUserScript(noZoom)
+                    }
+                }
             case "copy":
                 if let text = message.body as? String { UIPasteboard.general.string = text }
             case "share":
