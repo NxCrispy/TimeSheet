@@ -1586,6 +1586,7 @@ async function pushRemote() {
 /* ---------- accounts (iPhone app): sign in, sync your hours, join the company, crew for the boss ---------- */
 const ACCT = (() => {
   const CFG = { apiKey: 'AIzaSyB1jquC0xN6tcwJRHNubIOA-BhWNHAc6iU', authDomain: 'heures-chantier-47ed2.firebaseapp.com', projectId: 'heures-chantier-47ed2', storageBucket: 'heures-chantier-47ed2.firebasestorage.app', messagingSenderId: '949110377502', appId: '1:949110377502:web:c1229c93f628842dc5320f' };
+  const APP_LINK = 'https://testflight.apple.com/join/7T2TZ8gv';
   const COMPANY = 'niva', COMPANY_NAME = 'NÏVA Construction Inc.';
   const OWNER_EMAILS = ['john.crawford89634@gmail.com'];
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -1751,7 +1752,7 @@ const ACCT = (() => {
       else if (t.id === 'cNew') rotateCode();
       else if (t.id === 'aNameEdit') { S.editName = true; renderAcct(); }
       else if (t.id === 'aNameSave') { const v = $a('#aName').value.trim(); if (v.split(/\s+/).length < 2) { toast(L('Enter your first and last name.', 'Entrez votre prénom et votre nom.'), false); return; } S.editName = false; F().updateDoc(F().doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { name: v }).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false)); }
-      else if (t.id === 'cShare') { const txt = L(`Join ${COMPANY_NAME} in the Heures app. Crew code: ${S.code}`, `Rejoins ${COMPANY_NAME} dans l’app Heures. Code d’équipe : ${S.code}`); if (!nativePost('share', { text: txt, filename: 'code.txt' })) copyText(txt); }
+      else if (t.id === 'cShare') { const txt = L(`Join ${COMPANY_NAME} in the Heures app.\n1) Install the app: ${APP_LINK}\n2) Sign in, then enter the crew code: ${S.code}`, `Rejoins ${COMPANY_NAME} dans l’app Heures.\n1) Installe l’app : ${APP_LINK}\n2) Connecte-toi, puis entre le code d’équipe : ${S.code}`); if (!nativePost('share', { text: txt, filename: 'code.txt' })) copyText(txt); }
       else if (t.id === 'crewOpen') $a('#crewSheet').hidden = false;
       else if (t.id === 'crewClose') $a('#crewSheet').hidden = true;
     });
