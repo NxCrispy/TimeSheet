@@ -52,6 +52,7 @@ struct TimesheetView: UIViewRepresentable {
         ucc.add(context.coordinator, name: "photo")
         ucc.add(context.coordinator, name: "photoDelete")
         ucc.add(context.coordinator, name: "shareExtras")
+        ucc.add(context.coordinator, name: "shareFile")
         ucc.add(ReminderNotifications(), name: "reminder")
         ucc.add(context.coordinator.auth, name: "auth")
 
@@ -95,6 +96,13 @@ struct TimesheetView: UIViewRepresentable {
                 guard let d = message.body as? [String: Any], let text = d["text"] as? String else { return }
                 let urls = ((d["photos"] as? [String]) ?? []).compactMap { Photos.url(id: $0) }
                 present(items: [text as Any] + urls.map { $0 as Any })
+            case "shareFile":
+                guard let d = message.body as? [String: Any], let b64 = d["base64"] as? String,
+                      let data = Data(base64Encoded: b64) else { return }
+                let name = ((d["filename"] as? String) ?? "heures.xlsx").replacingOccurrences(of: "/", with: "-")
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+                do { try data.write(to: url, options: .atomic) } catch { return }
+                present(items: [url])
             default:
                 break
             }

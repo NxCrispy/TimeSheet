@@ -39,7 +39,7 @@ header{background:var(--vest);color:var(--vink);padding:max(12px, env(safe-area-
 .chk input{width:20px;height:20px;accent-color:var(--vink)}
 .lockbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font-weight:600}
 .lockbar .btn{background:var(--vink);color:#fff;min-height:36px}
-body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
+body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=boss] .lockbar,body[data-tab=pay] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
 .reminder{margin-top:10px;background:var(--vink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
 main{padding:14px 0 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -79,12 +79,27 @@ body.acct-open{overflow:hidden}
 .abig.apple{background:#000;color:#fff;border-color:#000}.abig.vestb{background:var(--vest);color:var(--vink);border-color:var(--vest)}.abig:disabled{opacity:.5}
 .codein{font-size:24px!important;letter-spacing:.3em;text-transform:uppercase;font-weight:700;text-align:center}
 .apill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
-.arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}.arow>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}.arow>span:first-child{flex-shrink:0}.arow:first-child{border-top:0}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}.arow>div,.arow>span:first-child{min-width:0;flex:1}#acctCard .arow>b{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}#acctCard .arow>span:first-child{flex:0 0 auto}.arow>b,.arow>span:last-child{flex-shrink:0}.arow:first-child{border-top:0}
 .acode{display:flex;gap:8px;justify-content:center}.acode span{width:44px;height:56px;border:1.5px solid var(--vest);border-radius:10px;background:var(--field);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
 .rowbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:4px 0;font-size:18px;color:var(--ink);cursor:pointer;text-align:left}.rowbtn b{flex:1}.rowbtn .chev{font-size:26px;color:#999}
 .crewb{background:var(--vest);color:var(--vink);border-radius:99px;font-size:13px;font-weight:700;padding:1px 8px}
 .crewcard{max-height:85vh;overflow:auto;width:100%}
 #crewSheet .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 0 2px}
+.bossonly{display:none!important}body.is-boss .tabs .bossonly{display:block!important}
+body.is-boss .tabs [data-tab=bank],body.is-boss .tabs [data-tab=summary],body.is-boss .tabs [data-tab=crew]{display:none!important}
+body[data-tab=boss] [data-panel=boss],body[data-tab=pay] [data-panel=pay]{display:block}
+#bossCrew .grp,#bossPay .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 4px 6px}
+.bwk{display:flex;align-items:center;gap:10px;margin:4px 0 4px}.bwk>div{flex:1;text-align:center}.bwk b{font-size:17px}
+.bnav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:24px;color:var(--ink);cursor:pointer}.bnav:disabled{opacity:.3}
+.bseg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin:12px 0}.bseg button{flex:1;border:0;background:none;border-radius:9px;min-height:38px;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}.bseg button.on{background:var(--card);color:var(--ink)}
+.bper{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+section.card>.arow:first-child{border-top:0}
+.bbar{height:6px;background:var(--line);border-radius:3px;margin-top:5px;width:84px}.bbar i{display:block;height:6px;border-radius:3px;background:var(--ink)}
+.bwarn{color:var(--warn)}.bplus{color:var(--ok)}.bminus{color:var(--warn)}
+.bdemo{font-size:11px;font-weight:700;background:var(--line);color:var(--mute);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
+.bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
+.bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
 .exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
@@ -169,9 +184,9 @@ body:not(.boss-ready) .bossfeat{display:none!important}
 [data-panel]{display:none}
 body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup],body[data-tab=crew] [data-panel=crew]{display:block}
 body:not([data-tab=week]) .weekonly,body:not([data-tab=week]) .reminder{display:none!important}
-body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
+body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=boss] .weeknav,body[data-tab=pay] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
 .pagetitle{display:none;margin:6px 0 0;font-size:30px;line-height:1.1}
-body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
+body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=boss] .pagetitle,body[data-tab=pay] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
 .tabs{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
 .tabs.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs.six button{font-size:13px}
 .tabs button{background:none;border:0;min-height:56px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
@@ -305,6 +320,8 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <datalist id="teamList"></datalist>
  </div>
 
+ <div data-panel="boss"><div id="bossCrew" data-noi18n></div></div>
+ <div data-panel="pay"><div id="bossPay" data-noi18n></div></div>
  <div data-panel="search">
   <section class="card">
     <input id="sq" type="search" placeholder="Jobsite, billed to, extra, date…" aria-label="Search" autocomplete="off" autocapitalize="off" style="width:100%;font-size:18px">
@@ -323,7 +340,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <div class="acctonly grp">Account</div>
   <section class="acctonly card set"><div id="acctCard"></div></section>
   <div id="bossTools" hidden><div class="grp">Boss tools</div>
-  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button></section></div>
+  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><label class="chk"><input type="checkbox" id="bossView"> Boss view (Crew and Pay tabs)</label><p class="hint" style="margin:-6px 0 0 2px">Turn off to see the app the way a worker sees it.</p><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section></div>
   <div class="grp">Everyday</div>
   <section class="card set" id="jobsites"><h2>Jobsites</h2>
     <label class="stack-l">Current jobsite (from today on)<select id="curSite"></select></label>
@@ -370,7 +387,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="week">Log</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="setup">Settings</button>
+  <button data-tab="week">Log</button><button data-tab="boss" class="bossonly">Crew</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="pay" class="bossonly">Pay</button><button data-tab="setup">Settings</button>
 </nav>
 <div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
   <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
@@ -1358,7 +1375,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1630,7 +1647,8 @@ const ACCT = (() => {
   function startSync(uid) {
     const { doc, setDoc, onSnapshot } = F();
     const d = doc(S.db, 'users', uid, 'private', 'state');
-    ref = { set: o => setDoc(d, o) };
+    const mirror = doc(S.db, 'companies', COMPANY, 'members', uid, 'state', 'current');
+    ref = { set: async o => { await setDoc(d, o); if (S.member && (S.member.role === 'worker' || S.member.role === 'boss')) setDoc(mirror, o).catch(() => {}); } };
     S.unsubs.push(onSnapshot(d, { includeMetadataChanges: true }, snap => {
       if (snap.metadata.hasPendingWrites) return;
       if (!snap.exists()) { if (Object.keys(st.entries).length || st.extras.length) pushRemote(); else setSync(L('Synced', 'Synchronisé')); return; }
@@ -1730,6 +1748,7 @@ const ACCT = (() => {
       <div class="bar" style="margin:8px 0 0"><button class="btn small ghost" type="button" id="aOut">${L('Sign out', 'Déconnexion')}</button></div>` : '';
     const boss = m && m.role === 'boss';
     $a('#bossTools').hidden = !boss;
+    if (typeof BOSS !== 'undefined') BOSS.setOn(!!boss && st.settings.bossView !== false);
     if (!boss) return;
     $a('#cCode').innerHTML = codeBoxes(S.code);
     const pend = S.crew.filter(x => x.role === 'pending'), crew = S.crew.filter(x => x.role !== 'pending').sort((a, b) => (a.role === 'boss' ? -1 : 0) - (b.role === 'boss' ? -1 : 0) || a.name.localeCompare(b.name));
@@ -2328,9 +2347,10 @@ function renderSearch() {
   const q = $('#sq').value; const res = TS.search(st, q);
   $('#sChips').hidden = !!q.trim();
   if (!q.trim()) { $('#sres').innerHTML = ''; $('#sCount').textContent = S_HINT; return; }
-  $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : 'Nothing found.') + ' · <button type="button" class="linkbtn" id="sClear">Clear</button>';
+  const crewHtml = typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '';
+  $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : crewHtml ? '' : 'Nothing found.') + (res.length || !crewHtml ? ' · ' : '') + '<button type="button" class="linkbtn" id="sClear">Clear</button>';
   $('#sClear').onclick = () => { $('#sq').value = ''; renderSearch(); $('#sq').focus(); };
-  $('#sres').innerHTML = res.map(r => {
+  $('#sres').innerHTML = crewHtml + res.map(r => {
     const yr = r.date.slice(0, 4);
     if (r.type === 'week') { const w = r.week; const d = w.total - w.target; return `<button class="sr" data-go="${r.date}" data-to="week"><span class="tag">Week</span><b>${esc(TS.frWeekTitle(r.date))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''}${d > 0 ? ` · +${TS.hrs(d)}h over` : ''}${w.complete ? '' : ' · not finished'}</span></button>`; }
     if (r.type === 'added') { const u = r.add; return `<button class="sr" data-go="${r.date}" data-to="bank"><span class="tag">Bank</span><b>Added ${TS.enDate(r.date)} ${yr}</b><span class="t">+${TS.hrs(u.minutes)}h</span><span class="s">${u.note ? esc(u.note) : 'Hours added to the bank'}</span></button>`; }
@@ -2342,7 +2362,7 @@ function renderSearch() {
   }).join('');
 }
 $('#sq').addEventListener('input', renderSearch);
-$('#sres').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
+$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
 
 /* ---------- banked hours ---------- */
 function parseHours(v) {
@@ -2594,8 +2614,304 @@ $('#cBill').onclick = async () => {
 $('#langSel').value = st.settings.lang || '';
 $('#langSel').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.lang = ev.target.value; st = s; persist(); setTimeout(() => location.reload(), 150); });
 
+/* ---------- boss: Crew tab, Pay tab (Excel files), demo crew ---------- */
+const BOSS = (() => {
+  const L = (en, fr) => (LANG === 'fr' ? fr : en);
+  const $b = s => document.querySelector(s);
+  const e2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const h2 = m => Math.round(m / 60 * 100) / 100;
+  const hs = m => TS.hrs(m) + 'h';
+  const B = { on: false, real: {}, people: {}, wk: null, mode: 'hours', sel: null, selWk: null, payWk: null, payYear: null, payMonth: null };
+
+  /* ----- demo crew: 4 made-up workers, the last 8 weeks, always the same ----- */
+  const SECTOR = { 'Hôpital': L('Institutional and commercial', 'Institutionnel et commercial'), 'École': L('Institutional and commercial', 'Institutionnel et commercial'), 'Condos Laval': L('Residential', 'Résidentiel') };
+  function demoCrew() {
+    const people = [
+      { uid: 'demo1', name: 'Alex Roy', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '1234567', sites: ['Hôpital', 'École'] },
+      { uid: 'demo2', name: 'Kevin Gagnon', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '2345678', sites: ['École'] },
+      { uid: 'demo3', name: 'Marc Tremblay', trade: L('Carpenter-joiner (apprentice)', 'Charpentier-menuisier (apprenti)'), ccq: '3456789', sites: ['École', 'Condos Laval'] },
+      { uid: 'demo4', name: 'Sam Leblanc', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '4567890', sites: ['Hôpital'] },
+    ];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const thisSun = TS.weekStart(today);
+    const ext = ['Démolir un mur pas prévu au plan', 'Refaire un cadrage mal mesuré', 'Ajouter des blocages pour les cabinets', 'Changer des portes livrées en retard', 'Réparer un plancher endommagé'];
+    return people.map((p, pi) => {
+      const s = TS.emptyState(); s.profile = { name: p.name };
+      for (let w = 8; w >= 0; w--) {
+        const sun = TS.addDays(thisSun, -7 * w);
+        for (let d = 1; d <= 5; d++) {
+          const date = TS.addDays(sun, d);
+          if (date > today || (w === 0 && date === today && TS.nowMinutes() < 900)) continue;
+          if (TS.ferieOn(s, date) || TS.vacationOn(s, date)) continue;
+          if (w === 0 && pi === 2 && d >= 3) continue;               // Marc hasn't logged the end of this week yet
+          const r = rnd();
+          if (r < 0.04) { s.entries[date] = { kind: 'rain' }; continue; }
+          const site = p.sites.length > 1 && rnd() < 0.4 ? p.sites[1] : p.sites[0];
+          const start = pick([390, 390, 390, 420]);
+          const end = d === 5 ? pick([660, 690, 720, 735]) : pick([915, 915, 930, 945, 960, 975]);
+          s.entries[date] = { kind: 'work', blocks: [{ start, end, site }], lunch: { mode: 'default' }, pmBreak: 'auto' };
+          if (rnd() < 0.16) s.extras.push({ id: 'dx' + pi + date, date, start: end, end: end + pick([60, 90, 120]), workers: pick([1, 2]), desc: pick(ext), site, photos: [] });
+        }
+        if (w > 0 && w < 8 && rnd() < 0.12) { const w2 = TS.calcWeek(s, sun); if (w2.total < w2.target) s.bankUsed.push({ id: 'du' + pi + sun, date: TS.addDays(sun, 5), minutes: Math.min(w2.target - w2.total, 240), note: '', weekSun: sun }); }
+      }
+      return { ...p, st: s, demo: true };
+    });
+  }
+
+  /* ----- the crew: you, approved workers (their phone sends a copy of their hours), and the demo crew ----- */
+  function crew() {
+    const me = ACCT.state.user, m = ACCT.state.member || {};
+    const list = [];
+    if (me) list.push({ uid: me.uid, name: m.name || L('You', 'Vous'), trade: m.trade || '', ccq: m.ccq || '', st, me: true });
+    for (const x of ACCT.state.crew || []) {
+      if (!me || x.uid === me.uid || x.role === 'pending') continue;
+      const r = B.real[x.uid];
+      list.push({ uid: x.uid, name: x.name, trade: x.trade || '', ccq: x.ccq || '', st: r || TS.emptyState(), waiting: !r });
+    }
+    if (st.settings.demoCrew) list.push(...demoCrew());
+    return list;
+  }
+  const lockOf = sun => { const d = TS.addDays(sun, 10); return today > d || (today === d && TS.nowMinutes() >= 720); };
+  const lockText = sun => lockOf(sun) ? L('Locked · ready for pay', 'Verrouillée · prête pour la paie') : sun > TS.weekStart(today) ? '' : L(`Open until ${TS.enDate(TS.addDays(sun, 10))}, noon`, `Ouverte jusqu’au ${TS.frDate(TS.addDays(sun, 10))} à midi`);
+  const wkLabel = sun => LANG === 'fr' ? TS.frWeekTitle(sun) : `Week of ${TS.enDate(sun)} – ${TS.enDate(TS.addDays(sun, 6))}`;
+  const MO = { fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+  const wkShort = sun => { const e = TS.addDays(sun, 6), m = MO[LANG === 'fr' ? 'fr' : 'en'], a = +sun.slice(8), b = +e.slice(8), ma = m[+sun.slice(5, 7) - 1], mb = m[+e.slice(5, 7) - 1]; return LANG === 'fr' ? (ma === mb ? `${a} au ${b} ${mb}` : `${a} ${ma} au ${b} ${mb}`) : (ma === mb ? `${ma} ${a} – ${b}` : `${ma} ${a} – ${mb} ${b}`); };
+  const dayLbl = d => LANG === 'fr' ? TS.frDate(d) : TS.enDate(d);
+  const lastLocked = () => { let s = TS.weekStart(today); while (!lockOf(s)) s = TS.addDays(s, -7); return s; };
+  function weekInfo(p, sun) {
+    const w = TS.calcWeek(p.st, sun), used = TS.weekBankUse(p.st, sun) || 0;
+    const sites = TS.weekSites(p.st, sun);
+    const missing = w.days.filter(d => { const k = TS.dow(d.date); return k >= 1 && k <= 5 && d.date < today && !d.entry && !d.ferie && !d.vac; }).length;
+    const ex = TS.extrasForWeek(p.st, sun);
+    return { w, used, sites, missing, ex, worked: w.total, paid: Math.min(w.target, w.total + used), over: Math.max(0, w.total - w.target), exMin: ex.reduce((a, x) => a + TS.extraTotal(x), 0) };
+  }
+
+  /* ----- Crew tab ----- */
+  function render() {
+    if (!B.on) return;
+    if (B.sel) return renderPerson();
+    const sun = B.wk, list = crew(), cur = TS.weekStart(today);
+    const pend = (ACCT.state.crew || []).filter(x => x.role === 'pending');
+    let h = `<div class="bwk"><button type="button" class="bnav" data-bw="-1" aria-label="${L('Previous week', 'Semaine précédente')}">‹</button><div><b>${e2(wkLabel(sun))}</b><div class="hint">${e2(lockText(sun))}${sun !== cur ? ` · <button type="button" class="linkbtn" data-bw="0">${L('this week', 'cette semaine')}</button>` : ''}</div></div><button type="button" class="bnav" data-bw="1" ${sun >= cur ? 'disabled' : ''} aria-label="${L('Next week', 'Semaine suivante')}">›</button></div>`;
+    if (pend.length && sun === cur) h += `<div class="grp">${L('To do', 'À faire')}</div><section class="card">${pend.map(x => `<div class="arow"><div><b>${e2(x.name)}</b><div class="hint">${L('Wants to join the crew', 'Veut rejoindre l’équipe')}</div></div><div class="bar" style="margin:0;flex-wrap:nowrap"><button class="btn small vest" type="button" data-appr="${x.uid}">${L('Approve', 'Approuver')}</button><button class="btn small ghost" type="button" data-decl="${x.uid}">${L('No', 'Non')}</button></div></div>`).join('')}</section>`;
+    h += `<div class="bseg"><button type="button" data-bm="hours" class="${B.mode === 'hours' ? 'on' : ''}">${L('Hours', 'Heures')}</button><button type="button" data-bm="bank" class="${B.mode === 'bank' ? 'on' : ''}">${L('Banked hours', 'Banque d’heures')}</button></div>`;
+    let tot = 0, totBank = 0;
+    const rows = list.map(p => {
+      const i = weekInfo(p, sun), bal = TS.bank(p.st).balance; tot += i.worked; totBank += bal;
+      const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      const right = B.mode === 'hours'
+        ? `<b>${hs(i.worked)}</b><div class="bbar"><i style="width:${Math.min(100, i.worked / (i.w.target || 2400) * 100)}%"></i></div>`
+        : `<b>${hs(bal)}</b><div class="hint">${L('in the bank', 'en banque')}</div>`;
+      return `<button type="button" class="arow bper" data-bp="${p.uid}"><div><b>${e2(p.name)}${p.me ? ` <span class="hint">· ${L('you', 'vous')}</span>` : ''}${p.demo ? ' <span class="bdemo">demo</span>' : ''}</b><div class="hint">${note || '—'}</div></div><div style="text-align:right;flex-shrink:0">${right}</div></button>`;
+    });
+    h += `<section class="card">${rows.join('') || `<p class="hint">${L('No workers yet. Share the crew code from Settings.', 'Aucun employé pour l’instant. Partagez le code d’équipe dans Réglages.')}</p>`}</section>`;
+    h += `<p class="hint" style="text-align:center">${B.mode === 'hours' ? L(`Total this week: ${hs(tot)}`, `Total cette semaine : ${hs(tot)}`) : L(`Total in the bank: ${hs(totBank)}`, `Total en banque : ${hs(totBank)}`)}</p>`;
+    $b('#bossCrew').innerHTML = h;
+  }
+
+  function renderPerson() {
+    const p = crew().find(x => x.uid === B.sel); if (!p) { B.sel = null; return render(); }
+    const bk = TS.bank(p.st), cur = TS.weekStart(today);
+    let h = `<div class="bwk"><button type="button" class="bnav" data-bback="1">‹</button><div style="flex:1"><b style="font-size:20px">${e2(p.name)}</b><div class="hint">${e2(p.trade || '')}</div></div></div>`;
+    if (B.selWk) {
+      const sun = B.selWk, i = weekInfo(p, sun);
+      h += `<div class="grp">${e2(wkLabel(sun))} · ${hs(i.worked)}</div><section class="card">`;
+      for (const d of i.w.days) {
+        const k = TS.dow(d.date); const e = d.entry;
+        if (!e && (k === 0 || k === 6)) continue;
+        let right, sub = '';
+        if (!e) right = d.ferie ? `<span class="hint">${L('Holiday', 'Férié')}</span>` : d.vac ? `<span class="hint">${L('Vacation', 'Vacances')}</span>` : d.date < today ? `<span class="bwarn">${L('Not logged', 'Pas entré')}</span>` : '<span class="hint">—</span>';
+        else if (e.kind !== 'work') right = `<span class="hint">${e.kind === 'rain' ? L('Rain', 'Pluie') : L('Off', 'Congé')}</span>`;
+        else { right = `<b>${hs(d.calc ? d.calc.paid : 0)}</b>`; sub = e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site || TS.siteAt(p.st, d.date) ? ' · ' + e2(b.site || TS.siteAt(p.st, d.date)) : ''}`).join(', '); }
+        h += `<div class="arow"><div><b>${e2(dayLbl(d.date))}</b><div class="hint">${sub}</div></div>${right}</div>`;
+      }
+      if (i.used) h += `<div class="arow"><span>${L('Bank hours used', 'Heures de banque utilisées')}</span><b>+${hs(i.used)}</b></div>`;
+      h += `</section>`;
+      if (i.ex.length) h += `<div class="grp">Extras</div><section class="card">${i.ex.map(x => `<div class="arow"><div><b>${e2(dayLbl(x.date))} · ${TS.h24(x.start)}–${TS.h24(x.end)}</b><div class="hint">${e2(x.desc || '')}${x.site ? ' · ' + e2(x.site) : ''}</div></div><b>${hs(TS.extraTotal(x))}</b></div>`).join('')}</section>`;
+      h += `<p class="hint" style="text-align:center"><button type="button" class="linkbtn" data-bpw="">${L('All weeks', 'Toutes les semaines')}</button></p>`;
+    } else {
+      const i = weekInfo(p, cur);
+      h += `<div class="bstats"><div class="card"><div class="hint">${L('This week', 'Cette semaine')}</div><b>${hs(i.worked)}</b></div><div class="card"><div class="hint">${L('In the bank', 'En banque')}</div><b>${hs(bk.balance)}</b></div></div>`;
+      const suns = [...new Set(Object.keys(p.st.entries).map(TS.weekStart))].sort().reverse();
+      h += `<div class="grp">${L('Weeks', 'Semaines')}</div><section class="card">${suns.map(sun => { const w = TS.calcWeek(p.st, sun); return `<button type="button" class="arow bper" data-bpw="${sun}"><span>${e2(wkShort(sun))}</span><span><b>${hs(w.total)}</b> <span class="bpill ${lockOf(sun) ? '' : 'open'}">${lockOf(sun) ? L('Locked', 'Verrouillée') : L('Open', 'Ouverte')}</span> ›</span></button>`; }).join('') || `<p class="hint">${L('No hours yet.', 'Aucune heure pour l’instant.')}</p>`}</section>`;
+      const hist = bk.history.slice().reverse().slice(0, 12);
+      h += `<div class="grp">${L('Bank history', 'Historique de la banque')}</div><section class="card">${hist.map(it => it.type === 'use'
+        ? `<div class="arow"><div><b>${e2(dayLbl(it.date))}</b><div class="hint">${L('used', 'utilisé')}</div></div><b class="bminus">−${hs(it.minutes)}</b></div>`
+        : `<div class="arow"><div>${it.week ? `<b>${e2(wkShort(it.week.sun))}</b><div class="hint">${e2(TS.weekSites(p.st, it.week.sun).join(', '))}</div>` : e2(dayLbl(it.date))}</div><b class="bplus">+${hs(it.minutes)}</b></div>`).join('') || `<p class="hint">${L('Nothing in the bank yet.', 'Rien en banque pour l’instant.')}</p>`}</section>`;
+      h += `<div class="grp">${L('For pay and the CCQ', 'Pour la paie et la CCQ')}</div><section class="card">
+        <label class="stack-l">${L('Trade', 'Métier')}<input data-bf="trade" value="${e2(p.trade || '')}" placeholder="${L('Carpenter-joiner', 'Charpentier-menuisier')}"></label>
+        <label class="stack-l">${L('CCQ client number', 'Numéro de client CCQ')}<input data-bf="ccq" inputmode="numeric" value="${e2(p.ccq || '')}"></label></section>`;
+    }
+    $b('#bossCrew').innerHTML = h;
+  }
+
+  /* ----- Pay tab: the 3 Excel files ----- */
+  const monthName = (y, m) => new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  function renderPay() {
+    if (!B.on) return;
+    const n = crew().length;
+    $b('#bossPay').innerHTML = `
+      <div class="grp">${L('Make a file', 'Faire un fichier')}</div>
+      <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Hours to pay, extras and every day', 'Heures à payer, extras et chaque journée')} · ${n} ${L('workers', 'employés')}</div></div>
+        <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
+        ${lockOf(B.payWk) ? '' : `<p class="hint bwarn" style="margin:0">${L('This week isn’t locked yet — hours can still change.', 'Cette semaine n’est pas encore verrouillée — les heures peuvent encore changer.')}</p>`}
+        <button type="button" class="abig vestb" data-xl="acct">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
+      <section class="card bfile"><div><b>${L('Banked hours', 'Banque d’heures')}</b><div class="hint">${L('Everyone’s bank, week by week, and where the hours came from', 'La banque de chacun, semaine par semaine, et d’où viennent les heures')}</div></div>
+        <div class="bpick"><button type="button" class="bnav" data-py="-1">‹</button><span>${B.payYear}</span><button type="button" class="bnav" data-py="1" ${B.payYear >= +today.slice(0, 4) ? 'disabled' : ''}>›</button></div>
+        <button type="button" class="abig vestb" data-xl="bank">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
+      <section class="card bfile"><div><b>${L('CCQ monthly report', 'Rapport mensuel CCQ')}</b><div class="hint">${L('Hours per worker, trade, sector and jobsite for the month', 'Heures par employé, métier, secteur et chantier pour le mois')}</div></div>
+        <div class="bpick"><button type="button" class="bnav" data-pm="-1">‹</button><span>${e2(monthName(...B.payMonth))}</span><button type="button" class="bnav" data-pm="1">›</button></div>
+        <button type="button" class="abig vestb" data-xl="ccq">${L('Make Excel file', 'Faire le fichier Excel')}</button>
+        <p class="hint" style="margin:0">${L('A sheet to help fill in the CCQ report online. Check it before you submit.', 'Une feuille pour aider à remplir le rapport de la CCQ en ligne. Vérifiez-la avant d’envoyer.')}</p></section>`;
+  }
+
+  const FRD = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  function fileAccountant(sun) {
+    const sum = [['Employé', 'Métier', 'Heures travaillées', 'Banque utilisée', 'Total à payer', 'Ajouté à la banque', 'Extras (h)', 'Chantiers']];
+    const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Début', 'Fin', 'Heures', 'Note']];
+    const ex = [['Employé', 'Date', 'Chantier', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
+    for (const p of crew()) {
+      const i = weekInfo(p, sun);
+      sum.push([p.name, p.trade || '', h2(i.worked), h2(i.used), h2(i.paid), h2(i.over), h2(i.exMin), i.sites.join(', ')]);
+      for (const d of i.w.days) {
+        const e = d.entry, k = TS.dow(d.date);
+        if (e && e.kind === 'work') e.blocks.forEach((b, bi) => det.push([p.name, d.date, FRD[k], b.site || TS.siteAt(p.st, d.date) || '', TS.h24(b.start), TS.h24(b.end), bi === 0 ? h2(d.calc ? d.calc.paid : 0) : '', '']));
+        else if (k >= 1 && k <= 5) det.push([p.name, d.date, FRD[k], '', '', '', 0, e ? (e.kind === 'rain' ? 'Pluie' : 'Congé') : d.ferie ? 'Férié' : d.vac ? 'Vacances de la construction' : 'Pas entré']);
+      }
+      if (i.used) det.push([p.name, '', '', '', '', '', h2(i.used), 'Heures de banque utilisées']);
+      det.push([{ v: p.name, b: true }, '', '', '', '', { v: 'Total', b: true }, { v: h2(i.paid), b: true }, '']);
+      for (const x of i.ex) ex.push([p.name, x.date, x.site || '', TS.h24(x.start), TS.h24(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
+    }
+    const t = sum.slice(1); sum.push([{ v: 'TOTAL', b: true }, '', ...[2, 3, 4, 5, 6].map(c => ({ v: Math.round(t.reduce((a, r) => a + (+r[c] || 0), 0) * 100) / 100, b: true })), '']);
+    return { name: `NIVA_Paie_${sun}.xlsx`, data: TS.xlsx([{ name: 'Résumé', widths: [22, 24, 18, 16, 14, 18, 11, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 8, 8, 9, 26], rows: det }, { name: 'Extras', widths: [22, 12, 20, 8, 8, 11, 9, 44], rows: ex }]) };
+  }
+  function fileBank(year) {
+    const sum = [['Employé', `Solde au 1er janv. ${year}`, 'Ajouté', 'Utilisé', 'Solde actuel']];
+    const det = [['Employé', 'Semaine du', 'Heures travaillées', 'Objectif', 'Ajouté', 'Utilisé', 'Solde', 'Chantiers d’où viennent les heures']];
+    const y0 = `${year}-01-01`, y1 = `${year}-12-31`;
+    for (const p of crew()) {
+      const bk = TS.bank(p.st);
+      const before = bk.history.filter(it => it.date < y0).reduce((a, it) => a + (it.type === 'use' ? -it.minutes : it.minutes), 0);
+      const inY = bk.history.filter(it => it.date >= y0 && it.date <= y1);
+      const add = inY.filter(it => it.type !== 'use').reduce((a, it) => a + it.minutes, 0), use = inY.filter(it => it.type === 'use').reduce((a, it) => a + it.minutes, 0);
+      sum.push([p.name, h2(before), h2(add), h2(use), h2(before + add - use)]);
+      let bal = before;
+      const suns = [...new Set(Object.keys(p.st.entries).map(TS.weekStart))].filter(s => s.slice(0, 4) === String(year) || TS.addDays(s, 6).slice(0, 4) === String(year)).sort();
+      for (const s of suns) {
+        const w = TS.calcWeek(p.st, s), over = Math.max(0, w.total - w.target), used = TS.weekBankUse(p.st, s) || 0;
+        if (!over && !used) continue;
+        bal += over - used;
+        const src = over ? (bk.weeks.find(x => x.sun === s) || { days: [] }).days.map(d => TS.siteAt(p.st, d.date) || ((p.st.entries[d.date] || {}).blocks || [{}])[0].site || '').filter(Boolean) : [];
+        det.push([p.name, s, h2(w.total), h2(w.target), h2(over), h2(used), h2(bal), [...new Set(src.length ? src : TS.weekSites(p.st, s))].join(', ')]);
+      }
+    }
+    return { name: `NIVA_Banque_${year}.xlsx`, data: TS.xlsx([{ name: 'Soldes', widths: [22, 20, 10, 10, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 10, 10, 10, 34], rows: det }]) };
+  }
+  function fileCCQ(y, m) {
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    const rows = [['Employé', 'No client CCQ', 'Métier / occupation', 'Secteur', 'Chantier', 'Heures travaillées', 'Heures au taux normal', 'Heures supp. mises en banque']];
+    const det = [['Employé', 'Semaine du', 'Chantier', 'Heures']];
+    for (const p of crew()) {
+      const bySite = {}; let tot = 0, over = 0;
+      const suns = [...new Set(Object.keys(p.st.entries).filter(d => d.slice(0, 7) === ym).map(TS.weekStart))].sort();
+      for (const s of suns) {
+        const w = TS.calcWeek(p.st, s); let inMonth = 0; const ws = {};
+        for (const d of w.days) { if (d.date.slice(0, 7) !== ym || !d.calc || !d.calc.paid) continue; const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—'; bySite[site] = (bySite[site] || 0) + d.calc.paid; ws[site] = (ws[site] || 0) + d.calc.paid; inMonth += d.calc.paid; }
+        tot += inMonth; over += Math.round(Math.max(0, w.total - w.target) * (w.total ? inMonth / w.total : 0) / 15) * 15;
+        for (const [site, mins] of Object.entries(ws)) det.push([p.name, s, site, h2(mins)]);
+      }
+      const sites = Object.entries(bySite);
+      if (!sites.length) { rows.push([p.name, p.ccq || '', p.trade || '', '', '', 0, 0, 0]); continue; }
+      sites.forEach(([site, mins], i) => rows.push([p.name, p.ccq || '', p.trade || '', SECTOR[site] || '', site, h2(mins), i === 0 ? h2(tot - over) : '', i === 0 ? h2(over) : '']));
+    }
+    return { name: `NIVA_CCQ_${ym}.xlsx`, data: TS.xlsx([{ name: 'Rapport mensuel', widths: [22, 14, 30, 28, 20, 16, 18, 24], rows }, { name: 'Par semaine', widths: [22, 12, 20, 10], rows: det }]) };
+  }
+  function shareFile(f) {
+    let bin = ''; const u = f.data; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    const b64 = btoa(bin);
+    if (NATIVE && nativePost('shareFile', { filename: f.name, base64: b64 })) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  /* ----- real crew hours: each approved worker's phone keeps a copy at companies/niva/members/{uid}/state/current ----- */
+  const subs = {};
+  function watchCrew() {
+    if (!ACCT.state.db) return;
+    for (const x of ACCT.state.crew || []) {
+      if (x.role === 'pending' || subs[x.uid] || (ACCT.state.user && x.uid === ACCT.state.user.uid)) continue;
+      subs[x.uid] = FB.onSnapshot(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'state', 'current'), s => {
+        if (!s.exists()) return; try { B.real[x.uid] = normalize(JSON.parse(s.data().json)); } catch (e) {} refresh();
+      }, () => {});
+    }
+  }
+
+  /* ----- Search: the whole crew ----- */
+  const strip = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function searchHtml(q) {
+    if (!B.on || !q.trim()) return '';
+    const out = [];
+    for (const p of crew()) {
+      if (p.me) continue;
+      if (strip(p.name).includes(strip(q).trim())) { out.push(`<button class="sr" data-bcp="${p.uid}"><span class="tag">${L('Worker', 'Employé')}</span><b>${e2(p.name)}</b><span class="t">${hs(TS.bank(p.st).balance)}</span><span class="s">${L('in the bank · open profile', 'en banque · ouvrir le profil')}</span></button>`); continue; }
+      for (const r of TS.search(p.st, q).slice(0, 30)) {
+        if (r.type === 'extra') { const x = r.extra; out.push(`<button class="sr" data-bcp="${p.uid}" data-bcw="${TS.weekStart(r.date)}"><span class="tag">Extra</span><b>${e2(p.name)} · ${e2(dayLbl(r.date))}</b><span class="t">${hs(TS.extraTotal(x))}</span><span class="s">${x.site ? e2(x.site) + ' · ' : ''}${e2(x.desc || '')}</span></button>`); }
+        else if (r.type === 'day' || r.entry) { const e = r.entry; out.push(`<button class="sr" data-bcp="${p.uid}" data-bcw="${TS.weekStart(r.date)}"><b>${e2(p.name)} · ${e2(dayLbl(r.date))}</b><span class="t">${hs(r.paid || 0)}</span><span class="s">${e && e.kind === 'work' ? e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + e2(b.site) : ''}`).join(' + ') : e && e.kind === 'rain' ? L('Rain', 'Pluie') : L('Off', 'Congé')}</span></button>`); }
+        else if (r.type === 'week') { out.push(`<button class="sr" data-bcp="${p.uid}" data-bcw="${r.date}"><span class="tag">${L('Week', 'Semaine')}</span><b>${e2(p.name)} · ${e2(wkShort(r.date))}</b><span class="t">${hs(r.week.total)}</span><span class="s">${e2(TS.weekSites(p.st, r.date).join(', '))}</span></button>`); }
+      }
+    }
+    if (!out.length) return '';
+    return `<div class="grp" style="margin:6px 4px">${L('Crew', 'Équipe')} · ${out.length}</div><div data-noi18n>${out.slice(0, 80).join('')}</div><div class="grp" style="margin:14px 4px 6px">${L('My hours', 'Mes heures')}</div>`;
+  }
+  function openFromSearch(uid, wk) { B.sel = uid; B.selWk = wk || null; showTab('boss', true); render(); }
+
+  function refresh() { if (!B.on) return; watchCrew(); render(); renderPay(); }
+  function setOn(on) {
+    if (on === B.on) { if (on) refresh(); return; }
+    B.on = on; document.body.classList.toggle('is-boss', on);
+    if (on) { B.wk = B.wk || TS.weekStart(today); B.payWk = B.payWk || lastLocked(); B.payYear = B.payYear || +today.slice(0, 4); if (!B.payMonth) { const y = +today.slice(0, 4), m = +today.slice(5, 7); B.payMonth = m === 1 ? [y - 1, 12] : [y, m - 1]; } refresh(); }
+    else if (['boss', 'pay'].includes(document.body.dataset.tab)) showTab('week');
+    $b('#demoRow').hidden = !on;
+    $b('#bossView').checked = on;
+  }
+
+  function wire() {
+    $b('#bossCrew').addEventListener('click', ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
+      else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bpw != null) { B.selWk = t.dataset.bpw || null; render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bback) { if (B.selWk) B.selWk = null; else B.sel = null; render(); }
+    });
+    $b('#bossCrew').addEventListener('change', ev => {
+      const i = ev.target.closest('[data-bf]'); if (!i || !B.sel) return;
+      const p = crew().find(x => x.uid === B.sel); if (!p) return;
+      const v = i.value.trim();
+      if (p.demo) return;
+      if (p.me || ACCT.state.db) FB.updateDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid), { [i.dataset.bf]: v }).then(() => toast(L('Saved.', 'Enregistré.'), false)).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
+    });
+    $b('#bossPay').addEventListener('click', ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; renderPay(); }
+      else if (t.dataset.py) { B.payYear = Math.min(+today.slice(0, 4), B.payYear + +t.dataset.py); renderPay(); }
+      else if (t.dataset.pm) { let [y, m] = B.payMonth; m += +t.dataset.pm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } B.payMonth = [y, m]; renderPay(); }
+      else if (t.dataset.xl) {
+        try { shareFile(t.dataset.xl === 'acct' ? fileAccountant(B.payWk) : t.dataset.xl === 'bank' ? fileBank(B.payYear) : fileCCQ(...B.payMonth)); }
+        catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); }
+      }
+    });
+    $b('#bossView').checked = st.settings.bossView !== false;
+    $b('#bossView').addEventListener('change', ev => { st.settings.bossView = ev.target.checked; persist(); setOn(ev.target.checked); toast(ev.target.checked ? L('Boss view on.', 'Vue du boss activée.') : L('Worker view: this is what your crew sees.', 'Vue employé : c’est ce que votre équipe voit.'), false); });
+    $b('#demoOn').checked = !!st.settings.demoCrew;
+    $b('#demoOn').addEventListener('change', ev => { st.settings.demoCrew = ev.target.checked; persist(); refresh(); });
+  }
+  wire();
+  return { setOn, refresh, crew, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
+})();
+
 /* ---------- tabs ---------- */
-const TABS = ['week', 'bank', 'summary', 'crew', 'search', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', search: 'Search', setup: 'Settings' };
+const TABS = ['week', 'boss', 'bank', 'summary', 'crew', 'search', 'pay', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', boss: 'Crew', pay: 'Pay', search: 'Search', setup: 'Settings' };
 function showTab(t, push) {
   if (!TABS.includes(t)) t = 'week';
   document.body.dataset.tab = t; $('#pageTitle').textContent = TITLES[t] || '';
