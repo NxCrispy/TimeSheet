@@ -390,13 +390,13 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <div class="acctonly grp">Account</div>
   <section class="acctonly card set"><div id="acctCard"></div></section>
   <div id="bossTools" hidden><div class="grp">Boss tools</div>
-  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button><input type="checkbox" id="bossView" hidden><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section>
-  <section class="card set" id="empAdminCard" hidden><details class="fold"><summary>Subcontractor companies</summary><div class="fbody"><div id="empAdmin"></div></div></details></section></div>
+  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><input type="checkbox" id="bossView" hidden><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section>
+  <section class="card set" id="empAdminCard" hidden><details class="fold"><summary>Subcontractor companies</summary><div class="fbody"><div id="empAdmin"></div></div></details></section><div id="bossSiteSlot"></div></div>
   <div class="grp">Everyday</div>
   <section class="card set" id="jobsites" hidden><h2>Current jobsite</h2>
     <label class="stack-l">From today on<select id="curSite"></select></label>
   </section>
-  <section class="card set"><details class="fold"><summary>Jobsite list</summary><div class="fbody">
+  <section class="card set" id="siteListCard"><details class="fold"><summary>Jobsite list</summary><div class="fbody">
     <p class="hint" id="coSiteHint" hidden style="margin:2px 0 8px"></p>
     <form id="siteForm" class="addsite"><input id="newSite" placeholder="New jobsite name" aria-label="New jobsite name"><button class="btn small">Add jobsite</button></form>
     <label class="chk" hidden><input type="checkbox" id="kmOn"> Track km to the jobsite and back</label>
@@ -417,7 +417,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 40</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 41</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -439,6 +439,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
     <div id="impOut"></div>
   </div></details></section>
+  <div id="bossTools2" hidden><section class="card set" style="margin-top:14px"><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button></section></div>
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
@@ -1672,7 +1673,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 40;
+const APP_VER = 41;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2206,7 +2207,9 @@ const ACCT = (() => {
       ${S.askLeave ? `<div class="bconf"><b>${L('Leave ' + COMPANY_NAME + '?', 'Quitter ' + COMPANY_NAME + ' ?')}</b><p class="hint" style="margin:4px 0 8px">${L('You keep all your hours and can keep using the app on your own. Your boss keeps a copy of the weeks you already worked and stops seeing anything new.', 'Vous gardez toutes vos heures et pouvez continuer à utiliser l’app seul. Votre boss garde une copie des semaines déjà travaillées et ne voit plus rien de nouveau.')}</p><div class="bar" style="margin:0"><button class="btn small danger" type="button" id="aLeaveYes">${L('Yes, leave', 'Oui, quitter')}</button><button class="btn small ghost" type="button" id="aLeaveNo">${L('Cancel', 'Annuler')}</button></div></div>` : ''}
       ${isBoss ? `<p class="hint" style="margin:6px 0 0">${L('To leave, hand over the boss role first.', 'Pour quitter, passez d’abord le rôle de boss.')}</p>` : ''}` : '';
     const boss = m && m.role === 'boss';
-    $a('#bossTools').hidden = !boss;
+    $a('#bossTools').hidden = !boss; $a('#bossTools2').hidden = !boss;
+    // the boss manages the jobsite list in Boss tools; workers see it (read only) under Everyday
+    { const card = document.getElementById('siteListCard'), slot = boss ? document.getElementById('bossSiteSlot') : document.getElementById('jobsites'); if (card && slot) { if (boss) slot.appendChild(card); else slot.after(card); } }
     if (typeof BOSS !== 'undefined') BOSS.setOn(!!boss && (st.settings.bossView !== false || !/^john\.crawford89634@gmail\.com$/i.test((S.user && S.user.email) || '')));   // bosses always in boss mode; only John can switch (tap the version 7 times)
     if (!boss) return;
     $a('#cCode').innerHTML = codeBoxes(S.code);
