@@ -108,9 +108,14 @@ section.card>.arow:first-child{border-top:0}
 .bview{min-width:88px}
 .xlv{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}.xlv.on{display:flex}
 .xlvh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.xlvn{flex:1;min-width:0;display:flex;flex-direction:column}.xlvn b{font-size:16px}.xlvn .hint{font-size:13px}.xlvx{font:inherit;font-size:20px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink)}.xlvs{width:auto;padding:0 18px;min-height:40px;font-size:15px}
+.xlvz{display:flex;align-items:center;gap:8px;padding:8px 14px 0}.xlvz button{font:inherit;font-weight:700;font-size:16px;min-width:44px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}.xlvz .hint{margin-left:auto;font-size:13px}
 .xlvt{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;border-bottom:1px solid var(--line)}.xlvt button{flex:none;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--mute)}.xlvt button.on{background:#217346;border-color:#217346;color:#fff}
 .xlvb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}.xlvb table{border-collapse:collapse;font-size:13px;min-width:100%}.xlvb th,.xlvb td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap;text-align:left}.xlvb th{position:sticky;top:0;background:var(--field);z-index:1}.xlvb tr.gap td{border:0;height:10px}
 body.noscroll{overflow:hidden}
+.bnote{border:1.5px solid var(--vest)}.bnoteh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.bnote .hint{margin:3px 0}
+.bedit{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.bedit input{font-size:17px}.bedpv{font-weight:700}.bedpv.err{color:var(--warn)}.bedbtn{margin-top:4px;padding:0;font-size:14px}
+.paytabs{padding:0 0 4px;border:0;margin:0 0 4px}.paytabs .pten{opacity:.7;font-weight:600;margin-left:2px}
+.empadmin{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
 .bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
@@ -280,6 +285,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
       <div class="exguide" id="examples" data-noi18n></div>
     </details>
   </section>
+  <div id="bossNotes"></div>
   <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
   <section class="card" id="extrasCard"><h2>Extras</h2>
     <div id="extras"></div>
@@ -368,7 +374,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <div class="acctonly grp">Account</div>
   <section class="acctonly card set"><div id="acctCard"></div></section>
   <div id="bossTools" hidden><div class="grp">Boss tools</div>
-  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button><label class="chk"><input type="checkbox" id="bossView"> Boss view (Crew and Pay tabs)</label><p class="hint" style="margin:-6px 0 0 2px">Turn off to see the app the way a worker sees it.</p><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section></div>
+  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button><label class="chk"><input type="checkbox" id="bossView"> Boss view (Crew and Pay tabs)</label><p class="hint" style="margin:-6px 0 0 2px">Turn off to see the app the way a worker sees it.</p><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label><div id="empAdmin" class="empadmin" hidden></div></section></div>
   <div class="grp">Everyday</div>
   <section class="card set" id="jobsites"><h2>Jobsites</h2>
     <label class="stack-l">Current jobsite (from today on)<select id="curSite"></select></label>
@@ -442,9 +448,8 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
    <label class="stack-l">Crew code<input id="jCode" class="codein" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC123"></label>
    <p class="hint" style="margin:0">Ask your boss for the 6-letter code.</p>
    <fieldset class="jemp"><legend>Who do you work for?</legend>
-    <label class="chk"><input type="radio" name="jEmp" id="jEmpNiva" checked> NÏVA Construction Inc.</label>
-    <label class="chk"><input type="radio" name="jEmp" id="jEmpOther"> Another company (rented to NÏVA)</label>
-    <input id="jEmpName" placeholder="Company name" hidden autocomplete="organization"></fieldset>
+    <div id="jEmpList"><label class="chk"><input type="radio" name="jEmp" value="NÏVA Construction Inc." checked> NÏVA Construction Inc.</label></div>
+    <p class="hint" style="margin:2px 0 0">Not in the list? Ask your boss to add your company.</p></fieldset>
    <div class="err" id="jErr"></div>
    <button type="button" class="abig vestb" id="jSend">Ask to join</button></section>
    <button type="button" class="abig" id="jSolo">Use without a company</button>
@@ -1424,7 +1429,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Not in the list? Ask your boss to add your company.': 'Pas dans la liste? Demandez à votre boss d’ajouter votre compagnie.', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1805,6 +1810,33 @@ const ACCT = (() => {
     return snap && snap.exists() ? snap.data() : null;
   }
 
+  /* Hours the boss corrected: apply them to your log, tell you, then remove the request. */
+  function watchFixes(uid) {
+    const { collection, onSnapshot, doc, deleteDoc } = F();
+    S.fixOn = true;
+    S.unsubs.push(onSnapshot(collection(S.db, 'companies', COMPANY, 'members', uid, 'fixes'), q => {
+      if (!q.docs.length) return;
+      let next = JSON.parse(JSON.stringify(st)); const notes = [];
+      for (const d of q.docs) {
+        const v = d.data(); let e = null; try { e = JSON.parse(v.entry); } catch (x) { continue; }
+        if (e) { next.entries[v.date] = e; (e.blocks || []).forEach(b => b.site && TS.addKnownSite(next, b.site)); } else delete next.entries[v.date];
+        notes.push({ at: Date.now(), by: v.byName || '', date: v.date, text: fixText(e, next, v.date) });
+      }
+      if (!notes.length) return;
+      next.settings.notices = (next.settings.notices || []).concat(notes).slice(-10);
+      commit(next, notes.length === 1 ? L(`Your boss changed ${dayName(notes[0].date)}.`, `Votre boss a modifié ${dayName(notes[0].date)}.`) : L('Your boss changed some days.', 'Votre boss a modifié des journées.'), { force: true });
+      setTimeout(() => q.docs.forEach(d => deleteDoc(doc(S.db, 'companies', COMPANY, 'members', uid, 'fixes', d.id)).catch(() => {})), 4000);
+    }, () => { S.fixOn = false; }));
+  }
+  const dayName = d => LANG === 'fr' ? TS.frDate(d) : TS.enDate(d);
+  const hmx = m => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`; };
+  function fixText(e, s, date) {
+    if (!e) return L('not logged', 'pas entré');
+    if (e.kind === 'rain') return L('rain day', 'pluie'); if (e.kind !== 'work') return L('day off', 'congé');
+    const site0 = TS.siteAt(s, date) || '';
+    return e.blocks.map(b => `${hmx(b.start)}–${hmx(b.end)}${(b.site || site0) ? ' ' + (b.site || site0) : ''}`).join(', ');
+  }
+
   function watchMember(uid) {
     const { doc, onSnapshot, collection } = F();
     S.crewUnsubs = S.crewUnsubs || [];
@@ -1817,6 +1849,7 @@ const ACCT = (() => {
         S.compOn = true;
         S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY), c => { S.company = c.data() || {}; S.code = S.company.code || ''; renderAcct(); renderHandover(); }, () => { S.compOn = false; }));
       }
+      if ((r === 'boss' || r === 'worker') && !S.fixOn) watchFixes(uid);
       if (r === 'boss' && !S.crewOn) {
         S.crewOn = true;
         S.crewUnsubs.push(onSnapshot(collection(S.db, 'companies', COMPANY, 'members'), q => { S.crew = q.docs.map(d => ({ uid: d.id, ...d.data() })); renderAcct(); renderHandover(); }, () => {}));
@@ -1922,6 +1955,7 @@ const ACCT = (() => {
     S.user = user;
     if (!user) { show('welcome'); renderAcct(); return; }
     startSync(user.uid);
+    watchEmployers();
     S.member = await loadMember(user);
     $a('#jName').value = '';
     gate();
@@ -1939,9 +1973,34 @@ const ACCT = (() => {
     if (inCompany() || S.member || st.settings.solo) { if (cur === 'join' && S.joinOpen) return; show(null); }
     else show('join');
   }
+  /* Subcontractor companies the boss set up (companies/niva/public/info.employers): workers pick theirs when joining. */
+  S.emps = [];
+  function watchEmployers() {
+    const { doc, onSnapshot } = F();
+    S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY, 'public', 'info'), d => { S.emps = ((d.exists() && d.data().employers) || []).slice().sort((a, b) => a.localeCompare(b)); renderEmpChoices(); renderAcct(); renderEmpAdmin(); }, () => {}));
+  }
+  async function saveEmployers(list) {
+    const { doc, setDoc } = F();
+    try { await setDoc(doc(S.db, 'companies', COMPANY, 'public', 'info'), { employers: list }, { merge: true }); }
+    catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+  }
+  function renderEmpChoices() {
+    const box = $a('#jEmpList'); if (!box) return;
+    const cur = (box.querySelector('input:checked') || {}).value || COMPANY_NAME;
+    box.innerHTML = [COMPANY_NAME, ...S.emps].map(n => `<label class="chk"><input type="radio" name="jEmp" value="${esc2(n)}" ${n === cur ? 'checked' : ''}> ${esc2(n)}</label>`).join('');
+  }
+  // Boss: Settings → Boss tools → Subcontractor companies
+  function renderEmpAdmin() {
+    const box = $a('#empAdmin'); if (!box) return;
+    const isBoss = S.member && S.member.role === 'boss';
+    box.hidden = !isBoss; if (!isBoss) return;
+    box.innerHTML = `<b>${L('Subcontractor companies', 'Compagnies sous-traitantes')}</b><p class="hint" style="margin:2px 0 8px">${L('Workers pick their company when they join. NÏVA is always there.', 'Les employés choisissent leur compagnie en rejoignant. NÏVA est toujours là.')}</p>
+      ${S.emps.map(n => `<div class="arow"><span>${esc2(n)}</span><button type="button" class="linkbtn" data-empdel="${esc2(n)}">${L('Remove', 'Retirer')}</button></div>`).join('') || `<p class="hint">${L('None yet.', 'Aucune pour l’instant.')}</p>`}
+      <div class="bar" style="margin:8px 0 0;flex-wrap:nowrap"><input id="empNew" placeholder="${L('Company name', 'Nom de la compagnie')}" autocomplete="organization" style="flex:1"><button type="button" class="btn small vest" id="empAdd">${L('Add', 'Ajouter')}</button></div>`;
+  }
   function employerInput() {
-    const other = $a('#jEmpOther').checked;
-    return other ? $a('#jEmpName').value.trim() : COMPANY_NAME;
+    const r = document.querySelector('[name=jEmp]:checked');
+    return r ? r.value : COMPANY_NAME;
   }
   async function leave() {
     const { doc, updateDoc, serverTimestamp } = F();
@@ -1955,7 +2014,6 @@ const ACCT = (() => {
     if (name.split(/\s+/).length < 2) return err('#jErr', L('Enter your first and last name.', 'Entrez votre prénom et votre nom.'));
     if (code.length !== 6) return err('#jErr', L('The crew code has 6 letters and numbers.', 'Le code d’équipe a 6 lettres et chiffres.'));
     const employer = employerInput();
-    if (!employer) return err('#jErr', L('Enter the name of the company you work for.', 'Entrez le nom de la compagnie pour qui vous travaillez.'));
     const { doc, getDoc, setDoc, serverTimestamp } = F();
     try {
       const c = await getDoc(doc(S.db, 'codes', code));
@@ -1992,7 +2050,7 @@ const ACCT = (() => {
       <div class="arow"><span>${L('Name', 'Nom')}</span>${S.editName ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><input id="aName" value="${esc2(m && m.name || '')}" style="width:150px"><button class="btn small vest" type="button" id="aNameSave">${L('Save', 'OK')}</button></span>` : `<b>${esc2(m && m.name || u.displayName || '—')} ${inC ? `<button class="linkbtn" type="button" id="aNameEdit">${L('Change', 'Modifier')}</button>` : ''}</b>`}</div>
       <div class="arow"><span>${L('Signed in with', 'Connecté avec')}</span><b class="ell">${esc2(u.email || '')}</b></div>
       <div class="arow"><span>${L('Crew', 'Équipe')}</span><b>${inC ? esc2(COMPANY_NAME) : L('None — just me', 'Aucune — juste moi')}</b></div>
-      ${inC ? `<div class="arow"><span>${L('My employer', 'Mon employeur')}</span>${S.editEmp ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><input id="aEmp" value="${esc2(m.employer || COMPANY_NAME)}" style="width:150px"><button class="btn small vest" type="button" id="aEmpSave">${L('Save', 'OK')}</button></span>` : `<b>${esc2(m.employer || COMPANY_NAME)} <button class="linkbtn" type="button" id="aEmpEdit">${L('Change', 'Modifier')}</button></b>`}</div>
+      ${inC ? `<div class="arow"><span>${L('My employer', 'Mon employeur')}</span>${S.editEmp ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><select id="aEmp" style="width:170px">${[...new Set([COMPANY_NAME, ...S.emps, m.employer || COMPANY_NAME])].map(n => `<option ${n === (m.employer || COMPANY_NAME) ? 'selected' : ''}>${esc2(n)}</option>`).join('')}</select><button class="btn small vest" type="button" id="aEmpSave">${L('Save', 'OK')}</button></span>` : `<b>${esc2(m.employer || COMPANY_NAME)} <button class="linkbtn" type="button" id="aEmpEdit">${L('Change', 'Modifier')}</button></b>`}</div>
       <div class="arow"><span>${L('Role', 'Rôle')}</span><b>${role}</b></div>` : ''}
       <div class="bar" style="margin:8px 0 0">${inC ? (isBoss ? '' : `<button class="btn small ghost" type="button" id="aLeave">${L('Leave company', 'Quitter la compagnie')}</button>`) : `<button class="btn small vest" type="button" id="aJoin">${L('Join a company', 'Rejoindre une compagnie')}</button>`}<button class="btn small ghost" type="button" id="aOut">${L('Sign out', 'Déconnexion')}</button></div>
       ${S.askLeave ? `<div class="bconf"><b>${L('Leave ' + COMPANY_NAME + '?', 'Quitter ' + COMPANY_NAME + ' ?')}</b><p class="hint" style="margin:4px 0 8px">${L('You keep all your hours and can keep using the app on your own. Your boss keeps a copy of the weeks you already worked and stops seeing anything new.', 'Vous gardez toutes vos heures et pouvez continuer à utiliser l’app seul. Votre boss garde une copie des semaines déjà travaillées et ne voit plus rien de nouveau.')}</p><div class="bar" style="margin:0"><button class="btn small danger" type="button" id="aLeaveYes">${L('Yes, leave', 'Oui, quitter')}</button><button class="btn small ghost" type="button" id="aLeaveNo">${L('Cancel', 'Annuler')}</button></div></div>` : ''}
@@ -2039,7 +2097,13 @@ const ACCT = (() => {
       else if (t.id === 'crewOpen') $a('#crewSheet').hidden = false;
       else if (t.id === 'crewClose') $a('#crewSheet').hidden = true;
     });
-    for (const r of document.querySelectorAll('[name=jEmp]')) r.addEventListener('change', () => { $a('#jEmpName').hidden = !$a('#jEmpOther').checked; if (!$a('#jEmpName').hidden) $a('#jEmpName').focus(); });
+    renderEmpChoices();
+    const ea = document.getElementById('empAdmin');
+    if (ea) ea.addEventListener('click', ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.id === 'empAdd') { const v = $a('#empNew').value.trim().replace(/\s+/g, ' '); if (!v || v.toLowerCase() === COMPANY_NAME.toLowerCase() || S.emps.some(x => x.toLowerCase() === v.toLowerCase())) return; saveEmployers([...S.emps, v]); }
+      else if (t.dataset.empdel) saveEmployers(S.emps.filter(x => x !== t.dataset.empdel));
+    });
     $a('#jCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
   }
 
@@ -2940,6 +3004,43 @@ const BOSS = (() => {
   }
 
   /* ----- the crew: you, approved workers (their phone sends a copy of their hours), and the demo crew ----- */
+  /* Boss fixes: the boss corrects a worker's day. Saved at companies/niva/members/{uid}/fixes/{date};
+     the worker's phone applies it, tells them, then removes it. Until then the boss sees the fix on top of their hours. */
+  B.fixes = {};
+  function withFixes(s0, uid) {
+    const f = B.fixes[uid]; if (!f || !Object.keys(f).length) return s0;
+    const s1 = { ...s0, entries: { ...s0.entries } };
+    for (const [date, e] of Object.entries(f)) { if (e) s1.entries[date] = e; else delete s1.entries[date]; }
+    return s1;
+  }
+  function dayToText(p, date) {
+    const e = p.st.entries[date]; if (!e) return '';
+    if (e.kind === 'rain') return 'pluie'; if (e.kind !== 'work') return 'congé';
+    const site0 = TS.siteAt(p.st, date) || '';
+    return e.blocks.slice().sort((a, b) => a.start - b.start).map(b => `${TS.fr(b.start)}-${TS.fr(b.end)}${(b.site || site0) ? ' ' + (b.site || site0) : ''}`).join(', ');
+  }
+  function fixParse(p, date, text) {
+    const t = String(text || '').trim();
+    if (!t) return { entry: null };
+    const c = { today: date, viewSun: TS.weekStart(date), sites: TS.knownSites(p.st) };
+    const it = TS.parse(t, c); if (!it) return { error: L('Type the hours, e.g. 630-315 NCH', 'Tapez les heures, ex. 630-315 NCH') };
+    if (it.type === 'error') return { error: it.message };
+    const base = { ...p.st, entries: { ...p.st.entries } }; delete base.entries[date];
+    const r = TS.apply(base, it, c); if (r.error) return { error: r.error };
+    return { entry: r.state.entries[date] || null };
+  }
+  function fixSummary(e, p, date) {
+    if (!e) return L('Not logged', 'Pas entré');
+    if (e.kind === 'rain') return L('Rain day', 'Journée de pluie'); if (e.kind !== 'work') return L('Day off', 'Congé');
+    const c = TS.calcDay(e, date, 0, 2400), site0 = TS.siteAt(p.st, date) || '';
+    return e.blocks.map(b => `${hm(b.start)}–${hm(b.end)}${(b.site || site0) ? ' ' + (b.site || site0) : ''}`).join(', ') + ` · ${hh(c.paid)}`;
+  }
+  async function saveFix(p, date, entry) {
+    B.fixes[p.uid] = B.fixes[p.uid] || {}; B.fixes[p.uid][date] = entry;
+    if (p.demo) return;
+    const me = ACCT.state.member || {};
+    await FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid, 'fixes', date), { date, entry: JSON.stringify(entry), byName: me.name || L('Your boss', 'Votre boss'), at: Date.now() });
+  }
   function crew() {
     const me = ACCT.state.user, m = ACCT.state.member || {};
     const list = [];
@@ -2947,9 +3048,9 @@ const BOSS = (() => {
     for (const x of ACCT.state.crew || []) {
       if (!me || x.uid === me.uid || x.role === 'pending') continue;
       const r = B.real[x.uid], former = x.role === 'left' || x.role === 'archived';
-      list.push({ uid: x.uid, name: x.name, trade: x.trade || '', ccq: x.ccq || '', employer: x.employer || NIVA, st: r || TS.emptyState(), waiting: !r && !former, former, role: x.role, leftAt: x.leftAt });
+      list.push({ uid: x.uid, name: x.name, trade: x.trade || '', ccq: x.ccq || '', employer: x.employer || NIVA, st: withFixes(r || TS.emptyState(), x.uid), waiting: !r && !former, former, role: x.role, leftAt: x.leftAt });
     }
-    if (st.settings.demoCrew) list.push(...demoCrew());
+    if (st.settings.demoCrew) list.push(...demoCrew().map(p => ({ ...p, st: withFixes(p.st, p.uid) })));
     return list;
   }
   const lockOf = sun => { const d = TS.addDays(sun, 10); return today > d || (today === d && TS.nowMinutes() >= 720); };
@@ -3020,7 +3121,18 @@ const BOSS = (() => {
           const m = i.dbl[d.date] || 0, on = m > 0;
           x2 = `<div class="bx2row"><button type="button" class="bx2 ${on ? 'on' : ''}" data-bx2="${d.date}" aria-pressed="${on}">${on ? '✓ ' : ''}${L('Double time', 'Temps double')}</button>${on ? `<label class="hint">${L('hours', 'heures')} <input data-bx2h="${d.date}" inputmode="decimal" value="${h2(m)}"></label>` : ''}</div>`;
         }
-        h += `<div class="arow${x2 ? ' bx2day' : ''}"><div><b>${e2(dayLbl(d.date))}</b><div class="hint">${sub}</div>${x2}</div>${right}</div>`;
+        if (B.edit === d.date) {
+          const v = B.editVal != null ? B.editVal : dayToText(p, d.date), pr = fixParse(p, d.date, v);
+          h += `<div class="bedit"><b>${e2(dayLbl(d.date))}</b>
+            <input id="bedIn" value="${e2(v)}" placeholder="630-315 NCH" autocapitalize="off" autocomplete="off">
+            <div class="hint">${L('Like the Log: 630-315 NCH · 7-1130 NCH, 12-4 La Fourmilière · pluie · congé · empty = not logged', 'Comme dans Heures : 630-315 NCH · 7-1130 NCH, 12-4 La Fourmilière · pluie · congé · vide = pas entré')}</div>
+            <div class="bedpv ${pr.error ? 'err' : ''}" id="bedPv">${pr.error ? e2(pr.error) : e2(fixSummary(pr.entry, p, d.date))}</div>
+            <div class="bar" style="margin:0"><button type="button" class="btn ghost" data-bedx="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-bedok="${d.date}" style="flex:1" ${pr.error ? 'disabled' : ''}>${L('Save and tell', 'Enregistrer et aviser')} ${e2(p.name.split(' ')[0])}</button></div></div>`;
+          continue;
+        }
+        const fixed = B.fixes[p.uid] && d.date in B.fixes[p.uid];
+        const edBtn = p.me || p.former ? '' : `<button type="button" class="linkbtn bedbtn" data-bed="${d.date}">${L('Edit', 'Modifier')}</button>`;
+        h += `<div class="arow${x2 ? ' bx2day' : ''}"><div><b>${e2(dayLbl(d.date))}</b>${fixed ? ` <span class="bpill open">${L('Changed by you', 'Modifié par vous')}</span>` : ''}<div class="hint">${sub}</div>${x2}${edBtn}</div>${right}</div>`;
       }
       if (i.dblMin || i.overRaw) h += `<div class="arow"><span>${L('Regular', 'Régulier')} ${hs(i.reg)}${i.dblMin ? ` · <b>${L('Double time', 'Temps double')} ${hs(i.dblMin)}</b>` : ''}</span><span class="hint">${L('To the bank', 'En banque')} ${hs(i.over)}</span></div>`;
       if (i.used) h += `<div class="arow"><span>${L('Bank hours used', 'Heures de banque utilisées')}</span><b>+${hs(i.used)}</b></div>`;
@@ -3053,9 +3165,14 @@ const BOSS = (() => {
   /* ----- Pay tab: the 3 Excel files ----- */
   const monthName = (y, m) => new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   // Who hasn't entered all their days for that week (weekdays already past, not holidays or vacation)
+  /* Pay is done one company at a time: NÏVA, then each subcontractor. */
+  const payEmps = () => { const all = new Set([NIVA, ...((ACCT.state.emps) || []), ...crew().map(p => p.employer)]); return [NIVA, ...[...all].filter(x => x !== NIVA).sort((a, b) => a.localeCompare(b))]; };
+  const payEmp = () => (B.payEmp && payEmps().includes(B.payEmp) ? B.payEmp : NIVA);
+  const payCrew = () => crew().filter(p => p.employer === payEmp());
+  const empSlug = () => payEmp() === NIVA ? 'NIVA' : payEmp().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(inc|ltee|ltd)\.?$/i, '').trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
   function missingFor(sun) {
     const out = [];
-    for (const p of crew()) {
+    for (const p of payCrew()) {
       if (p.former || p.waiting) continue;
       const i = weekInfo(p, sun);
       const days = i.w.days.filter(d => { const k = TS.dow(d.date); return k >= 1 && k <= 5 && d.date < today && !d.entry && !d.ferie && !d.vac; });
@@ -3066,8 +3183,9 @@ const BOSS = (() => {
   function renderPay() {
     if (!B.on) return;
     const miss = missingFor(B.payWk);
-    const n = crew().length, exN = extrasBySite(B.payWk).reduce((a, g) => a + g.list.length, 0);
+    const n = payCrew().length, exN = extrasBySite(B.payWk).reduce((a, g) => a + g.list.length, 0), emps = payEmps();
     $b('#bossPay').innerHTML = `
+      ${emps.length > 1 ? `<div class="xlvt paytabs">${emps.map(x => `<button type="button" class="${x === payEmp() ? 'on' : ''}" data-pe="${e2(x)}">${e2(x === NIVA ? 'NÏVA' : x)} <span class="pten">${crew().filter(p => p.employer === x).length}</span></button>`).join('')}</div>` : ''}
       <div class="grp">${L('Make a file', 'Faire un fichier')}</div>
       <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Office hours and double time, by the book', 'Heures de bureau et temps double, selon les règles')} · ${n} ${L('workers', 'employés')}</div></div>
         <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
@@ -3134,17 +3252,21 @@ const BOSS = (() => {
       const s2 = Math.min(m, skip); skip -= s2; m -= s2;
       if (m > 0) out.push({ site: x.site, min: m, x2: true }); }
     // Bank hours used are written as regular office hours at the shop, after the regular hours (like the boss does it).
-    if (bankMin > 0) { const at = out.findIndex(x => x.x2); out.splice(at < 0 ? out.length : at, 0, { site: BANK_SITE, min: bankMin, bank: true }); }
-    return officeLines(out);
+    // On a day with work, they go on that day's jobsite (the day just looks like a normal full day). On an empty day: SHOP.
+    if (bankMin > 0) { const at = out.findIndex(x => x.x2), reg = out.filter(x => !x.x2); out.splice(at < 0 ? out.length : at, 0, { site: reg.length ? reg[reg.length - 1].site : BANK_SITE, min: bankMin, bank: true }); }
+    const merged = []; for (const x of out) { const l = merged[merged.length - 1]; if (l && l.site === x.site && !!l.x2 === !!x.x2) l.min += x.min; else merged.push({ ...x }); }
+    return officeLines(merged);
   }
   // NÏVA's accountant, used until the boss types another one
   const ACCT_DEFAULT = { name: 'Stéphanie Bouffard', email: 'stefbouf@videotron.ca' };
-  const acctName = () => (st.settings.acctName != null ? st.settings.acctName : ACCT_DEFAULT.name).trim();
-  const acctEmail = () => (st.settings.acctEmail != null ? st.settings.acctEmail : ACCT_DEFAULT.email).trim();
+  // one contact per company: NÏVA's accountant by default; for a subcontractor, whoever gets their hours
+  const acctOf = () => ((st.settings.accts || {})[payEmp()]) || {};
+  const acctName = () => { const a = acctOf(); return (a.name != null ? a.name : payEmp() === NIVA ? (st.settings.acctName != null ? st.settings.acctName : ACCT_DEFAULT.name) : '').trim(); };
+  const acctEmail = () => { const a = acctOf(); return (a.email != null ? a.email : payEmp() === NIVA ? (st.settings.acctEmail != null ? st.settings.acctEmail : ACCT_DEFAULT.email) : '').trim(); };
   function accountantEmail(sun) {
     const name = acctName().split(/\s+/)[0];   // "Allo Stéphanie"
     const out = [`${name ? 'Allo ' + name : 'Bonjour'}, voici les heures de la ${semDu(sun)}`, ''];
-    for (const p of crew()) {
+    for (const p of payCrew()) {
       const bw = bookWeek(p, sun), i = bw.i;
       if (!i.w.days.some(d => d.entry) && !i.used) continue;   // nothing logged that week
       out.push(p.name, '');
@@ -3170,6 +3292,8 @@ const BOSS = (() => {
   function bankDays(i) {
     const out = {}; let left = i.paid - i.reg; if (left <= 0) return out;
     for (const d of i.w.days) { const k = TS.dow(d.date); if (left <= 0) break; if (k < 1 || k > 5 || d.ferie || d.vac || (d.entry && d.entry.kind === 'work')) continue; const t = Math.min(left, FULL_DAY); out[d.date] = t; left -= t; }
+    // then top up short days worked, earliest first, to a normal full day (written on that day's jobsite, not SHOP)
+    for (const d of i.w.days) { if (left <= 0) break; if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue; const room = FULL_DAY - (d.calc.paid - (i.dbl[d.date] || 0)); if (room <= 0) continue; const t = Math.min(left, room); out[d.date] = (out[d.date] || 0) + t; left -= t; }
     if (left > 0) { const wd = i.w.days.filter(d => d.entry && d.entry.kind === 'work').pop() || i.w.days[5]; out[wd.date] = (out[wd.date] || 0) + left; }
     return out;
   }
@@ -3188,7 +3312,7 @@ const BOSS = (() => {
   function fileAccountant(sun) {
     const sum = [['Employé', 'Employeur', 'Métier', 'Heures régulières', 'Temps double', 'Chantiers']];
     const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Heures de bureau', 'Début', 'Fin', 'Heures', 'Taux']];
-    for (const p of crew().sort((a, b) => (a.employer === NIVA ? 0 : 1) - (b.employer === NIVA ? 0 : 1) || a.employer.localeCompare(b.employer))) {
+    for (const p of payCrew().sort((a, b) => (a.employer === NIVA ? 0 : 1) - (b.employer === NIVA ? 0 : 1) || a.employer.localeCompare(b.employer))) {
       const bw = bookWeek(p, sun), i = bw.i;
       if (!i.worked && !i.used) continue;   // nothing logged this week: leave them out
       const book = bw.reg;
@@ -3202,13 +3326,13 @@ const BOSS = (() => {
       if (i.dblMin) det.push(['', '', '', '', '', '', '', { v: h2(i.dblMin), b: true }, { v: 'Temps double', b: true }]);
     }
     const t = sum.slice(1), tc = c => ({ v: Math.round(t.reduce((a, r) => a + (+r[c] || 0), 0) * 100) / 100, b: true }); sum.push([{ v: 'TOTAL', b: true }, '', '', tc(3), tc(4), '']);
-    return { name: `NIVA_Paie_${sun}.xlsx`, sheets: [{ name: 'Résumé', widths: [22, 24, 30, 17, 14, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 26, 8, 8, 9, 14], rows: det }] };
+    return { name: `${empSlug()}_Paie_${sun}.xlsx`, sheets: [{ name: 'Résumé', widths: [22, 24, 30, 17, 14, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 26, 8, 8, 9, 14], rows: det }] };
   }
   /* Heures travaillées et banque: what was really worked (real times) + everyone's bank (all time). Not for the accountant. */
   function fileReal(sun) {
     const sum = [['Employé', 'Employeur', 'Heures travaillées', 'Objectif', 'Ajouté à la banque', 'Utilisé de la banque', 'Temps double', 'Solde de banque']];
     const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Début', 'Fin', 'Dîner', 'Heures', 'Note']];
-    for (const p of crew()) {
+    for (const p of payCrew()) {
       const i = weekInfo(p, sun);
       if (!i.worked && !i.used) continue;
       const bal = TS.bank(p.st).balance - bankFix(p);
@@ -3224,12 +3348,12 @@ const BOSS = (() => {
       det.push([{ v: p.name, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(i.worked), b: true }, i.over ? `+${h2(i.over)} en banque` : i.used ? `${h2(i.used)} pris de la banque` : '']);
     }
     const bank = fileBank().sheets;
-    return { name: `NIVA_Heures_et_banque_${sun}.xlsx`, sheets: [{ name: 'Semaine', widths: [22, 24, 18, 10, 18, 20, 14, 16], rows: sum }, { name: 'Heures réelles', widths: [22, 12, 11, 20, 8, 8, 9, 9, 28], rows: det }, { name: 'Banque - soldes', widths: bank[0].widths, rows: bank[0].rows }, { name: 'Banque - par semaine', widths: bank[1].widths, rows: bank[1].rows }] };
+    return { name: `${empSlug()}_Heures_et_banque_${sun}.xlsx`, sheets: [{ name: 'Semaine', widths: [22, 24, 18, 10, 18, 20, 14, 16], rows: sum }, { name: 'Heures réelles', widths: [22, 12, 11, 20, 8, 8, 9, 9, 28], rows: det }, { name: 'Banque - soldes', widths: bank[0].widths, rows: bank[0].rows }, { name: 'Banque - par semaine', widths: bank[1].widths, rows: bank[1].rows }] };
   }
   function fileBank() {   // all time: the bank never resets
     const sum = [['Employé', 'Employeur', 'Total ajouté', 'Payé temps double', 'Total utilisé', 'Solde actuel']];
     const det = [['Employé', 'Semaine du', 'Heures travaillées', 'Objectif', 'Payé temps double', 'Ajouté', 'Utilisé', 'Solde', 'Chantiers d’où viennent les heures']];
-    for (const p of crew()) {
+    for (const p of payCrew()) {
       const bk = TS.bank(p.st), rows = []; let bal = 0, add = 0, use = 0, x2 = 0;
       const suns = new Set(Object.keys(p.st.entries).map(TS.weekStart));
       const manual = bk.history.filter(it => it.type !== 'use' && !it.week);   // hours added by hand, not from a week
@@ -3245,7 +3369,7 @@ const BOSS = (() => {
       if (rows.length && det.length > 1) det.push([]);
       sum.push([p.name, p.employer, h2(add), h2(x2), h2(use), { v: h2(bal), b: true }]); det.push(...rows);
     }
-    return { name: `NIVA_Banque_${today}.xlsx`, sheets: [{ name: 'Soldes', widths: [22, 24, 14, 18, 14, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 18, 10, 10, 10, 34], rows: det }] };
+    return { name: `${empSlug()}_Banque_${today}.xlsx`, sheets: [{ name: 'Soldes', widths: [22, 24, 14, 18, 14, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 18, 10, 10, 10, 34], rows: det }] };
   }
 
   function fileCCQ(y, m) {
@@ -3272,7 +3396,7 @@ const BOSS = (() => {
   }
   /* ----- Extras file: by the book, grouped by jobsite (Excel or PDF) ----- */
   function extrasBySite(sun) {
-    const all = []; for (const p of crew()) for (const x of weekInfo(p, sun).ex) all.push({ p, x, site: x.site || TS.siteAt(p.st, x.date) || '—' });
+    const all = []; for (const p of payCrew()) for (const x of weekInfo(p, sun).ex) all.push({ p, x, site: x.site || TS.siteAt(p.st, x.date) || '—' });
     return [...new Set(all.map(e => e.site))].sort((a, b) => a.localeCompare(b)).map(site => {
       const list = all.filter(e => e.site === site).sort((a, b) => a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.x.start - b.x.start);
       return { site, list, min: list.reduce((a, e) => a + TS.extraTotal(e.x), 0) };
@@ -3285,7 +3409,7 @@ const BOSS = (() => {
       for (const { p, x } of g.list) ex.push([g.site, p.name, x.date, FRD[TS.dow(x.date)], hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
       ex.push([{ v: g.site, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(g.min), b: true }, '']);
     }
-    return { name: `NIVA_Extras_${sun}.xlsx`, sheets: [{ name: 'Extras par chantier', widths: [20, 22, 12, 11, 8, 8, 11, 9, 50], rows: ex }] };
+    return { name: `${empSlug()}_Extras_${sun}.xlsx`, sheets: [{ name: 'Extras par chantier', widths: [20, 22, 12, 11, 8, 8, 11, 9, 50], rows: ex }] };
   }
   function pdfExtras(sun) {
     const groups = extrasBySite(sun), lines = [];
@@ -3300,7 +3424,7 @@ const BOSS = (() => {
     }
     const tot = groups.reduce((a, g) => a + g.min, 0);
     if (groups.length) lines.push({ t: `Total des extras : ${hh(tot)}`, size: 12, b: true, rule: true });
-    return { name: `NIVA_Extras_${sun}.pdf`, data: makePdf(lines), pdf: true };
+    return { name: `${empSlug()}_Extras_${sun}.pdf`, data: makePdf(lines), pdf: true };
   }
   // Small PDF writer: Letter page, Helvetica (WinAnsi, so French accents work), text lines and simple table rows with wrapping.
   function makePdf(lines) {
@@ -3339,18 +3463,31 @@ const BOSS = (() => {
     const title = { acct: L('For the accountant', 'Pour le comptable'), real: L('Hours worked and bank', 'Heures travaillées et banque'), ex: L('Extras', 'Extras') }[key] || f.name;
     let v = document.getElementById('xlView');
     if (!v) { v = document.createElement('div'); v.id = 'xlView'; v.className = 'xlv'; document.body.appendChild(v); }
-    let tab = 0;
+    let tab = 0, zoom = null;   // null = fit the whole width on screen
     const cell = c => c && typeof c === 'object' ? `<b>${e2(c.v)}</b>` : e2(c == null ? '' : c);
-    const draw = () => {
+    let draw = () => {
       const sh = f.sheets[tab];
       v.innerHTML = `<div class="xlvh"><button type="button" class="xlvx" data-xvc="1" aria-label="${L('Close', 'Fermer')}">✕</button><div class="xlvn"><b class="ell">${e2(title)}</b><span class="hint ell">${e2(wkLabel(B.payWk))}</span></div><button type="button" class="abig vestb xlvs" data-xvs="1">Excel</button></div>
+        <div class="xlvz"><button type="button" data-xvz="-1" aria-label="${L('Zoom out', 'Dézoomer')}">−</button><button type="button" data-xvz="0">${L('Fit', 'Ajuster')}</button><button type="button" data-xvz="1" aria-label="${L('Zoom in', 'Zoomer')}">+</button><span class="hint">${L('Pinch to zoom', 'Pincez pour zoomer')}</span></div>
         ${f.sheets.length > 1 ? `<div class="xlvt">${f.sheets.map((x, i) => `<button type="button" class="${i === tab ? 'on' : ''}" data-xvt="${i}">${e2(x.name)}</button>`).join('')}</div>` : ''}
         <div class="xlvb"><table><thead><tr>${sh.rows[0].map(c => `<th>${cell(c)}</th>`).join('')}</tr></thead><tbody>${sh.rows.slice(1).map(r => r.length ? `<tr>${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>` : `<tr class="gap"><td colspan="${sh.rows[0].length}"></td></tr>`).join('')}</tbody></table>${sh.rows.length < 2 ? `<p class="hint" style="padding:16px">${L('Nothing for this week.', 'Rien pour cette semaine.')}</p>` : ''}</div>`;
     };
     v.onclick = ev => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.xvc) { v.classList.remove('on'); document.body.classList.remove('noscroll'); }
-      else if (t.dataset.xvt) { tab = +t.dataset.xvt; draw(); }
+      else if (t.dataset.xvt) { tab = +t.dataset.xvt; zoom = null; draw(); }
+      else if (t.dataset.xvz) { const z = +t.dataset.xvz; zoom = z === 0 ? null : Math.max(0.3, Math.min(2.5, cur() * (z > 0 ? 1.25 : 0.8))); applyZoom(); }
       else if (t.dataset.xvs) { try { shareFile(f); } catch (e) { toast(L('Could not make the file.', 'Impossible de faire le fichier.'), true); } } };
+    // zoom: fit to width by default; +/- buttons and two-finger pinch
+    const tbl = () => v.querySelector('.xlvb table'), box = () => v.querySelector('.xlvb');
+    const fit = () => { const t = tbl(), b = box(); if (!t || !b) return 1; t.style.zoom = 1; return Math.min(1, (b.clientWidth - 2) / t.scrollWidth); };
+    const cur = () => zoom == null ? fit() : zoom;
+    const applyZoom = () => { const t = tbl(); if (t) t.style.zoom = cur(); };
+    const draw0 = draw; draw = () => { draw0(); applyZoom(); };
+    let p0 = null;
+    const dist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    v.ontouchstart = e => { if (e.touches.length === 2) p0 = { d: dist(e), z: cur() }; };
+    v.ontouchmove = e => { if (e.touches.length === 2 && p0) { e.preventDefault(); zoom = Math.max(0.3, Math.min(2.5, p0.z * dist(e) / p0.d)); applyZoom(); } };
+    v.ontouchend = e => { if (e.touches.length < 2) p0 = null; };
     draw(); v.classList.add('on'); document.body.classList.add('noscroll');
   }
   function shareFile(f) {
@@ -3366,6 +3503,9 @@ const BOSS = (() => {
     if (!ACCT.state.db) return;
     for (const x of ACCT.state.crew || []) {
       if (x.role === 'pending' || subs[x.uid] || (ACCT.state.user && x.uid === ACCT.state.user.uid)) continue;
+      FB.onSnapshot(FB.collection(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'fixes'), q => {
+        const f = {}; q.docs.forEach(d => { try { f[d.id] = JSON.parse(d.data().entry); } catch (e) {} }); B.fixes[x.uid] = f; refresh();
+      }, () => {});
       subs[x.uid] = FB.onSnapshot(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'state', 'current'), s => {
         if (!s.exists()) return; try { B.real[x.uid] = normalize(JSON.parse(s.data().json)); } catch (e) {} refresh();
       }, () => {});
@@ -3406,9 +3546,18 @@ const BOSS = (() => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
       else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
+      else if (t.dataset.bed) { B.edit = t.dataset.bed; B.editVal = null; render(); setTimeout(() => { const i = $b('#bedIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 50); }
+      else if (t.dataset.bedx) { B.edit = null; render(); }
+      else if (t.dataset.bedok) {
+        const p = crew().find(x => x.uid === B.sel), date = t.dataset.bedok, pr = fixParse(p, date, $b('#bedIn').value);
+        if (pr.error) return;
+        t.disabled = true;
+        saveFix(p, date, pr.entry).then(() => { B.edit = null; refresh(); toast(p.demo ? L('Changed.', 'Modifié.') : L(`Changed. ${p.name.split(' ')[0]} will see it in his app.`, `Modifié. ${p.name.split(' ')[0]} va le voir dans son app.`), false); })
+          .catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
+      }
       else if (t.dataset.bx2) { setDbl(B.sel, t.dataset.bx2, dblOf(B.sel, t.dataset.bx2) ? 0 : -1); render(); renderPay(); }
-      else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; render(); window.scrollTo(0, 0); }
-      else if (t.dataset.bpw != null) { B.selWk = t.dataset.bpw || null; render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; B.edit = null; render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bpw != null) { B.selWk = t.dataset.bpw || null; B.edit = null; render(); window.scrollTo(0, 0); }
       else if (t.dataset.bback) { if (B.selWk) B.selWk = null; else B.sel = null; B.askArch = null; render(); }
       else if (t.dataset.barchask) { B.askArch = t.dataset.barchask; render(); }
       else if (t.dataset.barchno) { B.askArch = null; render(); }
@@ -3420,6 +3569,12 @@ const BOSS = (() => {
           .catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
       }
     });
+    $b('#bossCrew').addEventListener('input', ev => {
+      if (ev.target.id !== 'bedIn') return;
+      const p = crew().find(x => x.uid === B.sel); B.editVal = ev.target.value;
+      const pr = fixParse(p, B.edit, ev.target.value), pv = $b('#bedPv'), ok = $b('[data-bedok]');
+      pv.textContent = pr.error || fixSummary(pr.entry, p, B.edit); pv.classList.toggle('err', !!pr.error); if (ok) ok.disabled = !!pr.error;
+    });
     $b('#bossCrew').addEventListener('change', ev => {
       const x = ev.target.closest('[data-bx2h]');
       if (x && B.sel) { const v = +x.value.replace(',', '.'); setDbl(B.sel, x.dataset.bx2h, v > 0 ? Math.round(v * 4) * 15 : 0); render(); renderPay(); return; }
@@ -3429,13 +3584,14 @@ const BOSS = (() => {
       if (p.demo) return;
       if (p.me || ACCT.state.db) FB.updateDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid), { [i.dataset.bf]: v }).then(() => toast(L('Saved.', 'Enregistré.'), false)).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
     });
-    $b('#bossPay').addEventListener('change', ev => { const i = ev.target.closest('[data-acct]'); if (!i) return; st.settings[i.dataset.acct] = i.value.trim(); persist(); renderPay(); });
+    $b('#bossPay').addEventListener('change', ev => { const i = ev.target.closest('[data-acct]'); if (!i) return; const a = st.settings.accts = st.settings.accts || {}; a[payEmp()] = a[payEmp()] || {}; a[payEmp()][i.dataset.acct === 'acctName' ? 'name' : 'email'] = i.value.trim(); persist(); renderPay(); });
     $b('#bossPay').addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; B.mailAsk = null; renderPay(); }
       else if (t.dataset.py) { B.payYear = Math.min(+today.slice(0, 4), B.payYear + +t.dataset.py); renderPay(); }
       else if (t.dataset.pm) { let [y, m] = B.payMonth; m += +t.dataset.pm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } B.payMonth = [y, m]; renderPay(); }
       else if (t.dataset.xv) { const k = t.dataset.xv; openView(k === 'acct' ? fileAccountant(B.payWk) : k === 'real' ? fileReal(B.payWk) : fileExtras(B.payWk), k); }
+      else if (t.dataset.pe) { B.payEmp = t.dataset.pe; B.mailAsk = null; renderPay(); }
       else if (t.dataset.mailno) { B.mailAsk = null; renderPay(); }
       else if (t.dataset.mail) {
         if (!t.dataset.mailok && missingFor(B.payWk).length) { B.mailAsk = t.dataset.mail; renderPay(); return; }
@@ -3496,7 +3652,14 @@ $('#prev').onclick = () => { viewSun = TS.addDays(viewSun, -7); editing = null; 
 $('#next').onclick = () => { viewSun = TS.addDays(viewSun, 7); editing = null; render(); };
 $('#goSum').onclick = () => showTab('summary', true);
 
+/* Days your boss corrected: a note at the top of the Log until you dismiss it */
+function renderNotes() {
+  const n = (st.settings.notices || []), box = $('#bossNotes'); if (!box) return;
+  box.innerHTML = n.length ? `<section class="card bnote"><div class="bnoteh"><b>${LANG === 'fr' ? 'Votre boss a modifié vos heures' : 'Your boss changed your hours'}</b><button type="button" class="linkbtn" id="notesOk">OK</button></div>${n.map(x => `<div class="hint">${esc(x.by ? x.by + ' · ' : '')}<b>${esc(LANG === 'fr' ? TS.frDate(x.date) : TS.enDate(x.date))}</b> → ${esc(x.text)}</div>`).join('')}</section>` : '';
+  const ok = $('#notesOk'); if (ok) ok.onclick = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.notices = []; st = s; persist(); renderNotes(); };
+}
 function render() {
+  renderNotes();
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
   renderProfile(); if (st.settings.bossMode) renderCrew();
