@@ -109,6 +109,7 @@ body.noscroll{overflow:hidden}
 .bnote{border:1.5px solid var(--vest)}.bnoteh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.bnote .hint{margin:3px 0}
 .bedit{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.bedit input{font-size:17px}.bedpv{font-weight:700}.bedpv.err{color:var(--warn)}.bedbtn{margin-top:4px;padding:0;font-size:14px}
 .paytabs{padding:0 0 4px;border:0;margin:0 0 4px}.paytabs .pten{opacity:.7;font-weight:600;margin-left:2px}
+.barchbtn{width:100%;min-height:48px;font-weight:700;border:1.5px solid var(--warn);color:var(--warn);background:none}
 .empadmin{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
@@ -1811,7 +1812,13 @@ const ACCT = (() => {
       if (!q.docs.length) return;
       let next = JSON.parse(JSON.stringify(st)); const notes = [];
       for (const d of q.docs) {
-        const v = d.data(); let e = null; try { e = JSON.parse(v.entry); } catch (x) { continue; }
+        const v = d.data();
+        if (v.kind === 'bank') {   // the boss corrected the bank balance
+          if (!(next.bankAdded || []).some(a => a.id === d.id)) (next.bankAdded = next.bankAdded || []).push({ id: d.id, date: v.date, minutes: v.minutes, note: v.note || '' });
+          notes.push({ at: Date.now(), by: v.byName || '', date: v.date, text: L(`bank ${v.minutes > 0 ? '+' : '−'}${Math.abs(v.minutes) / 60}h (now ${TS.bank(next).balance / 60}h)`, `banque ${v.minutes > 0 ? '+' : '−'}${Math.abs(v.minutes) / 60}h (maintenant ${TS.bank(next).balance / 60}h)`) + (v.note ? ' · ' + v.note : '') });
+          continue;
+        }
+        let e = null; try { e = JSON.parse(v.entry); } catch (x) { continue; }
         if (e) { next.entries[v.date] = e; (e.blocks || []).forEach(b => b.site && TS.addKnownSite(next, b.site)); } else delete next.entries[v.date];
         notes.push({ at: Date.now(), by: v.byName || '', date: v.date, text: fixText(e, next, v.date) });
       }
@@ -1970,7 +1977,7 @@ const ACCT = (() => {
   S.emps = [];
   function watchEmployers() {
     const { doc, onSnapshot } = F();
-    S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY, 'public', 'info'), d => { S.emps = ((d.exists() && d.data().employers) || []).slice().sort((a, b) => a.localeCompare(b)); renderEmpChoices(); renderAcct(); renderEmpAdmin(); }, () => {}));
+    S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY, 'public', 'info'), d => { S.emps = ((d.exists() && d.data().employers) || []).slice().sort((a, b) => a.localeCompare(b)); renderEmpChoices(); renderAcct(); }, () => { renderAcct(); }));
   }
   async function saveEmployers(list) {
     const { doc, setDoc } = F();
@@ -1997,7 +2004,7 @@ const ACCT = (() => {
   }
   async function leave() {
     const { doc, updateDoc, serverTimestamp } = F();
-    try { await updateDoc(doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { role: 'left', leftAt: serverTimestamp() }); st.settings.solo = true; persist(); S.askLeave = false; toast(L('You left the company. Your hours stay with you.', 'Vous avez quitté la compagnie. Vos heures restent avec vous.'), false); }
+    try { await updateDoc(doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { role: 'left', leftAt: serverTimestamp(), awayFrom: TS.addDays(today, 1) }); st.settings.solo = true; persist(); S.askLeave = false; toast(L('You left the company. Your hours stay with you.', 'Vous avez quitté la compagnie. Vos heures restent avec vous.'), false); }
     catch (e) { toast(L('Couldn’t leave. Check your connection.', 'Impossible de quitter. Vérifiez le réseau.'), false); }
   }
 
@@ -2011,17 +2018,24 @@ const ACCT = (() => {
     try {
       const c = await getDoc(doc(S.db, 'codes', code));
       if (!c.exists()) return err('#jErr', L('That code doesn’t work. Check it with your boss.', 'Ce code ne fonctionne pas. Vérifiez-le avec votre boss.'));
-      await setDoc(doc(S.db, 'companies', c.data().companyId, 'members', S.user.uid), { name, email: S.user.email || '', role: 'pending', employer, at: serverTimestamp() });
+      await setDoc(doc(S.db, 'companies', c.data().companyId, 'members', S.user.uid), { name, email: S.user.email || '', role: 'pending', employer, at: serverTimestamp() }, { merge: true });   // merge: keeps the dates he was away, if he worked here before
       st.settings.solo = false; persist(); S.joinOpen = false;
       if (!S.user.displayName) F().updateProfile(S.user, { displayName: name }).catch(() => {});
       show('waiting');
     } catch (e) { err('#jErr', L('Couldn’t send the request. Check your connection.', 'Impossible d’envoyer la demande. Vérifiez le réseau.')); }
   }
 
+  /* Time away: from the day after he left or was archived until the day before he's back in the crew.
+     Hours he logged in that time were for another company, so the boss never counts them (pay, bank, extras). */
+  function backFields(m) {
+    if (!m || !m.awayFrom) return {};
+    const to = TS.addDays(today, -1);
+    return { away: [...(m.away || []), ...(to >= m.awayFrom ? [{ from: m.awayFrom, to }] : [])], awayFrom: F().deleteField() };
+  }
   async function setRole(uid, role) {
-    const { doc, updateDoc, deleteDoc } = F();
+    const { doc, updateDoc, deleteDoc, getDoc } = F();
     const m = doc(S.db, 'companies', COMPANY, 'members', uid);
-    try { if (role) await updateDoc(m, { role }); else await deleteDoc(m); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+    try { if (role) { const back = role === 'worker' ? backFields((await getDoc(m)).data()) : {}; await updateDoc(m, { role, ...back }); } else await deleteDoc(m); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
   }
   async function rotateCode() {
     const { doc, setDoc, updateDoc, deleteDoc } = F();
@@ -2036,6 +2050,7 @@ const ACCT = (() => {
   const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const codeBoxes = code => (code || '······').split('').map(c => `<span>${esc2(c)}</span>`).join('');
   function renderAcct() {
+    renderEmpAdmin();   // the boss's subcontractor list shows once we know he's the boss
     const u = S.user, m = S.member;
     const role = m && ACTIVE.includes(m.role) ? (m.role === 'boss' ? L('Boss', 'Boss') : m.role === 'worker' ? L('Worker', 'Employé') : L('Waiting for approval', 'En attente d’approbation')) : '—';
     const inC = inCompany(), isBoss = m && m.role === 'boss';
@@ -2116,7 +2131,7 @@ const ACCT = (() => {
     F().onAuthStateChanged(S.auth, u => { onUser(u).catch(() => {}); });
     return true;
   }
-  return { start, state: S, gate };
+  return { start, state: S, gate, backFields };
 })();
 
 (async () => {
@@ -3000,9 +3015,20 @@ const BOSS = (() => {
   /* Boss fixes: the boss corrects a worker's day. Saved at companies/niva/members/{uid}/fixes/{date};
      the worker's phone applies it, tells them, then removes it. Until then the boss sees the fix on top of their hours. */
   B.fixes = {};
+  B.bankFixes = {};
+  // Leave out what he logged while he was away (left or archived): that was for another company.
+  function withoutAway(s0, m) {
+    const per = [...(m.away || []), ...(m.awayFrom ? [{ from: m.awayFrom, to: '9999-12-31' }] : [])];
+    if (!per.length) return s0;
+    const out = d => per.some(p => d >= p.from && d <= p.to);
+    const entries = {}; for (const [d, e] of Object.entries(s0.entries)) if (!out(d)) entries[d] = e;
+    return { ...s0, entries, extras: (s0.extras || []).filter(x => !out(x.date)), bankUsed: (s0.bankUsed || []).filter(u => !out(u.date)),
+      bankAdded: (s0.bankAdded || []).filter(a => String(a.id).startsWith('bank-') || !out(a.date)) };
+  }
   function withFixes(s0, uid) {
-    const f = B.fixes[uid]; if (!f || !Object.keys(f).length) return s0;
-    const s1 = { ...s0, entries: { ...s0.entries } };
+    const f = B.fixes[uid] || {}, bf = B.bankFixes[uid] || [];
+    if (!Object.keys(f).length && !bf.length) return s0;
+    const s1 = { ...s0, entries: { ...s0.entries }, bankAdded: [...(s0.bankAdded || []), ...bf.filter(x => !(s0.bankAdded || []).some(a => a.id === x.id))] };
     for (const [date, e] of Object.entries(f)) { if (e) s1.entries[date] = e; else delete s1.entries[date]; }
     return s1;
   }
@@ -3041,13 +3067,13 @@ const BOSS = (() => {
     for (const x of ACCT.state.crew || []) {
       if (!me || x.uid === me.uid || x.role === 'pending') continue;
       const r = B.real[x.uid], former = x.role === 'left' || x.role === 'archived';
-      list.push({ uid: x.uid, name: x.name, trade: x.trade || '', ccq: x.ccq || '', employer: x.employer || NIVA, st: withFixes(r || TS.emptyState(), x.uid), waiting: !r && !former, former, role: x.role, leftAt: x.leftAt });
+      list.push({ uid: x.uid, name: x.name, trade: x.trade || '', ccq: x.ccq || '', employer: x.employer || NIVA, st: withoutAway(withFixes(r || TS.emptyState(), x.uid), x), away: [...(x.away || []), ...(x.awayFrom ? [{ from: x.awayFrom }] : [])], waiting: !r && !former, former, role: x.role, leftAt: x.leftAt });
     }
     if (st.settings.demoCrew) list.push(...demoCrew().map(p => ({ ...p, st: withFixes(p.st, p.uid) })));
     return list;
   }
-  const lockOf = sun => { const d = TS.addDays(sun, 10); return today > d || (today === d && TS.nowMinutes() >= 720); };
-  const lockText = sun => lockOf(sun) ? L('Locked · ready for pay', 'Verrouillée · prête pour la paie') : sun > TS.weekStart(today) ? '' : L(`Open until ${TS.enDate(TS.addDays(sun, 10))}, noon`, `Ouverte jusqu’au ${TS.frDate(TS.addDays(sun, 10))} à midi`);
+  const lockOf = sun => { const d = TS.addDays(sun, 9); /* Tuesday noon after the week */ return today > d || (today === d && TS.nowMinutes() >= 720); };
+  const lockText = sun => lockOf(sun) ? L('Locked · ready for pay', 'Verrouillée · prête pour la paie') : sun > TS.weekStart(today) ? '' : L(`Open until ${TS.enDate(TS.addDays(sun, 9))}, noon`, `Ouverte jusqu’au ${TS.frDate(TS.addDays(sun, 9))} à midi`);
   const wkLabel = sun => LANG === 'fr' ? TS.frWeekTitle(sun) : `Week of ${TS.enDate(sun)} – ${TS.enDate(TS.addDays(sun, 6))}`;
   const MO = { fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
   const wkShort = sun => { const e = TS.addDays(sun, 6), m = MO[LANG === 'fr' ? 'fr' : 'en'], a = +sun.slice(8), b = +e.slice(8), ma = m[+sun.slice(5, 7) - 1], mb = m[+e.slice(5, 7) - 1]; return LANG === 'fr' ? (ma === mb ? `${a} au ${b} ${mb}` : `${a} ${ma} au ${b} ${mb}`) : (ma === mb ? `${ma} ${a} – ${b}` : `${ma} ${a} – ${mb} ${b}`); };
@@ -3140,17 +3166,23 @@ const BOSS = (() => {
       const hist = bk.history.slice().reverse().slice(0, 12);
       h += `<div class="grp">${L('Bank history', 'Historique de la banque')}</div><section class="card">${hist.map(it => it.type === 'use'
         ? `<div class="arow"><div><b>${e2(dayLbl(it.date))}</b><div class="hint">${L('used', 'utilisé')}</div></div><b class="bminus">−${hs(it.minutes)}</b></div>`
-        : `<div class="arow"><div>${it.week ? `<b>${e2(wkShort(it.week.sun))}</b><div class="hint">${e2(TS.weekSites(p.st, it.week.sun).join(', '))}</div>` : e2(dayLbl(it.date))}</div><b class="bplus">+${hs(it.minutes)}</b></div>`).join('') || `<p class="hint">${L('Nothing in the bank yet.', 'Rien en banque pour l’instant.')}</p>`}</section>`;
-      h += `<div class="grp">${L('For pay and the CCQ', 'Pour la paie et la CCQ')}</div><section class="card">
+        : `<div class="arow"><div>${it.week ? `<b>${e2(wkShort(it.week.sun))}</b><div class="hint">${e2(TS.weekSites(p.st, it.week.sun).join(', '))}</div>` : `<b>${e2(dayLbl(it.date))}</b><div class="hint">${e2((it.add && it.add.note) || L('added', 'ajouté'))}</div>`}</div><b class="${it.minutes < 0 ? 'bminus' : 'bplus'}">${it.minutes < 0 ? '−' : '+'}${hs(Math.abs(it.minutes))}</b></div>`).join('') || `<p class="hint">${L('Nothing in the bank yet.', 'Rien en banque pour l’instant.')}</p>`}
+        ${p.me || p.former ? '' : B.bankEdit === p.uid ? `<div class="bedit"><b>${L('Correct bank balance', 'Bon solde de banque')}</b>
+          <div class="bar" style="margin:0;flex-wrap:nowrap"><input id="bkIn" inputmode="decimal" placeholder="${h2(bk.balance - bankFix(p))}" style="flex:1"><span class="hint">h</span></div>
+          <input id="bkNote" placeholder="${L('Why (optional), e.g. hours before the app', 'Pourquoi (optionnel), ex. heures avant l’app')}">
+          <div class="hint">${L(`Now: ${hs(bk.balance - bankFix(p))}. The app adds or removes the difference and tells ${p.name.split(' ')[0]}.`, `En ce moment : ${hs(bk.balance - bankFix(p))}. L’app ajoute ou enlève la différence et avise ${p.name.split(' ')[0]}.`)}</div>
+          <div class="bar" style="margin:0"><button type="button" class="btn ghost" data-bkx="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-bkok="1" style="flex:1">${L('Save', 'Enregistrer')}</button></div></div>`
+          : `<button type="button" class="btn ghost" data-bkedit="1" style="width:100%;margin-top:8px">${L('Adjust bank', 'Ajuster la banque')}</button>`}</section>`;
+      if (p.away && p.away.length) h += `<div class="grp">${L('Time away', 'Absences')}</div><section class="card">${p.away.map(w => `<div class="arow"><span>${w.to ? L(`${TS.enDate(w.from)} to ${TS.enDate(w.to)}`, `Du ${TS.frDate(w.from)} au ${TS.frDate(w.to)}`) : L(`Since ${TS.enDate(w.from)}`, `Depuis le ${TS.frDate(w.from)}`)}</span></div>`).join('')}<p class="hint" style="margin:6px 0 0">${L('Hours, extras and bank from this time are not counted: he was working somewhere else.', 'Les heures, extras et la banque de cette période ne comptent pas : il travaillait ailleurs.')}</p></section>`;
+      h += `<div class="grp">${L('For pay', 'Pour la paie')}</div><section class="card">
         <label class="stack-l">${L('Trade', 'Métier')}<input data-bf="trade" value="${e2(p.trade || '')}" placeholder="${L('Carpenter-joiner', 'Charpentier-menuisier')}"></label>
-        <label class="stack-l">${L('CCQ client number', 'Numéro de client CCQ')}<input data-bf="ccq" inputmode="numeric" value="${e2(p.ccq || '')}"></label>
-        <label class="stack-l">${L('Employer', 'Employeur')}<input data-bf="employer" value="${e2(p.employer || NIVA)}"></label>
-        <p class="hint" style="margin:0">${L('For workers rented from another company. Only NÏVA employees go in the CCQ file.', 'Pour les employés loués d’une autre compagnie. Seuls les employés de NÏVA vont dans le fichier CCQ.')}</p></section>`;
+        <label class="stack-l">${L('Company', 'Compagnie')}<select data-bf="employer">${[...new Set([NIVA, ...(ACCT.state.emps || []), p.employer || NIVA])].map(n => `<option ${n === (p.employer || NIVA) ? 'selected' : ''}>${e2(n)}</option>`).join('')}</select></label>
+        <p class="hint" style="margin:0">${L('Subcontractor companies are added in Settings → Boss tools.', 'Les compagnies sous-traitantes s’ajoutent dans Réglages → Outils du boss.')}</p></section>`;
       if (!p.me) h += p.former
-        ? `<section class="card"><p class="hint" style="margin:0 0 8px">${p.role === 'left' ? L(`${e2(p.name)} left the company. You keep the weeks already worked.`, `${e2(p.name)} a quitté la compagnie. Vous gardez les semaines déjà travaillées.`) : L('Archived. You keep the weeks already worked.', 'Archivé. Vous gardez les semaines déjà travaillées.')}</p>${p.demo ? '' : `<button type="button" class="btn small ghost" data-brestore="${p.uid}">${L('Put back in the crew', 'Remettre dans l’équipe')}</button>`}</section>`
+        ? `<section class="card"><p class="hint" style="margin:0 0 8px">${p.role === 'left' ? L(`${e2(p.name)} left the company. You keep the weeks already worked.`, `${e2(p.name)} a quitté la compagnie. Vous gardez les semaines déjà travaillées.`) : L('Archived. You keep the weeks already worked.', 'Archivé. Vous gardez les semaines déjà travaillées.')}</p>${p.demo ? '' : `<button type="button" class="abig vestb" data-brestore="${p.uid}">${L('Put back in the crew', 'Remettre dans l’équipe')}</button>`}</section>`
         : B.askArch === p.uid
           ? `<section class="card bconf"><b>${L(`Archive ${e2(p.name)}?`, `Archiver ${e2(p.name)} ?`)}</b><p class="hint" style="margin:4px 0 8px">${L('They leave the crew list and stop sending hours. You keep every week they already worked, for pay, the bank and the CCQ. They keep using the app on their own.', 'Il quitte la liste de l’équipe et n’envoie plus d’heures. Vous gardez chaque semaine déjà travaillée, pour la paie, la banque et la CCQ. Il continue d’utiliser l’app seul.')}</p><div class="bar" style="margin:0"><button type="button" class="btn small danger" data-barch="${p.uid}">${L('Yes, archive', 'Oui, archiver')}</button><button type="button" class="btn small ghost" data-barchno="1">${L('Cancel', 'Annuler')}</button></div></section>`
-          : `<p style="text-align:center"><button type="button" class="linkbtn" data-barchask="${p.uid}">${L('Archive this worker', 'Archiver cet employé')}</button></p>`;
+          : `<div class="grp">${L('Crew', 'Équipe')}</div><section class="card"><p class="hint" style="margin:0 0 10px">${L('Not working for you right now? Archive him: he leaves the crew list, and you can put him back anytime.', 'Il ne travaille plus pour vous en ce moment? Archivez-le : il quitte la liste de l’équipe, et vous pouvez le remettre n’importe quand.')}</p><button type="button" class="btn barchbtn" data-barchask="${p.uid}">${L('Archive this worker', 'Archiver cet employé')}</button></section>`;
     }
     $b('#bossCrew').innerHTML = h;
   }
@@ -3497,7 +3529,7 @@ const BOSS = (() => {
     for (const x of ACCT.state.crew || []) {
       if (x.role === 'pending' || subs[x.uid] || (ACCT.state.user && x.uid === ACCT.state.user.uid)) continue;
       FB.onSnapshot(FB.collection(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'fixes'), q => {
-        const f = {}; q.docs.forEach(d => { try { f[d.id] = JSON.parse(d.data().entry); } catch (e) {} }); B.fixes[x.uid] = f; refresh();
+        const f = {}, bf = []; q.docs.forEach(d => { const v = d.data(); if (v.kind === 'bank') bf.push({ id: d.id, date: v.date, minutes: v.minutes, note: v.note }); else try { f[d.id] = JSON.parse(v.entry); } catch (e) {} }); B.fixes[x.uid] = f; B.bankFixes[x.uid] = bf; refresh();
       }, () => {});
       subs[x.uid] = FB.onSnapshot(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'state', 'current'), s => {
         if (!s.exists()) return; try { B.real[x.uid] = normalize(JSON.parse(s.data().json)); } catch (e) {} refresh();
@@ -3540,6 +3572,21 @@ const BOSS = (() => {
       if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
       else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
       else if (t.dataset.bed) { B.edit = t.dataset.bed; B.editVal = null; render(); setTimeout(() => { const i = $b('#bedIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 50); }
+      else if (t.dataset.bkedit) { B.bankEdit = B.sel; render(); setTimeout(() => { const i = $b('#bkIn'); if (i) i.focus(); }, 50); }
+      else if (t.dataset.bkx) { B.bankEdit = null; render(); }
+      else if (t.dataset.bkok) {
+        const p = crew().find(x => x.uid === B.sel), v = +String($b('#bkIn').value).replace(',', '.').replace(/h$/i, '');
+        if (!p || !isFinite(v) || $b('#bkIn').value.trim() === '') return;
+        const now = TS.bank(p.st).balance - bankFix(p), diff = Math.round(v * 4) * 15 - now;
+        if (!diff) { B.bankEdit = null; render(); return; }
+        const note = $b('#bkNote').value.trim() || L('Adjusted by the boss', 'Ajusté par le boss'), id = 'bank-' + Date.now();
+        B.bankFixes[p.uid] = [...(B.bankFixes[p.uid] || []), { id, date: today, minutes: diff, note }];
+        const done = () => { B.bankEdit = null; refresh(); toast(L(`Bank set to ${hs(now + diff)}.`, `Banque mise à ${hs(now + diff)}.`), false); };
+        if (p.demo) return done();
+        t.disabled = true;
+        FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid, 'fixes', id), { kind: 'bank', date: today, minutes: diff, note, byName: (ACCT.state.member || {}).name || '', at: Date.now() })
+          .then(done).catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
+      }
       else if (t.dataset.bedx) { B.edit = null; render(); }
       else if (t.dataset.bedok) {
         const p = crew().find(x => x.uid === B.sel), date = t.dataset.bedok, pr = fixParse(p, date, $b('#bedIn').value);
@@ -3549,7 +3596,7 @@ const BOSS = (() => {
           .catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
       }
       else if (t.dataset.bx2) { setDbl(B.sel, t.dataset.bx2, dblOf(B.sel, t.dataset.bx2) ? 0 : -1); render(); renderPay(); }
-      else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; B.edit = null; render(); window.scrollTo(0, 0); }
+      else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; B.edit = null; B.bankEdit = null; render(); window.scrollTo(0, 0); }
       else if (t.dataset.bpw != null) { B.selWk = t.dataset.bpw || null; B.edit = null; render(); window.scrollTo(0, 0); }
       else if (t.dataset.bback) { if (B.selWk) B.selWk = null; else B.sel = null; B.askArch = null; render(); }
       else if (t.dataset.barchask) { B.askArch = t.dataset.barchask; render(); }
@@ -3557,7 +3604,7 @@ const BOSS = (() => {
       else if (t.dataset.barch || t.dataset.brestore) {
         const uid = t.dataset.barch || t.dataset.brestore, p = crew().find(x => x.uid === uid); B.askArch = null;
         if (p && p.demo) { toast(L('Demo worker — nothing changed.', 'Employé démo — rien n’a changé.'), false); render(); return; }
-        FB.updateDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', uid), t.dataset.barch ? { role: 'archived', leftAt: FB.serverTimestamp() } : { role: 'worker' })
+        FB.updateDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', uid), t.dataset.barch ? { role: 'archived', leftAt: FB.serverTimestamp(), awayFrom: TS.addDays(today, 1) } : { role: 'worker', ...ACCT.backFields((ACCT.state.crew || []).find(m => m.uid === uid)) })
           .then(() => { toast(t.dataset.barch ? L('Archived.', 'Archivé.') : L('Back in the crew.', 'De retour dans l’équipe.'), false); if (t.dataset.barch) B.sel = null; render(); })
           .catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
       }
