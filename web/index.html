@@ -398,6 +398,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </section>
   <div class="grp">Info &amp; data</div>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 38</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1638,6 +1639,13 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
+const APP_VER = 38;
+// Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
+if (!NATIVE && location.protocol.startsWith('http')) {
+  const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
+  addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
+  setTimeout(checkVer, 3000);
+}
 const nativePost = (name, body) => { try { window.webkit.messageHandlers[name].postMessage(body); return true; } catch (e) { return false; } };
 function loadLocal() {
   // Use whichever copy is newest: the app's saved file (put in when the app opened) or this page's own copy (kept across reloads, e.g. after changing the language).
@@ -3646,7 +3654,7 @@ const BOSS = (() => {
         const body = accountantEmail(B.payWk);
         if (t.dataset.mail === 'copy') { copyText(body); toast(L('Copied. Paste it in your email.', 'Copié. Collez-le dans votre courriel.'), false); return; }
         const subj = semDu(B.payWk);
-        location.href = `mailto:${encodeURIComponent(acctEmail())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+        if (!(NATIVE && window.webkit.messageHandlers.mail && nativePost('mail', { to: acctEmail(), subject: subj, body }))) location.href = `mailto:${encodeURIComponent(acctEmail())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
       }
       else if (t.dataset.xl) {
         try { const k = t.dataset.xl; shareFile(k === 'real' ? fileReal(B.payWk) : k === 'acct' ? fileAccountant(B.payWk) : k === 'bank' ? fileBank() : k === 'expdf' ? pdfExtras(B.payWk) : k === 'ex' ? fileExtras(B.payWk) : fileCCQ(...B.payMonth)); }

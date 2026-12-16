@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import MessageUI
 import UserNotifications
 import WebKit
 
@@ -55,6 +56,7 @@ struct TimesheetView: UIViewRepresentable {
         ucc.add(context.coordinator, name: "photoDelete")
         ucc.add(context.coordinator, name: "shareExtras")
         ucc.add(context.coordinator, name: "shareFile")
+        ucc.add(context.coordinator, name: "mail")
         ucc.add(ReminderNotifications(), name: "reminder")
         ucc.add(context.coordinator.auth, name: "auth")
 
@@ -76,7 +78,7 @@ struct TimesheetView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     @MainActor
-    final class Coordinator: NSObject, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKScriptMessageHandler, MFMailComposeViewControllerDelegate {
         let auth = AuthBridge()
         weak var ucc: WKUserContentController?
         var noZoom: WKUserScript?
@@ -116,9 +118,38 @@ struct TimesheetView: UIViewRepresentable {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
                 do { try data.write(to: url, options: .atomic) } catch { return }
                 present(items: [url])
+            case "mail":
+                // The weekly email to the accountant: open Mail with everything filled in.
+                guard let d = message.body as? [String: Any] else { return }
+                let to = (d["to"] as? String) ?? "", subject = (d["subject"] as? String) ?? "", body = (d["body"] as? String) ?? ""
+                if MFMailComposeViewController.canSendMail() {
+                    let m = MFMailComposeViewController()
+                    m.mailComposeDelegate = self
+                    if !to.isEmpty { m.setToRecipients([to]) }
+                    m.setSubject(subject)
+                    m.setMessageBody(body, isHTML: false)
+                    topController()?.present(m, animated: true)
+                } else {
+                    var c = URLComponents()
+                    c.scheme = "mailto"; c.path = to
+                    c.queryItems = [URLQueryItem(name: "subject", value: subject), URLQueryItem(name: "body", value: body)]
+                    if let url = c.url { UIApplication.shared.open(url) }
+                }
             default:
                 break
             }
+        }
+
+        nonisolated func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+            Task { @MainActor in controller.dismiss(animated: true) }
+        }
+
+        private func topController() -> UIViewController? {
+            guard let root = UIApplication.shared.connectedScenes
+                .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return nil }
+            var top = root
+            while let presented = top.presentedViewController { top = presented }
+            return top
         }
 
         private func share(text: String, filename: String) {
