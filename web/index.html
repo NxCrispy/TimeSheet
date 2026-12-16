@@ -116,6 +116,7 @@ body.noscroll{overflow:hidden}
 .bedit{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.bedit input{font-size:17px}.bedpv{font-weight:700}.bedpv.err{color:var(--warn)}.bedbtn{margin-top:4px;padding:0;font-size:14px}
 .paytabs{padding:0 0 4px;border:0;margin:0 0 4px}.paytabs .pten{opacity:.7;font-weight:600;margin-left:2px}
 .barchbtn{width:100%;min-height:48px;font-weight:700;border:1.5px solid var(--warn);color:var(--warn);background:none}
+.clearday{width:100%;margin-top:10px;min-height:44px;font-weight:700;border:1.5px solid #d92d20;color:#d92d20;background:none}
 .empadmin{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
@@ -257,6 +258,25 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 .tag{font-size:12px;font-weight:700;background:var(--vest);color:var(--vink);border-radius:6px;padding:1px 6px}
 @media(max-width:420px){.fout .answer{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+
+/* Computer screens: tabs on the left, wider pages, cards side by side. Phones keep the one-column layout. */
+@media (min-width: 1000px) {
+  body{padding-left:220px}
+  .tabs{top:0;right:auto;width:220px;display:flex;flex-direction:column;padding:96px 12px 12px;border-top:0;border-right:1px solid var(--line);box-shadow:none;gap:4px}
+  .tabs button{min-height:46px;text-align:left;padding:0 16px;border-top:0;border-radius:12px;font-size:16px}
+  .tabs button[aria-current=page]{background:var(--vest);color:var(--vink)}
+  .tabs::before{content:'Heures';position:absolute;top:30px;left:28px;font-size:26px;font-weight:800;line-height:1;color:var(--ink)}
+  .wrap{max-width:1180px;padding:0 28px}
+  main.wrap{padding-bottom:40px}
+  body[data-tab=week] [data-panel=week], body[data-tab=setup] [data-panel=setup], body[data-tab=summary] [data-panel=summary], body[data-tab=bank] [data-panel=bank]{columns:2;column-gap:22px}
+  [data-panel] > section, [data-panel] > div, [data-panel] .card{break-inside:avoid}
+  [data-panel] > .grp{break-after:avoid}
+  #bossPay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;align-items:start}
+  #bossPay > .paytabs, #bossPay > .grp, #bossPay > .bmailc{grid-column:1 / -1}
+  #bossPay > .bmailc{max-width:none}
+  .bmail{max-height:520px}
+  .xlv{left:220px}
+}
 </style>
 </head>
 <body data-tab="week">
@@ -398,7 +418,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 38</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 39</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1431,7 +1451,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Not in the list? Ask your boss to add your company.': 'Pas dans la liste? Demandez à votre boss d’ajouter votre compagnie.', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Clear this day': 'Effacer cette journée', 'Not in the list? Ask your boss to add your company.': 'Pas dans la liste? Demandez à votre boss d’ajouter votre compagnie.', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1639,7 +1659,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 38;
+const APP_VER = 39;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2404,10 +2424,10 @@ function editorHTML(date, e, saved) {
       <label class="chk"><input type="checkbox" class="nobreak" ${e && e.kind === 'work' && e.noAmBreak ? 'checked' : ''}> No morning break (+15 min)</label>
       <div><button class="btn small ghost" type="button" data-act="addb">+ Add a block (split day)</button></div>
       ${st.settings.km && st.settings.km.on ? `<label class="stack-l">Km driven this day (blank = jobsite round trip)<input class="kmo" inputmode="decimal" autocomplete="off" placeholder="auto" value="${e && e.km != null ? esc(e.km) : ''}"></label>` : ''}
-      ${saved ? '<button class="linkbtn" type="button" data-act="clear">Clear this day</button>' : ''}
     </div>
     <div class="err edErr"></div>
     <div class="bar"><button class="btn small" type="button" data-act="save">Done</button><button class="btn small ghost" type="button" data-act="cancel">Cancel</button>${sm ? `<button class="btn small ghost" type="button" data-act="same-ed">${esc(sm.text)}</button>` : ''}<button class="linkbtn" type="button" data-act="more">More options</button></div>
+    ${saved ? '<button class="btn clearday" type="button" data-act="clear">Clear this day</button>' : ''}
   </div>`;
 }
 function blockRow(b) {
@@ -3238,7 +3258,7 @@ const BOSS = (() => {
         <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
         <div class="bar" style="margin:0"><button type="button" class="btn ghost bview" data-xv="ex">${L('View', 'Voir')}</button><button type="button" class="abig vestb" data-xl="expdf" style="flex:1">PDF</button><button type="button" class="abig vestb" data-xl="ex" style="flex:1">Excel</button></div></section>
       <div class="grp">${L('Email for the accountant', 'Courriel pour la comptable')}</div>
-      <section class="card bfile">
+      <section class="card bfile bmailc">
         <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
         <div class="bmailto"><label class="stack-l">${L('Name', 'Nom')}<input data-acct="acctName" value="${e2(acctName())}" placeholder="Stéphanie"></label><label class="stack-l">${L('Email', 'Courriel')}<input data-acct="acctEmail" type="email" inputmode="email" autocapitalize="off" value="${e2(acctEmail())}" placeholder="comptable@exemple.ca"></label></div>
         <p class="hint" style="margin:0">${L('Office hours: start 7h, lunch 12h–12h30, paid break included.', 'Heures de bureau : début 7h, dîner 12h–12h30, pause payée incluse.')}</p>
