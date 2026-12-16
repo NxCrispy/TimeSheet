@@ -110,6 +110,15 @@ section.card>.arow:first-child{border-top:0}
 .bconf{background:var(--warnbg);border-radius:12px;padding:12px;margin-top:10px}
 .bemp{font-weight:700;color:var(--ink)}.bformer{margin-top:14px}.bformer summary{font-weight:700;color:var(--mute);padding:6px 4px}
 body.webapp [data-signin=apple]{display:none!important}
+.hobody{display:grid;gap:12px}.horadios{display:grid;gap:2px}
+.abig.dangerb{background:#c0392b;color:#fff;border-color:#c0392b}.abig.dangerb:disabled{opacity:.35}
+.hoask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.hoask[hidden]{display:none}
+.hoaskcard{width:100%;border-radius:20px 20px 0 0;margin:0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);display:grid;gap:12px}
+.hohold{--p:0%;position:relative;overflow:hidden;border:0;border-radius:14px;min-height:56px;font-size:18px;font-weight:700;color:var(--vink);background:var(--vest);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.hohold::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:rgba(0,0,0,.22)}
+.hohold span{position:relative}
+.pwrow{display:flex;gap:10px;align-items:center}.pwrow input{flex:1}
 .exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
@@ -350,7 +359,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   <div class="acctonly grp">Account</div>
   <section class="acctonly card set"><div id="acctCard"></div></section>
   <div id="bossTools" hidden><div class="grp">Boss tools</div>
-  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><label class="chk"><input type="checkbox" id="bossView"> Boss view (Crew and Pay tabs)</label><p class="hint" style="margin:-6px 0 0 2px">Turn off to see the app the way a worker sees it.</p><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section></div>
+  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button><label class="chk"><input type="checkbox" id="bossView"> Boss view (Crew and Pay tabs)</label><p class="hint" style="margin:-6px 0 0 2px">Turn off to see the app the way a worker sees it.</p><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section></div>
   <div class="grp">Everyday</div>
   <section class="card set" id="jobsites"><h2>Jobsites</h2>
     <label class="stack-l">Current jobsite (from today on)<select id="curSite"></select></label>
@@ -407,8 +416,18 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  <div data-scr="welcome" class="ascr"><div class="atop"><div class="k">Heures Chantier</div><h1>Your hours, straight to your boss.</h1></div>
   <div class="abody"><button type="button" class="abig apple" data-signin="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.4zM11.5 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>
   <button type="button" class="abig" data-signin="google"><b style="color:#4285f4;font-size:20px">G</b>Continue with Google</button>
+  <button type="button" class="abig" id="eOpen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg>Continue with email</button>
   <div class="err" id="aErr"></div>
   <p class="hint" style="text-align:center">Your hours are saved to your account, so they’re safe if you lose your phone.</p></div></div>
+ <div data-scr="email" class="ascr" hidden><div class="atop"><div class="k">Heures Chantier</div><h1 id="eTitle">Sign in with email</h1></div>
+  <div class="abody"><div class="bseg" style="margin:0"><button type="button" data-emode="in" class="on">I have an account</button><button type="button" data-emode="new">New account</button></div>
+   <section class="card set"><label class="stack-l">Email<input id="eMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="marc@gmail.com"></label>
+    <label class="stack-l">Password<span class="pwrow"><input id="ePass" type="password" autocomplete="current-password"><button type="button" class="linkbtn" id="eShow">Show</button></span></label>
+    <p class="hint" id="eHint" hidden style="margin:-4px 0 0">At least 6 characters.</p>
+    <div class="err" id="eErr"></div><p class="hint" id="eMsg" style="margin:0;color:var(--ok)"></p>
+    <button type="button" class="abig vestb" id="eGo">Sign in</button>
+    <p class="hint" style="text-align:center;margin:0"><button type="button" class="linkbtn" id="eForgot">Forgot password?</button></p></section>
+   <p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="eBack">‹ Other ways to sign in</button></p></div></div>
  <div data-scr="join" class="ascr" hidden><div class="atop"><div class="k">NÏVA Construction Inc.</div><h1>Join your company</h1></div>
   <div class="abody"><section class="card set"><label class="stack-l">Your first and last name<input id="jName" autocomplete="off" placeholder="Marc Tremblay"></label><p class="hint" style="margin:-4px 0 0">This is the name your boss sees.</p>
    <label class="stack-l">Crew code<input id="jCode" class="codein" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC123"></label>
@@ -427,6 +446,10 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
    <p class="hint" style="margin:10px 0 0">Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.</p></section>
    <button type="button" class="abig" id="wGo">Start logging hours</button></div></div>
 </div>
+<div class="sheet" id="hoSheet" hidden><div class="card crewcard"><div class="bar" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Boss role</h2><button type="button" class="btn small ghost" id="hoClose">Close</button></div><div id="hoBody" class="hobody"></div></div></div>
+<div class="hoask" id="hoAsk" hidden><div class="card hoaskcard"><b style="font-size:21px">Become the boss?</b><p class="hint" id="hoAskTxt"></p>
+ <button type="button" class="hohold" id="hoHold"><span>Hold to accept</span></button>
+ <div class="bar" style="margin:0;justify-content:center"><button type="button" class="btn small ghost" id="hoLaterBtn">Not now</button><button type="button" class="btn small ghost" id="hoNo">Decline</button></div></div></div>
 <div class="sheet" id="crewSheet" hidden><div class="card crewcard"><div class="bar" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Crew and requests</h2><button type="button" class="btn small ghost" id="crewClose">Close</button></div>
  <b>Crew code</b><p class="hint" style="margin:2px 0 8px">Send this to your workers. They enter it in the app to join.</p>
  <div class="acode" id="cCode"></div>
@@ -1392,7 +1415,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1658,6 +1681,48 @@ const ACCT = (() => {
   window.__authResult = r => { const p = pending; pending = null; if (p) p(r || { error: 'cancelled' }); };
   const nativeSignIn = (provider, nonce) => new Promise(res => { pending = res; if (!nativePost('auth', { provider, nonce })) { pending = null; res({ error: 'unavailable' }); } });
 
+  /* email + password */
+  function emailMode() {
+    const nw = S.emode === 'new';
+    document.querySelectorAll('[data-emode]').forEach(b => b.classList.toggle('on', b.dataset.emode === S.emode));
+    $a('#eTitle').textContent = nw ? L('Create an account', 'Créer un compte') : L('Sign in with email', 'Connexion par courriel');
+    $a('#eGo').textContent = nw ? L('Create my account', 'Créer mon compte') : L('Sign in', 'Se connecter');
+    $a('#eHint').hidden = !nw; $a('#eForgot').hidden = nw;
+    $a('#ePass').autocomplete = nw ? 'new-password' : 'current-password';
+    err('#eErr', ''); $a('#eMsg').textContent = '';
+  }
+  const emailErr = e => {
+    const c = (e && e.code) || '';
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return L('Wrong email or password.', 'Courriel ou mot de passe incorrect.');
+    if (/email-already-in-use/.test(c)) return L('This email already has an account. Tap “I have an account”.', 'Ce courriel a déjà un compte. Touchez « J’ai un compte ».');
+    if (/weak-password/.test(c)) return L('The password needs at least 6 characters.', 'Le mot de passe doit avoir au moins 6 caractères.');
+    if (/invalid-email|missing-email/.test(c)) return L('Check the email address.', 'Vérifiez l’adresse courriel.');
+    if (/too-many-requests/.test(c)) return L('Too many tries. Wait a few minutes and try again.', 'Trop d’essais. Attendez quelques minutes et réessayez.');
+    if (/operation-not-allowed/.test(c)) return L('Email sign-in isn’t turned on yet.', 'La connexion par courriel n’est pas encore activée.');
+    return L('Couldn’t sign in. Check your connection and try again.', 'Connexion impossible. Vérifiez le réseau et réessayez.');
+  };
+  async function emailGo() {
+    err('#eErr', ''); $a('#eMsg').textContent = '';
+    const em = $a('#eMail').value.trim(), pw = $a('#ePass').value;
+    if (!/^\S+@\S+\.\S+$/.test(em)) return err('#eErr', L('Check the email address.', 'Vérifiez l’adresse courriel.'));
+    if (!pw) return err('#eErr', L('Enter your password.', 'Entrez votre mot de passe.'));
+    const b = $a('#eGo'); b.disabled = true;
+    try {
+      if (S.emode === 'new') await F().createUserWithEmailAndPassword(S.auth, em, pw);
+      else await F().signInWithEmailAndPassword(S.auth, em, pw);
+      $a('#ePass').value = '';
+    } catch (e) { err('#eErr', emailErr(e)); }
+    finally { b.disabled = false; }
+  }
+  async function emailForgot() {
+    err('#eErr', ''); $a('#eMsg').textContent = '';
+    const em = $a('#eMail').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(em)) return err('#eErr', L('Type your email above first.', 'Entrez d’abord votre courriel ci-dessus.'));
+    try { S.auth.languageCode = LANG === 'fr' ? 'fr' : 'en'; } catch (e) {}
+    try { await F().sendPasswordResetEmail(S.auth, em); } catch (e) { if (!/user-not-found/.test(e.code || '')) return err('#eErr', emailErr(e)); }
+    $a('#eMsg').textContent = L(`If ${em} has an account, an email to reset the password is on its way. Check your junk mail too.`, `Si ${em} a un compte, un courriel pour changer le mot de passe est en route. Vérifiez aussi vos indésirables.`);
+  }
+
   async function signIn(provider) {
     err('#aErr', '');
     const btns = document.querySelectorAll('#acct [data-signin]'); btns.forEach(b => b.disabled = true);
@@ -1718,21 +1783,118 @@ const ACCT = (() => {
 
   function watchMember(uid) {
     const { doc, onSnapshot, collection } = F();
+    S.crewUnsubs = S.crewUnsubs || [];
     S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY, 'members', uid), s => {
       S.member = s.exists() ? s.data() : null;
       gate();
       if (!S.member) { renderAcct(); return; }
-      if (S.member.role === 'boss' && !S.crewOn) {
-        S.crewOn = true;
-        S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY), c => { S.code = (c.data() || {}).code || ''; renderAcct(); }, () => {}));
-        S.unsubs.push(onSnapshot(collection(S.db, 'companies', COMPANY, 'members'), q => { S.crew = q.docs.map(d => ({ uid: d.id, ...d.data() })); renderAcct(); }, () => {}));
+      const r = S.member.role;
+      if ((r === 'boss' || r === 'worker') && !S.compOn) {   // the company doc: crew code, and a boss hand-over waiting for you
+        S.compOn = true;
+        S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY), c => { S.company = c.data() || {}; S.code = S.company.code || ''; renderAcct(); renderHandover(); }, () => { S.compOn = false; }));
       }
-      renderAcct();
+      if (r === 'boss' && !S.crewOn) {
+        S.crewOn = true;
+        S.crewUnsubs.push(onSnapshot(collection(S.db, 'companies', COMPANY, 'members'), q => { S.crew = q.docs.map(d => ({ uid: d.id, ...d.data() })); renderAcct(); renderHandover(); }, () => {}));
+      } else if (r !== 'boss' && S.crewOn) { S.crewUnsubs.forEach(u => { try { u(); } catch (e) {} }); S.crewUnsubs = []; S.crewOn = false; S.crew = []; }
+      renderAcct(); renderHandover();
     }, () => {}));
   }
 
+  /* ----- boss hand-over: the boss picks someone and types BOSS; that person holds to accept on their own phone ----- */
+  const HO_HOURS = 48;
+  const hoActive = () => { const h = S.company && S.company.handover; return h && h.expires > Date.now() ? h : null; };
+  async function hoSend() {
+    const to = S.crew.find(x => x.uid === S.hoPick); if (!to) return;
+    if ($a('#hoWord').value.trim().toUpperCase() !== 'BOSS') return;
+    const { doc, updateDoc } = F();
+    try {
+      await updateDoc(doc(S.db, 'companies', COMPANY), { handover: { to: to.uid, toName: to.name, from: S.user.uid, fromName: (S.member && S.member.name) || '', keep: S.hoKeep !== false, at: Date.now(), expires: Date.now() + HO_HOURS * 3600e3 } });
+      S.hoPick = null; toast(L(`Sent to ${to.name}. Nothing changes until they accept.`, `Envoyé à ${to.name}. Rien ne change tant qu’il n’accepte pas.`), false);
+    } catch (e) { toast(L('Couldn’t send. Check your connection.', 'Impossible d’envoyer. Vérifiez le réseau.'), false); }
+  }
+  async function hoCancel() {
+    const { doc, updateDoc, deleteField } = F();
+    try { await updateDoc(doc(S.db, 'companies', COMPANY), { handover: deleteField() }); toast(L('Hand-over cancelled.', 'Passation annulée.'), false); }
+    catch (e) { toast(L('Couldn’t cancel. Check your connection.', 'Impossible d’annuler. Vérifiez le réseau.'), false); }
+  }
+  async function hoAccept() {
+    const h = hoActive(); if (!h || h.to !== S.user.uid) return;
+    const { doc, updateDoc, deleteField } = F();
+    try {
+      await updateDoc(doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { role: 'boss' });
+      if (!h.keep) await updateDoc(doc(S.db, 'companies', COMPANY, 'members', h.from), { role: 'worker' }).catch(() => {});
+      await updateDoc(doc(S.db, 'companies', COMPANY), { ...(h.keep ? {} : { ownerUid: S.user.uid }), handover: deleteField(), lastHandover: { from: h.from, fromName: h.fromName || '', to: S.user.uid, toName: h.toName || '', keep: !!h.keep, at: Date.now() } });
+      $a('#hoAsk').hidden = true; toast(L('You’re the boss now.', 'Vous êtes maintenant le boss.'), false);
+    } catch (e) { toast(L('Couldn’t accept. Check your connection and try again.', 'Impossible d’accepter. Vérifiez le réseau et réessayez.'), false); }
+  }
+  async function hoDecline() {
+    const { doc, updateDoc, deleteField } = F();
+    $a('#hoAsk').hidden = true;
+    try { await updateDoc(doc(S.db, 'companies', COMPANY), { handover: deleteField() }); } catch (e) {}
+  }
+  function renderHandover() {
+    const h = hoActive(), me = S.user && S.user.uid, isBoss = S.member && S.member.role === 'boss';
+    // the person picked: a sheet asking them to hold to accept
+    const ask = $a('#hoAsk');
+    if (h && h.to === me && S.member && S.member.role === 'worker' && !S.hoLater) {
+      $a('#hoAskTxt').textContent = h.keep
+        ? L(`${h.fromName || 'Your boss'} wants to add you as a boss of ${COMPANY_NAME.replace(/\.$/, '')}. You’ll both be boss: you’ll see the whole crew’s hours, approve people and make the pay files.`, `${h.fromName || 'Votre boss'} veut vous ajouter comme boss de ${COMPANY_NAME.replace(/\.$/, '')}. Vous serez boss tous les deux : vous verrez les heures de toute l’équipe, approuverez les gens et ferez les fichiers de paie.`)
+        : L(`${h.fromName || 'Your boss'} wants to hand you the boss role for ${COMPANY_NAME.replace(/\.$/, '')}. You’ll see the whole crew’s hours, approve people and make the pay files.`, `${h.fromName || 'Votre boss'} veut vous passer le rôle de boss de ${COMPANY_NAME.replace(/\.$/, '')}. Vous verrez les heures de toute l’équipe, approuverez les gens et ferez les fichiers de paie.`);
+      ask.hidden = false;
+    } else ask.hidden = true;
+    // the boss: Settings sheet
+    const box = $a('#hoBody'); if (!box) return;
+    if (!isBoss) { box.innerHTML = ''; return; }
+    if (h) {
+      const left = Math.max(1, Math.round((h.expires - Date.now()) / 3600e3));
+      box.innerHTML = `<div class="arow"><b>${L(`Waiting for ${esc2(h.toName)}`, `En attente de ${esc2(h.toName)}`)}</b><span class="apill">${L('Pending', 'En attente')}</span></div>
+        <p class="hint">${h.keep ? L('Adding a second boss. ', 'Ajout d’un 2e boss. ') : ''}${L(`Nothing changes until ${esc2(h.toName)} accepts on their phone. Expires in ${left} h.`, `Rien ne change tant que ${esc2(h.toName)} n’accepte pas sur son téléphone. Expire dans ${left} h.`)}</p>
+        <button type="button" class="btn small ghost" id="hoCancel">${L('Cancel hand-over', 'Annuler la passation')}</button>`;
+      return;
+    }
+    const bosses = S.crew.filter(x => x.role === 'boss');
+    const stepDown = bosses.length > 1 ? (S.askStep
+      ? `<div class="bconf"><b>${L('Step down as boss?', 'Quitter le rôle de boss?')}</b><p class="hint" style="margin:4px 0 8px">${L(`You become a regular worker. ${bosses.filter(x => x.uid !== me).map(x => esc2(x.name)).join(', ')} stay${bosses.length > 2 ? '' : 's'} boss.`, `Vous devenez un employé régulier. ${bosses.filter(x => x.uid !== me).map(x => esc2(x.name)).join(', ')} reste boss.`)}</p><div class="bar" style="margin:0"><button type="button" class="btn small danger" id="hoStepYes">${L('Yes, step down', 'Oui, quitter')}</button><button type="button" class="btn small ghost" id="hoStepNo">${L('Cancel', 'Annuler')}</button></div></div>`
+      : `<p class="hint" style="margin:0">${L('Bosses now', 'Boss actuels')}: <b>${bosses.map(x => esc2(x.name)).join(', ')}</b></p><button type="button" class="btn small ghost" id="hoStep">${L('Step down as boss', 'Quitter le rôle de boss')}</button>`)
+      : '';
+    const workers = S.crew.filter(x => x.role === 'worker');
+    if (!workers.length) { box.innerHTML = stepDown + `<p class="hint">${L('No one else in the crew yet. The person must join and be approved first.', 'Personne d’autre dans l’équipe. La personne doit d’abord rejoindre et être approuvée.')}</p>`; return; }
+    const pick = workers.find(x => x.uid === S.hoPick), keep = S.hoKeep !== false;
+    box.innerHTML = stepDown + `<b>${L('What do you want to do?', 'Que voulez-vous faire?')}</b>
+      <div class="horadios"><label class="chk"><input type="radio" name="hoMode" value="keep" ${keep ? 'checked' : ''}> ${L('Add a second boss (I stay boss)', 'Ajouter un 2e boss (je reste boss)')}</label>
+      <label class="chk"><input type="radio" name="hoMode" value="give" ${keep ? '' : 'checked'}> ${L('Hand over (I become a worker)', 'Passer le rôle (je deviens employé)')}</label></div>
+      <b>${L('Who?', 'Qui?')}</b>
+      <div class="horadios">${workers.map(x => `<label class="chk"><input type="radio" name="hoWho" value="${x.uid}" ${x.uid === S.hoPick ? 'checked' : ''}> ${esc2(x.name)}</label>`).join('')}</div>
+      ${pick ? `<div class="bconf" style="margin:0">${keep ? L(`${esc2(pick.name)} will also be boss: everyone’s hours, approvals and pay files. You stay boss until you step down.`, `${esc2(pick.name)} sera aussi boss : les heures de tous, les approbations et les fichiers de paie. Vous restez boss jusqu’à ce que vous quittiez le rôle.`) : L(`${esc2(pick.name)} will see everyone’s hours, approve people and make the pay files. You’ll become a regular worker.`, `${esc2(pick.name)} verra les heures de tout le monde, approuvera les gens et fera les fichiers de paie. Vous deviendrez un employé régulier.`)}</div>
+      <label class="stack-l">${L('Type BOSS to confirm', 'Tapez BOSS pour confirmer')}<input id="hoWord" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+      <button type="button" class="abig dangerb" id="hoSend" disabled>${keep ? L(`Invite ${esc2(pick.name)} as boss`, `Inviter ${esc2(pick.name)} comme boss`) : L(`Send hand-over to ${esc2(pick.name)}`, `Envoyer la passation à ${esc2(pick.name)}`)}</button>` : ''}`;
+  }
+  function wireHandover() {
+    document.addEventListener('click', ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.id === 'hoOpen') { S.hoPick = null; S.askStep = false; renderHandover(); $a('#hoSheet').hidden = false; }
+      else if (t.id === 'hoClose') $a('#hoSheet').hidden = true;
+      else if (t.id === 'hoSend') hoSend();
+      else if (t.id === 'hoCancel') hoCancel();
+      else if (t.id === 'hoNo') hoDecline();
+      else if (t.id === 'hoLaterBtn') { S.hoLater = true; $a('#hoAsk').hidden = true; }
+      else if (t.id === 'hoStep') { S.askStep = true; renderHandover(); }
+      else if (t.id === 'hoStepNo') { S.askStep = false; renderHandover(); }
+      else if (t.id === 'hoStepYes') { S.askStep = false; F().updateDoc(F().doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { role: 'worker' }).then(() => { $a('#hoSheet').hidden = true; toast(L('You’re a regular worker now.', 'Vous êtes maintenant un employé régulier.'), false); }).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false)); }
+    });
+    document.addEventListener('change', ev => { if (ev.target.name === 'hoWho') { S.hoPick = ev.target.value; renderHandover(); } else if (ev.target.name === 'hoMode') { S.hoKeep = ev.target.value === 'keep'; renderHandover(); } });
+    document.addEventListener('input', ev => { if (ev.target.id === 'hoWord') { const ok = ev.target.value.trim().toUpperCase() === 'BOSS'; $a('#hoSend').disabled = !ok; } });
+    // hold to accept: 2 seconds
+    const hold = $a('#hoHold'); let timer = null, t0 = 0;
+    const stop = () => { clearInterval(timer); timer = null; hold.style.setProperty('--p', '0%'); };
+    hold.addEventListener('pointerdown', e => { e.preventDefault(); t0 = Date.now(); clearInterval(timer); timer = setInterval(() => { const p = Math.min(1, (Date.now() - t0) / 2000); hold.style.setProperty('--p', (p * 100) + '%'); if (p >= 1) { stop(); hoAccept(); } }, 30); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => hold.addEventListener(n, stop));
+    hold.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
   async function onUser(user) {
-    S.unsubs.forEach(u => { try { u(); } catch (e) {} }); S.unsubs = []; S.crewOn = false; S.crew = []; S.member = null; ref = null;
+    S.unsubs.forEach(u => { try { u(); } catch (e) {} }); S.unsubs = []; (S.crewUnsubs || []).forEach(u => { try { u(); } catch (e) {} }); S.crewUnsubs = []; S.crewOn = false; S.compOn = false; S.company = null; S.crew = []; S.member = null; ref = null;
     S.user = user;
     if (!user) { show('welcome'); renderAcct(); return; }
     startSync(user.uid);
@@ -1828,6 +1990,12 @@ const ACCT = (() => {
     document.addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.signin) signIn(t.dataset.signin);
+      else if (t.id === 'eOpen') { S.emode = 'in'; emailMode(); err('#eErr', ''); $a('#eMsg').textContent = ''; show('email'); }
+      else if (t.id === 'eBack') show('welcome');
+      else if (t.dataset.emode) { S.emode = t.dataset.emode; emailMode(); }
+      else if (t.id === 'eShow') { const p = $a('#ePass'); p.type = p.type === 'password' ? 'text' : 'password'; t.textContent = p.type === 'password' ? L('Show', 'Afficher') : L('Hide', 'Masquer'); }
+      else if (t.id === 'eGo') emailGo();
+      else if (t.id === 'eForgot') emailForgot();
       else if (t.id === 'jSend') join();
       else if (t.id === 'wGo') show(null);
       else if (t.id === 'jOut' || t.id === 'aOut') F().signOut(S.auth);
@@ -1863,7 +2031,7 @@ const ACCT = (() => {
       catch (e) { S.db = F().initializeFirestore(app, { localCache: F().memoryLocalCache() }); }
     } catch (e) { return false; }
     S.on = true; document.body.classList.add('acct-on');
-    wire();
+    wire(); wireHandover();
     F().onAuthStateChanged(S.auth, u => { onUser(u).catch(() => {}); });
     return true;
   }
