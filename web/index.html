@@ -425,7 +425,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 43</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 44</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1499,7 +1499,7 @@ const I18N = (() => {
     'Days': 'Jours', 'Quick entry': 'Entrée rapide', 'Enter hours (ex. 630-315)': 'Heures (ex. 630-315)', 'Previous week': 'Semaine précédente', 'Next week': 'Semaine suivante', 'Sections': 'Sections',
     'Week': 'Semaine', 'Bank:': 'Banque :', 'added': 'ajouté', 'used': 'utilisé', 'overtime': 'temps supp.', 'short day': 'courte journée', 'no lunch': 'sans dîner', 'two sites': 'deux chantiers', 'split': 'séparée', 'weekend': 'fin de semaine', 'check': 'à vérifier', 'extra': 'extra', 'off': 'congé', 'rain': 'pluie',
     'Unknown entry.': 'Entrée non reconnue.', 'Time out of range.': 'Heure invalide.', 'Enter how many hours.': 'Entrez le nombre d’heures.', 'Pick a date.': 'Choisissez une date.',
-    'Enter hours, like 8, 7.5 or 7h30.': 'Entrez des heures, ex. 8, 7.5 ou 7h30.', 'Enter a date and a name.': 'Entrez une date et un nom.', 'Your bank is empty.': 'Votre banque est vide.',
+    'Enter hours, like 8, 7.5 or 7h30.': 'Entrez des heures, ex. 8, 7.5 ou 7h30.', 'Enter a date and a name.': 'Entrez une date et un nom.', 'Your bank is empty.': 'Votre banque est vide.', 'No week over target yet.': 'Aucune semaine au-dessus de l’objectif pour l’instant.',
     'That looks like hours, not a jobsite. Use a dash, like 630-315.': 'Ça ressemble à des heures, pas à un chantier. Mettez un tiret, ex. 630-315.',
     'Extra deleted.': 'Extra supprimé.', 'Photo added.': 'Photo ajoutée.', 'Photo deleted.': 'Photo supprimée.', 'Couldn’t add that photo.': 'Impossible d’ajouter cette photo.', 'Extras copied.': 'Extras copiés.', 'Couldn’t share.': 'Impossible de partager.',
     'Km log copied.': 'Registre copié.', 'Restored.': 'Restauré.', 'Backup copied.': 'Sauvegarde copiée.', 'Copy the text in the box.': 'Copiez le texte dans la boîte.', 'That isn’t a backup.': 'Ce n’est pas une sauvegarde.',
@@ -1574,7 +1574,7 @@ const I18N = (() => {
     [/^([\d.]+h) left$/, 'reste $1'], [/^Earned ([\d.]+h)/, 'Gagné $1'], [/ · added ([\d.]+h)/, ' · ajouté $1'], [/ · used ([\d.]+h)/, ' · utilisé $1'],
     [/^Added (.+)$/, 'Ajouté $1'], [/^Used (.+)$/, 'Utilisé $1'],
     [/^([\d.]+h) of ([\d.]+h)/, '$1 sur $2'], [/^of ([\d.]+h)/, 'sur $1'], [/ · week not finished\b/, ' · semaine pas finie'], [/ · not finished\b/, ' · pas finie'], [/ \+([\d.]+h) over\b/g, ' +$1 de plus'],
-    [/ so far — missing ([\d.]+h)\./, ' à date — il manque $1.'], [/^([\d.]+h) from your bank is added to this week\. /, '$1 de votre banque est ajouté à cette semaine. '],
+    [/ so far — missing ([\d.]+h)\./, ' à date — il manque $1.'], [/ Bank: ([\d.]+h)\./, ' Banque : $1.'], [/ Your bank is empty\.$/, ' Votre banque est vide.'], [/^([\d.]+h) from your bank is added to this week\. /, '$1 de votre banque est ajouté à cette semaine. '],
     [/^Give ([\d.]+h) back to the bank$/, 'Remettre $1 dans la banque'],
     [/^([\d.]+h) added to the bank\.$/, '$1 ajoutées à la banque.'], [/^([\d.]+h) taken from the bank\.$/, '$1 prises dans la banque.'],
     [/^([\d.]+h) from the bank added to this week\.$/, '$1 de la banque ajoutées à cette semaine.'],
@@ -1683,7 +1683,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 43;
+const APP_VER = 44;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
