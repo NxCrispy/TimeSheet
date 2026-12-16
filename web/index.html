@@ -124,6 +124,8 @@ body.noscroll{overflow:hidden}
 .bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
 .jemp{border:0;padding:0;margin:0;display:grid;gap:4px}.jemp legend{font-size:15px;color:var(--mute);margin-bottom:4px;padding:0}
 .bconf{background:var(--warnbg);border-radius:12px;padding:12px;margin-top:10px}
+#delSlot .bconf{text-align:left}
+.linkbtn.delacct{color:#d92d20;font-size:14px}
 .bemp{font-weight:700;color:var(--ink)}.bformer{margin-top:14px}.bformer summary{font-weight:700;color:var(--mute);padding:6px 4px}
 body.webapp [data-signin=apple]{display:none!important}
 .hobody{display:grid;gap:12px}.horadios{display:grid;gap:2px}
@@ -423,7 +425,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 41</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 42</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -446,6 +448,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <div id="impOut"></div>
   </div></details></section>
   <div id="bossTools2" hidden><section class="card set" style="margin-top:14px"><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button></section></div>
+  <div id="delSlot" class="acctonly" style="margin:22px 0 8px;text-align:center"></div>
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
@@ -1680,7 +1683,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 41;
+const APP_VER = 42;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2043,6 +2046,7 @@ const ACCT = (() => {
     $a('#jName').value = '';
     gate();
     watchMember(user.uid);
+    if (S.delAfter) { S.delAfter = false; S.askDel = true; showTab('setup', true); setTimeout(() => { const c = document.getElementById('delSlot'); if (c) c.scrollIntoView({ block: 'center' }); }, 300); }
     renderAcct();
   }
 
@@ -2109,6 +2113,32 @@ const ACCT = (() => {
     const { doc, updateDoc, serverTimestamp } = F();
     try { await updateDoc(doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { role: 'left', leftAt: serverTimestamp(), awayFrom: TS.addDays(today, 1) }); st.settings.solo = true; persist(); S.askLeave = false; toast(L('You left the company. Your hours stay with you.', 'Vous avez quitté la compagnie. Vos heures restent avec vous.'), false); }
     catch (e) { toast(L('Couldn’t leave. Check your connection.', 'Impossible de quitter. Vérifiez le réseau.'), false); }
+  }
+
+  /* Delete my account (Apple requires this): removes your sign-in and your saved hours. The company keeps its pay records
+     of the weeks you already worked. Firebase only lets you delete right after signing in, so we ask you to sign in again first. */
+  const recent = () => { try { return Date.now() - Date.parse(S.user.metadata.lastSignInTime) < 4 * 60 * 1000; } catch (e) { return false; } };
+  async function deleteAccount() {
+    const u = S.user; if (!u) return;
+    if (!recent()) { S.delAfter = true; S.askDel = false; toast(L('For your safety, sign in again, then tap Delete my account once more.', 'Pour votre sécurité, reconnectez-vous, puis touchez encore « Supprimer mon compte ».'), false); F().signOut(S.auth); return; }
+    const { doc, updateDoc, deleteDoc, serverTimestamp } = F();
+    const btn = $a('#aDelYes'); if (btn) btn.disabled = true;
+    try {
+      S.unsubs.forEach(x => { try { x(); } catch (e) {} }); S.unsubs = []; ref = null; clearTimeout(saveT);
+      if (S.member && ['worker', 'pending'].includes(S.member.role))
+        await updateDoc(doc(S.db, 'companies', COMPANY, 'members', u.uid), { role: 'left', leftAt: serverTimestamp(), awayFrom: TS.addDays(today, 1), deleted: true }).catch(() => {});
+      await deleteDoc(doc(S.db, 'users', u.uid, 'private', 'state'));
+      await F().deleteUser(u);
+      st = normalize(null); const p = JSON.stringify({ at: Date.now(), state: st });
+      nativePost('store', p); try { localStorage.setItem(LS, p); } catch (e) {}
+      S.askDel = false; render();
+      toast(L('Your account was deleted.', 'Votre compte a été supprimé.'), false);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      if (e && e.code === 'auth/requires-recent-login') { S.delAfter = true; S.askDel = false; toast(L('Sign in again, then tap Delete my account once more.', 'Reconnectez-vous, puis touchez encore « Supprimer mon compte ».'), false); F().signOut(S.auth); return; }
+      toast(L('Couldn’t delete. Check your connection.', 'Impossible de supprimer. Vérifiez le réseau.'), false);
+      startSync(u.uid);
+    }
   }
 
   async function join() {
@@ -2213,6 +2243,10 @@ const ACCT = (() => {
       <div class="bar" style="margin:8px 0 0">${inC ? (isBoss ? '' : `<button class="btn small ghost" type="button" id="aLeave">${L('Leave company', 'Quitter la compagnie')}</button>`) : `<button class="btn small vest" type="button" id="aJoin">${L('Join a company', 'Rejoindre une compagnie')}</button>`}<button class="btn small ghost" type="button" id="aOut">${L('Sign out', 'Déconnexion')}</button></div>
       ${S.askLeave ? `<div class="bconf"><b>${L('Leave ' + COMPANY_NAME + '?', 'Quitter ' + COMPANY_NAME + ' ?')}</b><p class="hint" style="margin:4px 0 8px">${L('You keep all your hours and can keep using the app on your own. Your boss keeps a copy of the weeks you already worked and stops seeing anything new.', 'Vous gardez toutes vos heures et pouvez continuer à utiliser l’app seul. Votre boss garde une copie des semaines déjà travaillées et ne voit plus rien de nouveau.')}</p><div class="bar" style="margin:0"><button class="btn small danger" type="button" id="aLeaveYes">${L('Yes, leave', 'Oui, quitter')}</button><button class="btn small ghost" type="button" id="aLeaveNo">${L('Cancel', 'Annuler')}</button></div></div>` : ''}
       ${isBoss ? `<p class="hint" style="margin:6px 0 0">${L('To leave, hand over the boss role first.', 'Pour quitter, passez d’abord le rôle de boss.')}</p>` : ''}` : '';
+    const ds = document.getElementById('delSlot');
+    if (ds) ds.innerHTML = u ? `<div><button class="linkbtn delacct" type="button" id="aDel">${L('Delete my account', 'Supprimer mon compte')}</button></div>
+      ${S.askDel ? (isBoss ? `<div class="bconf"><b>${L('You’re the boss', 'Vous êtes le boss')}</b><p class="hint" style="margin:4px 0 8px">${L('Hand over the boss role to someone else before deleting your account.', 'Passez le rôle de boss à quelqu’un d’autre avant de supprimer votre compte.')}</p><div class="bar" style="margin:0"><button class="btn small ghost" type="button" id="aDelNo">OK</button></div></div>`
+        : `<div class="bconf"><b>${L('Delete your account?', 'Supprimer votre compte ?')}</b><p class="hint" style="margin:4px 0 8px">${L('Your sign-in and all your saved hours, extras and banked hours are deleted for good. This can’t be undone.' + (inC ? ' ' + COMPANY_NAME + ' keeps its pay records of the weeks you already worked.' : ''), 'Votre connexion et toutes vos heures, extras et heures en banque sont supprimés pour de bon. Impossible d’annuler.' + (inC ? ' ' + COMPANY_NAME + ' garde ses dossiers de paie des semaines déjà travaillées.' : ''))}</p><div class="bar" style="margin:0"><button class="btn small danger" type="button" id="aDelYes">${L('Yes, delete', 'Oui, supprimer')}</button><button class="btn small ghost" type="button" id="aDelNo">${L('Cancel', 'Annuler')}</button></div></div>`) : ''}` : '';
     const boss = m && m.role === 'boss';
     $a('#bossTools').hidden = !boss; $a('#bossTools2').hidden = !boss;
     // the boss manages the jobsite list in Boss tools; workers see it (read only) under Everyday
@@ -2251,6 +2285,9 @@ const ACCT = (() => {
       else if (t.id === 'aLeave') { S.askLeave = true; renderAcct(); }
       else if (t.id === 'aLeaveNo') { S.askLeave = false; renderAcct(); }
       else if (t.id === 'aLeaveYes') leave();
+      else if (t.id === 'aDel') { S.askDel = true; renderAcct(); }
+      else if (t.id === 'aDelNo') { S.askDel = false; renderAcct(); }
+      else if (t.id === 'aDelYes') deleteAccount();
       else if (t.id === 'aJoin') { S.joinOpen = true; $a('#jName').value = (S.member && S.member.name) || ''; show('join'); }
       else if (t.id === 'jSolo') { st.settings.solo = true; persist(); S.joinOpen = false; show(null); renderAcct(); }
       else if (t.id === 'aNameSave') { const v = $a('#aName').value.trim(); if (v.split(/\s+/).length < 2) { toast(L('Enter your first and last name.', 'Entrez votre prénom et votre nom.'), false); return; } S.editName = false; F().updateDoc(F().doc(S.db, 'companies', COMPANY, 'members', S.user.uid), { name: v }).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false)); }
