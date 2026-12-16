@@ -103,6 +103,7 @@ section.card>.arow:first-child{border-top:0}
 .bbar{height:6px;background:var(--line);border-radius:3px;margin-top:5px;width:84px}.bbar i{display:block;height:6px;border-radius:3px;background:var(--ink)}
 .bwarn{color:var(--warn)}.bplus{color:var(--ok)}.bminus{color:var(--warn)}
 .bdemo{font-size:11px;font-weight:700;background:var(--line);color:var(--mute);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.bx2row{display:flex;align-items:center;gap:10px;margin-top:6px}.bx2{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--mute)}.bx2.on{background:var(--vest);border-color:var(--vest);color:var(--vink)}.bx2row input{width:4em;padding:4px 6px;font-size:14px}.arow.bx2day{align-items:flex-start}
 .bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
 .bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
@@ -119,6 +120,7 @@ body.webapp [data-signin=apple]{display:none!important}
 .hohold::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:rgba(0,0,0,.22)}
 .hohold span{position:relative}
 .pwrow{display:flex;gap:10px;align-items:center}.pwrow input{flex:1}
+.bmail{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin:0}.bmailto{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
@@ -399,7 +401,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
   </div></details></section>
   <section class="card set"><details class="fold"><summary>Import past weeks</summary><div class="fbody">
-    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;Hôpital&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
+    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;NCH&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
     <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
     <div id="impOut"></div>
   </div></details></section>
@@ -1415,7 +1417,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1600,9 +1602,12 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const LS = 'carpenter-timesheet-v1';
 const toMin = v => { if (!v) return null; const [h, m] = v.split(':').map(Number); return h * 60 + m; };
 const fromMin = m => m == null ? '' : TS.h24(m);
+const COMPANY_SITES = ['NCH', 'La Fourmilière'], COMPANY_SITES_V = 1;
 function normalize(o) {
   const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
   if (!o || !Array.isArray(o.siteList)) { r.siteList = []; r.sites.forEach(c => TS.addKnownSite(r, c.site)); Object.values(r.entries).forEach(en => (en.blocks || []).forEach(b => TS.addKnownSite(r, b.site))); }
+  // NÏVA jobsites everyone starts with (added once; bump COMPANY_SITES_V to add new ones later). Not for people using the app without a company.
+  if (!r.settings.solo && (r.settings.coSites || 0) < COMPANY_SITES_V) { COMPANY_SITES.forEach(n => TS.addKnownSite(r, n)); r.settings.coSites = COMPANY_SITES_V; }
   return r;
 }
 let localAt = 0;
@@ -1621,7 +1626,7 @@ async function copyText(t) {
   if (NATIVE && window.webkit.messageHandlers.copy) return nativePost('copy', t);
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
 }
-let st = loadLocal() || TS.emptyState();
+let st = loadLocal() || normalize(null);
 // The old "No break taken" box stored pmBreak 'yes'; it meant the skipped morning break.
 // Km tracking removed from the app (saved km data is kept, just not shown).
 if (st.settings.km && st.settings.km.on) st.settings.km = { on: false };
@@ -2880,13 +2885,13 @@ const BOSS = (() => {
   const B = { on: false, real: {}, people: {}, wk: null, mode: 'hours', sel: null, selWk: null, payWk: null, payYear: null, payMonth: null };
 
   /* ----- demo crew: 4 made-up workers, the last 8 weeks, always the same ----- */
-  const SECTOR = { 'Hôpital': L('Institutional and commercial', 'Institutionnel et commercial'), 'École': L('Institutional and commercial', 'Institutionnel et commercial'), 'Condos Laval': L('Residential', 'Résidentiel') };
+  const SECTOR = { 'NCH': L('Institutional and commercial', 'Institutionnel et commercial'), 'École': L('Institutional and commercial', 'Institutionnel et commercial'), 'Condos Laval': L('Residential', 'Résidentiel') };
   function demoCrew() {
     const people = [
-      { uid: 'demo1', name: 'Alex Roy', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '1234567', sites: ['Hôpital', 'École'] },
+      { uid: 'demo1', name: 'Alex Roy', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '1234567', sites: ['NCH', 'École'] },
       { uid: 'demo2', name: 'Kevin Gagnon', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '2345678', sites: ['École'], employer: 'Coffrage Laval inc.' },
       { uid: 'demo3', name: 'Marc Tremblay', trade: L('Carpenter-joiner (apprentice)', 'Charpentier-menuisier (apprenti)'), ccq: '3456789', sites: ['École', 'Condos Laval'] },
-      { uid: 'demo4', name: 'Sam Leblanc', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '4567890', sites: ['Hôpital'] },
+      { uid: 'demo4', name: 'Sam Leblanc', trade: L('Carpenter-joiner', 'Charpentier-menuisier'), ccq: '4567890', sites: ['NCH'] },
     ];
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const pick = a => a[Math.floor(rnd() * a.length)];
@@ -2935,12 +2940,21 @@ const BOSS = (() => {
   const wkShort = sun => { const e = TS.addDays(sun, 6), m = MO[LANG === 'fr' ? 'fr' : 'en'], a = +sun.slice(8), b = +e.slice(8), ma = m[+sun.slice(5, 7) - 1], mb = m[+e.slice(5, 7) - 1]; return LANG === 'fr' ? (ma === mb ? `${a} au ${b} ${mb}` : `${a} ${ma} au ${b} ${mb}`) : (ma === mb ? `${ma} ${a} – ${b}` : `${ma} ${a} – ${mb} ${b}`); };
   const dayLbl = d => LANG === 'fr' ? TS.frDate(d) : TS.enDate(d);
   const lastLocked = () => { let s = TS.weekStart(today); while (!lockOf(s)) s = TS.addDays(s, -7); return s; };
+  const dblAll = () => (st.settings.dbl = st.settings.dbl || {});
+  const dblOf = (uid, date) => ((st.settings.dbl || {})[uid] || {})[date] || 0;   // minutes paid double that day, -1 = whole day
+  function setDbl(uid, date, min) { const a = dblAll(); a[uid] = a[uid] || {}; if (min) a[uid][date] = min; else delete a[uid][date]; persist(); }
+  // Bank balance after double time: hours paid x2 come out of what would have gone to the bank.
+  function bankFix(p) { let fix = 0; const days = (st.settings.dbl || {})[p.uid] || {}; for (const sun of new Set(Object.keys(days).map(TS.weekStart))) { const i = weekInfo(p, sun); fix += i.overRaw - i.over; } return fix; }
   function weekInfo(p, sun) {
     const w = TS.calcWeek(p.st, sun), used = TS.weekBankUse(p.st, sun) || 0;
     const sites = TS.weekSites(p.st, sun);
     const missing = w.days.filter(d => { const k = TS.dow(d.date); return k >= 1 && k <= 5 && d.date < today && !d.entry && !d.ferie && !d.vac; }).length;
     const ex = TS.extrasForWeek(p.st, sun);
-    return { w, used, sites, missing, ex, worked: w.total, paid: Math.min(w.target, w.total + used), over: Math.max(0, w.total - w.target), exMin: ex.reduce((a, x) => a + TS.extraTotal(x), 0) };
+    // Double time: days the boss marked (kept in the boss's settings). Those hours are paid x2 and don't go to the bank.
+    const dbl = {}; let dblMin = 0;
+    for (const d of w.days) { const m0 = dblOf(p.uid, d.date), m = m0 < 0 ? 1e9 : m0; if (m && d.entry && d.entry.kind === 'work' && d.calc) { dbl[d.date] = Math.min(m, d.calc.paid); dblMin += dbl[d.date]; } }
+    const rest = w.total - dblMin, over = Math.max(0, rest - w.target);
+    return { w, used, sites, missing, ex, worked: w.total, dbl, dblMin, reg: rest - over, paid: Math.min(w.target, w.total + used), over, overRaw: Math.max(0, w.total - w.target), exMin: ex.reduce((a, x) => a + TS.extraTotal(x), 0) };
   }
 
   /* ----- Crew tab ----- */
@@ -2955,7 +2969,7 @@ const BOSS = (() => {
     let tot = 0, totBank = 0;
     const former = list.filter(p => p.former);
     const rows = list.filter(p => !p.former).map(p => {
-      const i = weekInfo(p, sun), bal = TS.bank(p.st).balance; tot += i.worked; totBank += bal;
+      const i = weekInfo(p, sun), bal = TS.bank(p.st).balance - bankFix(p); tot += i.worked; totBank += bal;
       const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [p.employer && p.employer !== NIVA ? `<span class="bemp">${e2(p.employer)}</span>` : '', i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       const right = B.mode === 'hours'
         ? `<b>${hs(i.worked)}</b><div class="bbar"><i style="width:${Math.min(100, i.worked / (i.w.target || 2400) * 100)}%"></i></div>`
@@ -2982,15 +2996,21 @@ const BOSS = (() => {
         if (!e) right = d.ferie ? `<span class="hint">${L('Holiday', 'Férié')}</span>` : d.vac ? `<span class="hint">${L('Vacation', 'Vacances')}</span>` : d.date < today ? `<span class="bwarn">${L('Not logged', 'Pas entré')}</span>` : '<span class="hint">—</span>';
         else if (e.kind !== 'work') right = `<span class="hint">${e.kind === 'rain' ? L('Rain', 'Pluie') : L('Off', 'Congé')}</span>`;
         else { right = `<b>${hs(d.calc ? d.calc.paid : 0)}</b>`; sub = e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site || TS.siteAt(p.st, d.date) ? ' · ' + e2(b.site || TS.siteAt(p.st, d.date)) : ''}`).join(', '); }
-        h += `<div class="arow"><div><b>${e2(dayLbl(d.date))}</b><div class="hint">${sub}</div></div>${right}</div>`;
+        let x2 = '';
+        if (e && e.kind === 'work' && d.calc && d.calc.paid) {
+          const m = i.dbl[d.date] || 0, on = m > 0;
+          x2 = `<div class="bx2row"><button type="button" class="bx2 ${on ? 'on' : ''}" data-bx2="${d.date}" aria-pressed="${on}">${on ? '✓ ' : ''}${L('Double time', 'Temps double')}</button>${on ? `<label class="hint">${L('hours', 'heures')} <input data-bx2h="${d.date}" inputmode="decimal" value="${h2(m)}"></label>` : ''}</div>`;
+        }
+        h += `<div class="arow${x2 ? ' bx2day' : ''}"><div><b>${e2(dayLbl(d.date))}</b><div class="hint">${sub}</div>${x2}</div>${right}</div>`;
       }
+      if (i.dblMin || i.overRaw) h += `<div class="arow"><span>${L('Regular', 'Régulier')} ${hs(i.reg)}${i.dblMin ? ` · <b>${L('Double time', 'Temps double')} ${hs(i.dblMin)}</b>` : ''}</span><span class="hint">${L('To the bank', 'En banque')} ${hs(i.over)}</span></div>`;
       if (i.used) h += `<div class="arow"><span>${L('Bank hours used', 'Heures de banque utilisées')}</span><b>+${hs(i.used)}</b></div>`;
       h += `</section>`;
       if (i.ex.length) h += `<div class="grp">Extras</div><section class="card">${i.ex.map(x => `<div class="arow"><div><b>${e2(dayLbl(x.date))} · ${TS.h24(x.start)}–${TS.h24(x.end)}</b><div class="hint">${e2(x.desc || '')}${x.site ? ' · ' + e2(x.site) : ''}</div></div><b>${hs(TS.extraTotal(x))}</b></div>`).join('')}</section>`;
       h += `<p class="hint" style="text-align:center"><button type="button" class="linkbtn" data-bpw="">${L('All weeks', 'Toutes les semaines')}</button></p>`;
     } else {
       const i = weekInfo(p, cur);
-      h += `<div class="bstats"><div class="card"><div class="hint">${L('This week', 'Cette semaine')}</div><b>${hs(i.worked)}</b></div><div class="card"><div class="hint">${L('In the bank', 'En banque')}</div><b>${hs(bk.balance)}</b></div></div>`;
+      h += `<div class="bstats"><div class="card"><div class="hint">${L('This week', 'Cette semaine')}</div><b>${hs(i.worked)}</b></div><div class="card"><div class="hint">${L('In the bank', 'En banque')}</div><b>${hs(bk.balance - bankFix(p))}</b></div></div>`;
       const suns = [...new Set(Object.keys(p.st.entries).map(TS.weekStart))].sort().reverse();
       h += `<div class="grp">${L('Weeks', 'Semaines')}</div><section class="card">${suns.map(sun => { const w = TS.calcWeek(p.st, sun); return `<button type="button" class="arow bper" data-bpw="${sun}"><span>${e2(wkShort(sun))}</span><span><b>${hs(w.total)}</b> <span class="bpill ${lockOf(sun) ? '' : 'open'}">${lockOf(sun) ? L('Locked', 'Verrouillée') : L('Open', 'Ouverte')}</span> ›</span></button>`; }).join('') || `<p class="hint">${L('No hours yet.', 'Aucune heure pour l’instant.')}</p>`}</section>`;
       const hist = bk.history.slice().reverse().slice(0, 12);
@@ -3017,12 +3037,20 @@ const BOSS = (() => {
     if (!B.on) return;
     const n = crew().length;
     $b('#bossPay').innerHTML = `
+      <div class="grp">${L('Email for the accountant', 'Courriel pour la comptable')}</div>
+      <section class="card bfile">
+        <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
+        <div class="bmailto"><label class="stack-l">${L('Name', 'Nom')}<input data-acct="acctName" value="${e2(st.settings.acctName || '')}" placeholder="Stéphanie"></label><label class="stack-l">${L('Email', 'Courriel')}<input data-acct="acctEmail" type="email" inputmode="email" autocapitalize="off" value="${e2(st.settings.acctEmail || '')}" placeholder="comptable@exemple.ca"></label></div>
+        <p class="hint" style="margin:0">${L('Office hours: start 7h, lunch 12h–12h30, paid break included.', 'Heures de bureau : début 7h, dîner 12h–12h30, pause payée incluse.')}</p>
+        <pre class="bmail" data-noi18n>${e2(accountantEmail(B.payWk))}</pre>
+        <div class="bar" style="margin:0"><button type="button" class="abig vestb" data-mail="send" style="flex:1">${L('Send by email', 'Envoyer par courriel')}</button><button type="button" class="btn ghost" data-mail="copy">${L('Copy', 'Copier')}</button></div>
+      </section>
       <div class="grp">${L('Make a file', 'Faire un fichier')}</div>
-      <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Hours to pay, extras and every day', 'Heures à payer, extras et chaque journée')} · ${n} ${L('workers', 'employés')}</div></div>
+      <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Office hours, double time and extras by jobsite — no bank', 'Heures de bureau, temps double et extras par chantier — sans banque')} · ${n} ${L('workers', 'employés')}</div></div>
         <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
         ${lockOf(B.payWk) ? '' : `<p class="hint bwarn" style="margin:0">${L('This week isn’t locked yet — hours can still change.', 'Cette semaine n’est pas encore verrouillée — les heures peuvent encore changer.')}</p>`}
         <button type="button" class="abig vestb" data-xl="acct">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
-      <section class="card bfile"><div><b>${L('Banked hours', 'Banque d’heures')}</b><div class="hint">${L('Everyone’s bank, week by week, and where the hours came from', 'La banque de chacun, semaine par semaine, et d’où viennent les heures')}</div></div>
+      <section class="card bfile"><div><b>${L('Banked hours', 'Banque d’heures')}</b><div class="hint">${L('Everyone’s bank week by week and where the hours came from', 'La banque de chacun semaine par semaine et d’où viennent les heures')}</div></div>
         <div class="bpick"><button type="button" class="bnav" data-py="-1">‹</button><span>${B.payYear}</span><button type="button" class="bnav" data-py="1" ${B.payYear >= +today.slice(0, 4) ? 'disabled' : ''}>›</button></div>
         <button type="button" class="abig vestb" data-xl="bank">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
       <section class="card bfile"><div><b>${L('CCQ monthly report', 'Rapport mensuel CCQ')}</b><div class="hint">${L('Hours per worker, trade, sector and jobsite for the month', 'Heures par employé, métier, secteur et chantier pour le mois')}</div></div>
@@ -3031,49 +3059,147 @@ const BOSS = (() => {
         <p class="hint" style="margin:0">${L('A sheet to help fill in the CCQ report online. Check it before you submit.', 'Une feuille pour aider à remplir le rapport de la CCQ en ligne. Vérifiez-la avant d’envoyer.')}</p></section>`;
   }
 
-  const FRD = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-  function fileAccountant(sun) {
-    const sum = [['Employé', 'Employeur', 'Métier', 'Heures travaillées', 'Banque utilisée', 'Total à payer', 'Ajouté à la banque', 'Extras (h)', 'Chantiers']];
-    const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Début', 'Fin', 'Heures', 'Note']];
-    const ex = [['Employé', 'Date', 'Chantier', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
-    for (const p of crew().sort((a, b) => (a.employer === NIVA ? 0 : 1) - (b.employer === NIVA ? 0 : 1) || a.employer.localeCompare(b.employer))) {
-      const i = weekInfo(p, sun);
-      if (p.former && !i.worked && !i.used) continue;
-      sum.push([p.name, p.employer, p.trade || '', h2(i.worked), h2(i.used), h2(i.paid), h2(i.over), h2(i.exMin), i.sites.join(', ')]);
-      for (const d of i.w.days) {
-        const e = d.entry, k = TS.dow(d.date);
-        if (e && e.kind === 'work') e.blocks.forEach((b, bi) => det.push([p.name, d.date, FRD[k], b.site || TS.siteAt(p.st, d.date) || '', TS.h24(b.start), TS.h24(b.end), bi === 0 ? h2(d.calc ? d.calc.paid : 0) : '', '']));
-        else if (k >= 1 && k <= 5) det.push([p.name, d.date, FRD[k], '', '', '', 0, e ? (e.kind === 'rain' ? 'Pluie' : 'Congé') : d.ferie ? 'Férié' : d.vac ? 'Vacances de la construction' : 'Pas entré']);
+
+  /* ----- the weekly email to the accountant, in the same layout the boss already sends ----- */
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  const hm = m => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`; };
+  const semDu = sun => { const e = TS.addDays(sun, 6), d1 = +sun.slice(8), d2 = +e.slice(8), m1 = MOIS[+sun.slice(5, 7) - 1], m2 = MOIS[+e.slice(5, 7) - 1]; return `SEM du ${d1} ${m1} au ${d2} ${m2}`; };
+  const hh = m => `${Math.round(m / 60 * 100) / 100}h`;
+  function blockText(b, e, single) {
+    // a lunch with times inside this block is written as two parts: 7h à 12h 12h30 à 16h15
+    const l = e.lunch || {};
+    if (single && l.mode === 'times' && l.start > b.start && l.end < b.end) return `${hm(b.start)} à ${hm(l.start)} ${hm(l.end)} à ${hm(b.end)}`;
+    return `${hm(b.start)} à ${hm(b.end)}`;
+  }
+  /* Office hours for the accountant: every day starts at 7h, lunch is 12h to 12h30, and the end time gives the hours worked.
+     6h30–15h15 (8.5h) is written 7h à 12h 12h30 à 16h (8.5h). A day on two jobsites is cut in the same order. */
+  const accounting = () => true;   // always office hours for the accountant
+  const OFFICE = { start: 420, lunch: 720, lunchEnd: 750 };
+  function officeLines(parts) {
+    let t = OFFICE.start; const lines = [];
+    for (const p of parts) {
+      let left = Math.max(0, p.min); const segs = [];
+      while (left > 0) {
+        if (t >= OFFICE.lunch && t < OFFICE.lunchEnd) t = OFFICE.lunchEnd;
+        const stop = t < OFFICE.lunch ? Math.min(OFFICE.lunch, t + left) : t + left;
+        segs.push(`${hm(t)} à ${hm(stop)}`); left -= stop - t; t = stop;
       }
-      if (i.used) det.push([p.name, '', '', '', '', '', h2(i.used), 'Heures de banque utilisées']);
-      det.push([{ v: p.name, b: true }, '', '', '', '', { v: 'Total', b: true }, { v: h2(i.paid), b: true }, '']);
-      for (const x of i.ex) ex.push([p.name, x.date, x.site || '', TS.h24(x.start), TS.h24(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
+      lines.push({ t: segs.join(' ') || `${hm(t)} à ${hm(t)}`, min: p.min, site: p.site, x2: !!p.x2 });
     }
-    const t = sum.slice(1); sum.push([{ v: 'TOTAL', b: true }, '', '', ...[3, 4, 5, 6, 7].map(c => ({ v: Math.round(t.reduce((a, r) => a + (+r[c] || 0), 0) * 100) / 100, b: true })), '']);
-    return { name: `NIVA_Paie_${sun}.xlsx`, data: TS.xlsx([{ name: 'Résumé', widths: [22, 24, 24, 18, 16, 14, 18, 11, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 8, 8, 9, 26], rows: det }, { name: 'Extras', widths: [22, 12, 20, 8, 8, 11, 9, 44], rows: ex }]) };
+    return lines;
+  }
+  function dayParts(p, d, cut, dbl, bankMin) {
+    const e = d.entry, blocks = (e && e.kind === 'work' ? e.blocks : []).slice().sort((a, b) => a.start - b.start), site0 = TS.siteAt(p.st, d.date) || '';
+    const per = (d.calc && d.calc.blocks) || [], paid = d.calc ? d.calc.paid : 0, parts = [];
+    blocks.forEach((b, bi) => { const site = b.site || site0, m = per[bi] && per[bi].paid != null ? per[bi].paid : b.end - b.start; const last = parts[parts.length - 1]; if (last && last.site === site) last.min += m; else parts.push({ site, min: m }); });
+    const fix = parts.reduce((a, x) => a + x.min, 0) - paid; if (parts.length) parts[parts.length - 1].min -= fix;
+    // Order of the day: regular hours first, then the hours paid double at the end.
+    // cut: regular minutes taken off (hours over the week target go to the bank, not on the books).
+    const tot = parts.reduce((a, x) => a + x.min, 0), x2 = Math.min(dbl || 0, tot), reg = Math.max(0, tot - x2 - (cut || 0));
+    const out = []; let regLeft = reg, skip = tot - x2 - reg;
+    for (const x of parts) { let m = x.min;
+      const r = Math.min(m, regLeft); if (r > 0) out.push({ site: x.site, min: r }); regLeft -= r; m -= r;
+      const s2 = Math.min(m, skip); skip -= s2; m -= s2;
+      if (m > 0) out.push({ site: x.site, min: m, x2: true }); }
+    // Bank hours used are written as regular office hours at the shop, after the regular hours (like the boss does it).
+    if (bankMin > 0) { const at = out.findIndex(x => x.x2); out.splice(at < 0 ? out.length : at, 0, { site: BANK_SITE, min: bankMin, bank: true }); }
+    return officeLines(out);
+  }
+  function accountantEmail(sun) {
+    const name = (st.settings.acctName || '').trim();
+    const out = [`${name ? 'Allo ' + name : 'Bonjour'}, voici les heures de la ${semDu(sun)}`, ''];
+    for (const p of crew()) {
+      const bw = bookWeek(p, sun), i = bw.i;
+      if (!i.w.days.some(d => d.entry) && !i.used && !i.ex.length) continue;   // nothing logged that week
+      out.push(p.name, '');
+      if (i.sites.length) out.push(i.sites.join(' et '), '');
+      for (const { d, e, k, lines } of bw.days) {
+        if (k === 0 || (k === 6 && !lines.length)) continue;
+        if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : 'off'}`, ''); continue; }
+        lines.forEach((ln, li) => out.push(`${li === 0 ? JOURS[k] + ' : ' : '          '}${ln.t} (${hh(ln.min)})${ln.site ? ' ' + ln.site : ''}${ln.x2 ? ' — temps double' : ''}`));
+        out.push('');
+      }
+      if (i.ex.length) { out.push('Extras :'); for (const x of i.ex) out.push(`  ${JOURS[TS.dow(x.date)]} ${+x.date.slice(8)} : ${hm(x.start)} à ${hm(x.end)} (${hh(TS.extraTotal(x))})${x.workers > 1 ? ' x' + x.workers + ' gars' : ''}${x.site ? ' ' + x.site : ''}${x.desc ? ' — ' + x.desc : ''}`); out.push(''); }
+      out.push(`Total de la semaine : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), '', '');
+    }
+    out.push('Merci');
+    return out.join('\n').replace(/\n{4,}/g, '\n\n\n');
+  }
+
+  const FRD = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  /* By the book, shared by the email and the accountant file:
+     - office hours (7h start, lunch 12h–12h30), regular hours capped at the week target (the rest goes to the bank)
+     - days the boss marked double time
+     - bank hours used go on days with no work (rain, off, not logged), earliest first, as SHOP; any left over go on the last day worked */
+  const BANK_SITE = 'SHOP', FULL_DAY = 510;
+  function bankDays(i) {
+    const out = {}; let left = i.paid - i.reg; if (left <= 0) return out;
+    for (const d of i.w.days) { const k = TS.dow(d.date); if (left <= 0) break; if (k < 1 || k > 5 || d.ferie || d.vac || (d.entry && d.entry.kind === 'work')) continue; const t = Math.min(left, FULL_DAY); out[d.date] = t; left -= t; }
+    if (left > 0) { const wd = i.w.days.filter(d => d.entry && d.entry.kind === 'work').pop() || i.w.days[5]; out[wd.date] = (out[wd.date] || 0) + left; }
+    return out;
+  }
+  function bookWeek(p, sun) {
+    const i = weekInfo(p, sun), cuts = bookCuts(i), bank = bankDays(i);
+    const days = i.w.days.map(d => ({ d, k: TS.dow(d.date), e: d.entry, lines: (d.entry && d.entry.kind === 'work') || bank[d.date] ? dayParts(p, d, cuts[d.date], i.dbl[d.date], bank[d.date]) : [] }));
+    return { i, days, reg: i.reg + Object.values(bank).reduce((a, m) => a + m, 0), x2: i.dblMin };
+  }
+  /* Accountant file: strictly by the book. Office hours only, capped at the week target.
+     No banked hours, no extras (those are in the bank file). */
+  function bookCuts(i) {   // minutes to take off each day, from Friday backwards, so the days add up to the target
+    const cuts = {}; let left = i.over;
+    for (const d of i.w.days.slice().reverse()) { if (left <= 0) break; if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue; const t = Math.min(left, d.calc.paid - (i.dbl[d.date] || 0)); if (t > 0) { cuts[d.date] = t; left -= t; } }
+    return cuts;
+  }
+  function fileAccountant(sun) {
+    const sum = [['Employé', 'Employeur', 'Métier', 'Heures régulières', 'Temps double', 'Chantiers']];
+    const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Heures de bureau', 'Début', 'Fin', 'Heures', 'Taux']];
+    for (const p of crew().sort((a, b) => (a.employer === NIVA ? 0 : 1) - (b.employer === NIVA ? 0 : 1) || a.employer.localeCompare(b.employer))) {
+      const bw = bookWeek(p, sun), i = bw.i;
+      if (!i.worked && !i.used && !i.ex.length) continue;   // nothing logged this week: leave them out (same as the email)
+      const book = bw.reg;
+      if (det.length > 1) det.push([]);
+      sum.push([p.name, p.employer, p.trade || '', h2(book), h2(i.dblMin), i.sites.join(', ')]);
+      for (const { d, e, k, lines } of bw.days) {
+        if (lines.length) lines.forEach(ln => { const segs = ln.t.split(' à '); det.push([p.name, d.date, FRD[k], ln.site, ln.t, segs[0], segs[segs.length - 1].split(' ').pop(), h2(ln.min), ln.x2 ? { v: 'Temps double', b: true } : 'Régulier']); });
+        else if (k >= 1 && k <= 5) det.push([p.name, d.date, FRD[k], '', '', '', '', 0, e && e.kind === 'rain' ? 'Pluie' : e && e.kind !== 'work' ? 'Congé' : d.ferie ? 'Férié' : d.vac ? 'Vacances de la construction' : e ? '' : 'Pas entré']);
+      }
+      det.push([{ v: p.name, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(book), b: true }, 'Régulier']);
+      if (i.dblMin) det.push(['', '', '', '', '', '', '', { v: h2(i.dblMin), b: true }, { v: 'Temps double', b: true }]);
+    }
+    // Extras: by the book, grouped by jobsite, with a total per jobsite.
+    const exs = []; for (const p of crew()) for (const x of weekInfo(p, sun).ex) exs.push({ p, x, site: x.site || TS.siteAt(p.st, x.date) || '' });
+    const ex = [['Chantier', 'Employé', 'Date', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
+    for (const site of [...new Set(exs.map(e => e.site))].sort((a, b) => a.localeCompare(b))) {
+      const list = exs.filter(e => e.site === site).sort((a, b) => a.x.date < b.x.date ? -1 : 1);
+      if (ex.length > 1) ex.push([]);
+      for (const { p, x } of list) ex.push([site, p.name, x.date, hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
+      ex.push([{ v: site || '—', b: true }, '', '', '', '', { v: 'Total', b: true }, { v: h2(list.reduce((a, e) => a + TS.extraTotal(e.x), 0)), b: true }, '']);
+    }
+    const t = sum.slice(1), tc = c => ({ v: Math.round(t.reduce((a, r) => a + (+r[c] || 0), 0) * 100) / 100, b: true }); sum.push([{ v: 'TOTAL', b: true }, '', '', tc(3), tc(4), '']);
+    return { name: `NIVA_Paie_${sun}.xlsx`, data: TS.xlsx([{ name: 'Résumé', widths: [22, 24, 30, 17, 14, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 26, 8, 8, 9, 14], rows: det }, ...(ex.length > 1 ? [{ name: 'Extras par chantier', widths: [20, 22, 12, 8, 8, 11, 9, 44], rows: ex }] : [])]) };
   }
   function fileBank(year) {
-    const sum = [['Employé', 'Employeur', `Solde au 1er janv. ${year}`, 'Ajouté', 'Utilisé', 'Solde actuel']];
-    const det = [['Employé', 'Semaine du', 'Heures travaillées', 'Objectif', 'Ajouté', 'Utilisé', 'Solde', 'Chantiers d’où viennent les heures']];
+    const sum = [['Employé', 'Employeur', `Solde au 1er janv. ${year}`, 'Ajouté', 'Payé temps double', 'Utilisé', 'Solde actuel']];
+    const det = [['Employé', 'Semaine du', 'Heures travaillées', 'Objectif', 'Payé temps double', 'Ajouté', 'Utilisé', 'Solde', 'Chantiers d’où viennent les heures']];
     const y0 = `${year}-01-01`, y1 = `${year}-12-31`;
     for (const p of crew()) {
       const bk = TS.bank(p.st);
       const before = bk.history.filter(it => it.date < y0).reduce((a, it) => a + (it.type === 'use' ? -it.minutes : it.minutes), 0);
-      const inY = bk.history.filter(it => it.date >= y0 && it.date <= y1);
-      const add = inY.filter(it => it.type !== 'use').reduce((a, it) => a + it.minutes, 0), use = inY.filter(it => it.type === 'use').reduce((a, it) => a + it.minutes, 0);
-      if (p.former && !before && !add && !use) continue;
-      sum.push([p.name, p.employer, h2(before), h2(add), h2(use), h2(before + add - use)]);
-      let bal = before;
+      const use = bk.history.filter(it => it.date >= y0 && it.date <= y1 && it.type === 'use').reduce((a, it) => a + it.minutes, 0);
+      const rows = []; let bal = before, add = 0, x2 = 0;
       const suns = [...new Set(Object.keys(p.st.entries).map(TS.weekStart))].filter(s => s.slice(0, 4) === String(year) || TS.addDays(s, 6).slice(0, 4) === String(year)).sort();
       for (const s of suns) {
-        const w = TS.calcWeek(p.st, s), over = Math.max(0, w.total - w.target), used = TS.weekBankUse(p.st, s) || 0;
-        if (!over && !used) continue;
-        bal += over - used;
-        const src = over ? (bk.weeks.find(x => x.sun === s) || { days: [] }).days.map(d => TS.siteAt(p.st, d.date) || ((p.st.entries[d.date] || {}).blocks || [{}])[0].site || '').filter(Boolean) : [];
-        det.push([p.name, s, h2(w.total), h2(w.target), h2(over), h2(used), h2(bal), [...new Set(src.length ? src : TS.weekSites(p.st, s))].join(', ')]);
+        const i = weekInfo(p, s);
+        if (!i.over && !i.used && !i.dblMin) continue;
+        bal += i.over - i.used; add += i.over; x2 += i.dblMin;
+        const src = i.over ? (bk.weeks.find(x => x.sun === s) || { days: [] }).days.map(d => TS.siteAt(p.st, d.date) || ((p.st.entries[d.date] || {}).blocks || [{}])[0].site || '').filter(Boolean) : [];
+        rows.push([p.name, s, h2(i.worked), h2(i.w.target), h2(i.dblMin), h2(i.over), h2(i.used), h2(bal), [...new Set(src.length ? src : TS.weekSites(p.st, s))].join(', ')]);
       }
+      if (p.former && !before && !add && !use && !x2) continue;
+      sum.push([p.name, p.employer, h2(before), h2(add), h2(x2), h2(use), h2(bal)]); det.push(...rows);
     }
-    return { name: `NIVA_Banque_${year}.xlsx`, data: TS.xlsx([{ name: 'Soldes', widths: [22, 24, 20, 10, 10, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 10, 10, 10, 34], rows: det }]) };
+    return { name: `NIVA_Banque_${year}.xlsx`, data: TS.xlsx([{ name: 'Soldes', widths: [22, 24, 20, 10, 18, 10, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 18, 10, 10, 10, 34], rows: det }]) };
   }
   function fileCCQ(y, m) {
     const ym = `${y}-${String(m).padStart(2, '0')}`;
@@ -3123,7 +3249,7 @@ const BOSS = (() => {
     const out = [];
     for (const p of crew()) {
       if (p.me) continue;
-      if (strip(p.name).includes(strip(q).trim())) { out.push(`<button class="sr" data-bcp="${p.uid}"><span class="tag">${L('Worker', 'Employé')}</span><b>${e2(p.name)}</b><span class="t">${hs(TS.bank(p.st).balance)}</span><span class="s">${L('in the bank · open profile', 'en banque · ouvrir le profil')}</span></button>`); continue; }
+      if (strip(p.name).includes(strip(q).trim())) { out.push(`<button class="sr" data-bcp="${p.uid}"><span class="tag">${L('Worker', 'Employé')}</span><b>${e2(p.name)}</b><span class="t">${hs(TS.bank(p.st).balance - bankFix(p))}</span><span class="s">${L('in the bank · open profile', 'en banque · ouvrir le profil')}</span></button>`); continue; }
       for (const r of TS.search(p.st, q).slice(0, 30)) {
         if (r.type === 'extra') { const x = r.extra; out.push(`<button class="sr" data-bcp="${p.uid}" data-bcw="${TS.weekStart(r.date)}"><span class="tag">Extra</span><b>${e2(p.name)} · ${e2(dayLbl(r.date))}</b><span class="t">${hs(TS.extraTotal(x))}</span><span class="s">${x.site ? e2(x.site) + ' · ' : ''}${e2(x.desc || '')}</span></button>`); }
         else if (r.type === 'day' || r.entry) { const e = r.entry; out.push(`<button class="sr" data-bcp="${p.uid}" data-bcw="${TS.weekStart(r.date)}"><b>${e2(p.name)} · ${e2(dayLbl(r.date))}</b><span class="t">${hs(r.paid || 0)}</span><span class="s">${e && e.kind === 'work' ? e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + e2(b.site) : ''}`).join(' + ') : e && e.kind === 'rain' ? L('Rain', 'Pluie') : L('Off', 'Congé')}</span></button>`); }
@@ -3150,6 +3276,7 @@ const BOSS = (() => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
       else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
+      else if (t.dataset.bx2) { setDbl(B.sel, t.dataset.bx2, dblOf(B.sel, t.dataset.bx2) ? 0 : -1); render(); renderPay(); }
       else if (t.dataset.bp) { B.sel = t.dataset.bp; B.selWk = null; render(); window.scrollTo(0, 0); }
       else if (t.dataset.bpw != null) { B.selWk = t.dataset.bpw || null; render(); window.scrollTo(0, 0); }
       else if (t.dataset.bback) { if (B.selWk) B.selWk = null; else B.sel = null; B.askArch = null; render(); }
@@ -3164,17 +3291,26 @@ const BOSS = (() => {
       }
     });
     $b('#bossCrew').addEventListener('change', ev => {
+      const x = ev.target.closest('[data-bx2h]');
+      if (x && B.sel) { const v = +x.value.replace(',', '.'); setDbl(B.sel, x.dataset.bx2h, v > 0 ? Math.round(v * 4) * 15 : 0); render(); renderPay(); return; }
       const i = ev.target.closest('[data-bf]'); if (!i || !B.sel) return;
       const p = crew().find(x => x.uid === B.sel); if (!p) return;
       const v = i.value.trim();
       if (p.demo) return;
       if (p.me || ACCT.state.db) FB.updateDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid), { [i.dataset.bf]: v }).then(() => toast(L('Saved.', 'Enregistré.'), false)).catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
     });
+    $b('#bossPay').addEventListener('change', ev => { const i = ev.target.closest('[data-acct]'); if (!i) return; st.settings[i.dataset.acct] = i.value.trim(); persist(); renderPay(); });
     $b('#bossPay').addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; renderPay(); }
       else if (t.dataset.py) { B.payYear = Math.min(+today.slice(0, 4), B.payYear + +t.dataset.py); renderPay(); }
       else if (t.dataset.pm) { let [y, m] = B.payMonth; m += +t.dataset.pm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } B.payMonth = [y, m]; renderPay(); }
+      else if (t.dataset.mail) {
+        const body = accountantEmail(B.payWk);
+        if (t.dataset.mail === 'copy') { copyText(body); toast(L('Copied. Paste it in your email.', 'Copié. Collez-le dans votre courriel.'), false); return; }
+        const subj = `Heures ${semDu(B.payWk)}`;
+        location.href = `mailto:${encodeURIComponent((st.settings.acctEmail || '').trim())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+      }
       else if (t.dataset.xl) {
         try { shareFile(t.dataset.xl === 'acct' ? fileAccountant(B.payWk) : t.dataset.xl === 'bank' ? fileBank(B.payYear) : fileCCQ(...B.payMonth)); }
         catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); }
@@ -3186,7 +3322,7 @@ const BOSS = (() => {
     $b('#demoOn').addEventListener('change', ev => { st.settings.demoCrew = ev.target.checked; persist(); refresh(); });
   }
   wire();
-  return { setOn, refresh, crew, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
+  return { setOn, refresh, crew, accountantEmail, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
 })();
 
 /* ---------- tabs ---------- */
