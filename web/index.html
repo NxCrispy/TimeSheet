@@ -137,7 +137,7 @@ body.webapp [data-signin=apple]{display:none!important}
 .hohold::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:rgba(0,0,0,.22)}
 .hohold span{position:relative}
 .pwrow{display:flex;gap:10px;align-items:center}.pwrow input{flex:1}
-.bmail{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin:0}.bmailto{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.bmail{white-space:pre-wrap;font:14.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin:0}.bmailto{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
@@ -425,7 +425,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 42</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 43</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1683,7 +1683,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 42;
+const APP_VER = 43;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -3533,21 +3533,22 @@ const BOSS = (() => {
   function accountantEmail(sun) {
     const name = acctName().split(/\s+/)[0];   // "Allo Stéphanie"
     const out = [`${name ? 'Allo ' + name : 'Bonjour'}, voici les heures de la ${semDu(sun)}`, ''];
+    // Clean layout: the name, the jobsite under it if it was the same all week, one line per day, the total, then a blank line before the next person.
     for (const p of payCrew()) {
       const bw = bookWeek(p, sun), i = bw.i;
       if (!i.w.days.some(d => d.entry) && !i.used) continue;   // nothing logged that week
-      out.push(p.name, '');
-      if (i.sites.length) out.push(i.sites.join(' et '), '');
+      const used = [...new Set(bw.days.flatMap(x => x.lines.map(l => l.site)).filter(Boolean))];
+      const one = used.length <= 1 ? used[0] || '' : '';   // one jobsite all week: say it once, under the name
+      out.push(p.name, ...(one ? [one] : []));
       for (const { d, e, k, lines } of bw.days) {
         if (k === 0 || (k === 6 && !lines.length)) continue;
-        if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : e ? 'off' : 'pas entré'}`, ''); continue; }
-        lines.forEach((ln, li) => out.push(`${li === 0 ? JOURS[k] + ' : ' : '          '}${ln.t} (${hh(ln.min)})${ln.site ? ' ' + ln.site : ''}${ln.x2 ? ' — temps double' : ''}`));
-        out.push('');
+        if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : e ? 'off' : 'pas entré'}`); continue; }
+        lines.forEach((ln, li) => out.push(`${li === 0 ? JOURS[k] + ' : ' : '   + '}${ln.t.replace(/ (\d+h\d* à)/g, ', $1')} (${hh(ln.min)})${ln.site && !one ? ' ' + ln.site : ''}${ln.x2 ? ' — temps double' : ''}`));
       }
-      out.push(`Total de la semaine : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), '', '');
+      out.push(`Total : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), '');
     }
     out.push('Merci');
-    return out.join('\n').replace(/\n{4,}/g, '\n\n\n');
+    return out.join('\n').replace(/\n{3,}/g, '\n\n');
   }
 
   const FRD = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
