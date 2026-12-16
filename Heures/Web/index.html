@@ -98,6 +98,7 @@ section.card>.arow:first-child{border-top:0}
 .bwarn{color:var(--warn)}.bplus{color:var(--ok)}.bminus{color:var(--warn)}
 .bdemo{font-size:11px;font-weight:700;background:var(--line);color:var(--mute);border-radius:6px;padding:1px 6px;vertical-align:2px}
 .bx2row{display:flex;align-items:center;gap:10px;margin-top:6px}.bx2{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--mute)}.bx2.on{background:var(--vest);border-color:var(--vest);color:var(--vink)}.bx2row input{width:4em;padding:4px 6px;font-size:14px}.arow.bx2day{align-items:flex-start}
+.bmiss{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4}.bmiss b{display:block;margin-bottom:2px}
 .bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
 .bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
@@ -1596,9 +1597,21 @@ const LS = 'carpenter-timesheet-v1';
 const toMin = v => { if (!v) return null; const [h, m] = v.split(':').map(Number); return h * 60 + m; };
 const fromMin = m => m == null ? '' : TS.h24(m);
 const COMPANY_SITES = ['NCH', 'La Fourmilière'], COMPANY_SITES_V = 1;
+const SITE_RENAMES = { hopital: 'NCH' };
+function renameSites(r, map) {
+  const key = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const fix = n => (n && map[key(n)]) || n;
+  for (const e of Object.values(r.entries || {})) for (const b of (e && e.blocks) || []) if (b.site) b.site = fix(b.site);
+  for (const c of r.sites || []) c.site = fix(c.site);
+  for (const x of r.extras || []) if (x.site) x.site = fix(x.site);
+  if (Array.isArray(r.siteList)) { const out = []; for (const n of r.siteList.map(fix)) if (!out.some(x => x.toLowerCase() === n.toLowerCase())) out.push(n); r.siteList = out; }
+  if (r.siteKm) for (const k of Object.keys(r.siteKm)) { const n = fix(k); if (n !== k) { if (r.siteKm[n] == null) r.siteKm[n] = r.siteKm[k]; delete r.siteKm[k]; } }
+}
 function normalize(o) {
   const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
   if (!o || !Array.isArray(o.siteList)) { r.siteList = []; r.sites.forEach(c => TS.addKnownSite(r, c.site)); Object.values(r.entries).forEach(en => (en.blocks || []).forEach(b => TS.addKnownSite(r, b.site))); }
+  // The boss calls the hospital jobsite "NCH": rename "Hôpital" / "hopital" everywhere (logged days, jobsite list, extras).
+  renameSites(r, SITE_RENAMES);
   // NÏVA jobsites everyone starts with (added once; bump COMPANY_SITES_V to add new ones later). Not for people using the app without a company.
   if (!r.settings.solo && (r.settings.coSites || 0) < COMPANY_SITES_V) { COMPANY_SITES.forEach(n => TS.addKnownSite(r, n)); r.settings.coSites = COMPANY_SITES_V; }
   return r;
@@ -3026,30 +3039,41 @@ const BOSS = (() => {
 
   /* ----- Pay tab: the 3 Excel files ----- */
   const monthName = (y, m) => new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  // Who hasn't entered all their days for that week (weekdays already past, not holidays or vacation)
+  function missingFor(sun) {
+    const out = [];
+    for (const p of crew()) {
+      if (p.former || p.waiting) continue;
+      const i = weekInfo(p, sun);
+      const days = i.w.days.filter(d => { const k = TS.dow(d.date); return k >= 1 && k <= 5 && d.date < today && !d.entry && !d.ferie && !d.vac; });
+      if (days.length) out.push({ name: p.name, days: days.map(d => L(TS.EN_DAYS[TS.dow(d.date)], JOURS[TS.dow(d.date)].toLowerCase())).join(', ') });
+    }
+    return out;
+  }
   function renderPay() {
     if (!B.on) return;
-    const n = crew().length;
+    const miss = missingFor(B.payWk);
+    const n = crew().length, exN = extrasBySite(B.payWk).reduce((a, g) => a + g.list.length, 0);
     $b('#bossPay').innerHTML = `
-      <div class="grp">${L('Email for the accountant', 'Courriel pour la comptable')}</div>
-      <section class="card bfile">
-        <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
-        <div class="bmailto"><label class="stack-l">${L('Name', 'Nom')}<input data-acct="acctName" value="${e2(st.settings.acctName || '')}" placeholder="Stéphanie"></label><label class="stack-l">${L('Email', 'Courriel')}<input data-acct="acctEmail" type="email" inputmode="email" autocapitalize="off" value="${e2(st.settings.acctEmail || '')}" placeholder="comptable@exemple.ca"></label></div>
-        <p class="hint" style="margin:0">${L('Office hours: start 7h, lunch 12h–12h30, paid break included.', 'Heures de bureau : début 7h, dîner 12h–12h30, pause payée incluse.')}</p>
-        <pre class="bmail" data-noi18n>${e2(accountantEmail(B.payWk))}</pre>
-        <div class="bar" style="margin:0"><button type="button" class="abig vestb" data-mail="send" style="flex:1">${L('Send by email', 'Envoyer par courriel')}</button><button type="button" class="btn ghost" data-mail="copy">${L('Copy', 'Copier')}</button></div>
-      </section>
       <div class="grp">${L('Make a file', 'Faire un fichier')}</div>
-      <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Office hours, double time and extras by jobsite — no bank', 'Heures de bureau, temps double et extras par chantier — sans banque')} · ${n} ${L('workers', 'employés')}</div></div>
+      <section class="card bfile"><div><b>${L('For the accountant', 'Pour le comptable')}</b><div class="hint">${L('Office hours and double time, by the book', 'Heures de bureau et temps double, selon les règles')} · ${n} ${L('workers', 'employés')}</div></div>
         <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
         ${lockOf(B.payWk) ? '' : `<p class="hint bwarn" style="margin:0">${L('This week isn’t locked yet — hours can still change.', 'Cette semaine n’est pas encore verrouillée — les heures peuvent encore changer.')}</p>`}
         <button type="button" class="abig vestb" data-xl="acct">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
-      <section class="card bfile"><div><b>${L('Banked hours', 'Banque d’heures')}</b><div class="hint">${L('Everyone’s bank week by week and where the hours came from', 'La banque de chacun semaine par semaine et d’où viennent les heures')}</div></div>
-        <div class="bpick"><button type="button" class="bnav" data-py="-1">‹</button><span>${B.payYear}</span><button type="button" class="bnav" data-py="1" ${B.payYear >= +today.slice(0, 4) ? 'disabled' : ''}>›</button></div>
+      <section class="card bfile"><div><b>${L('Banked hours', 'Banque d’heures')}</b><div class="hint">${L('Everyone’s bank since the start, week by week — never resets', 'La banque de chacun depuis le début, semaine par semaine — ne se remet jamais à zéro')}</div></div>
         <button type="button" class="abig vestb" data-xl="bank">${L('Make Excel file', 'Faire le fichier Excel')}</button></section>
-      <section class="card bfile"><div><b>${L('CCQ monthly report', 'Rapport mensuel CCQ')}</b><div class="hint">${L('Hours per worker, trade, sector and jobsite for the month', 'Heures par employé, métier, secteur et chantier pour le mois')}</div></div>
-        <div class="bpick"><button type="button" class="bnav" data-pm="-1">‹</button><span>${e2(monthName(...B.payMonth))}</span><button type="button" class="bnav" data-pm="1">›</button></div>
-        <button type="button" class="abig vestb" data-xl="ccq">${L('Make Excel file', 'Faire le fichier Excel')}</button>
-        <p class="hint" style="margin:0">${L('A sheet to help fill in the CCQ report online. Check it before you submit.', 'Une feuille pour aider à remplir le rapport de la CCQ en ligne. Vérifiez-la avant d’envoyer.')}</p></section>`;
+      <section class="card bfile"><div><b>${L('Extras', 'Extras')}</b><div class="hint">${L('Extras for the week, by jobsite', 'Les extras de la semaine, par chantier')} · ${exN} ${L('extras', 'extras')}</div></div>
+        <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
+        <div class="bar" style="margin:0"><button type="button" class="abig vestb" data-xl="expdf" style="flex:1">PDF</button><button type="button" class="abig vestb" data-xl="ex" style="flex:1">Excel</button></div></section>
+      <div class="grp">${L('Email for the accountant', 'Courriel pour la comptable')}</div>
+      <section class="card bfile">
+        <div class="bpick"><button type="button" class="bnav" data-pw="-1">‹</button><span>${e2(wkLabel(B.payWk))}</span><button type="button" class="bnav" data-pw="1" ${B.payWk >= TS.weekStart(today) ? 'disabled' : ''}>›</button></div>
+        <div class="bmailto"><label class="stack-l">${L('Name', 'Nom')}<input data-acct="acctName" value="${e2(acctName())}" placeholder="Stéphanie"></label><label class="stack-l">${L('Email', 'Courriel')}<input data-acct="acctEmail" type="email" inputmode="email" autocapitalize="off" value="${e2(acctEmail())}" placeholder="comptable@exemple.ca"></label></div>
+        <p class="hint" style="margin:0">${L('Office hours: start 7h, lunch 12h–12h30, paid break included.', 'Heures de bureau : début 7h, dîner 12h–12h30, pause payée incluse.')}</p>
+        ${miss.length ? `<div class="bmiss"><b>${L('Hours missing', 'Heures manquantes')}</b>${miss.map(m => `<div>${e2(m.name)} : ${e2(m.days)}</div>`).join('')}</div>` : ''}
+        <pre class="bmail" data-noi18n>${e2(accountantEmail(B.payWk))}</pre>
+        ${B.mailAsk ? `<div class="bmiss"><b>${L('Some hours are missing. Send anyway?', 'Il manque des heures. Envoyer quand même?')}</b><div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-mailno="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-mail="${B.mailAsk}" data-mailok="1" style="flex:1">${B.mailAsk === 'copy' ? L('Copy anyway', 'Copier quand même') : L('Send anyway', 'Envoyer quand même')}</button></div></div>` : `<div class="bar" style="margin:0"><button type="button" class="abig vestb" data-mail="send" style="flex:1">${L('Send by email', 'Envoyer par courriel')}</button><button type="button" class="btn ghost" data-mail="copy">${L('Copy', 'Copier')}</button></div>`}
+      </section>`;
   }
 
 
@@ -3099,21 +3123,24 @@ const BOSS = (() => {
     if (bankMin > 0) { const at = out.findIndex(x => x.x2); out.splice(at < 0 ? out.length : at, 0, { site: BANK_SITE, min: bankMin, bank: true }); }
     return officeLines(out);
   }
+  // NÏVA's accountant, used until the boss types another one
+  const ACCT_DEFAULT = { name: 'Stéphanie Bouffard', email: 'stefbouf@videotron.ca' };
+  const acctName = () => (st.settings.acctName != null ? st.settings.acctName : ACCT_DEFAULT.name).trim();
+  const acctEmail = () => (st.settings.acctEmail != null ? st.settings.acctEmail : ACCT_DEFAULT.email).trim();
   function accountantEmail(sun) {
-    const name = (st.settings.acctName || '').trim();
+    const name = acctName().split(/\s+/)[0];   // "Allo Stéphanie"
     const out = [`${name ? 'Allo ' + name : 'Bonjour'}, voici les heures de la ${semDu(sun)}`, ''];
     for (const p of crew()) {
       const bw = bookWeek(p, sun), i = bw.i;
-      if (!i.w.days.some(d => d.entry) && !i.used && !i.ex.length) continue;   // nothing logged that week
+      if (!i.w.days.some(d => d.entry) && !i.used) continue;   // nothing logged that week
       out.push(p.name, '');
       if (i.sites.length) out.push(i.sites.join(' et '), '');
       for (const { d, e, k, lines } of bw.days) {
         if (k === 0 || (k === 6 && !lines.length)) continue;
-        if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : 'off'}`, ''); continue; }
+        if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : e ? 'off' : 'pas entré'}`, ''); continue; }
         lines.forEach((ln, li) => out.push(`${li === 0 ? JOURS[k] + ' : ' : '          '}${ln.t} (${hh(ln.min)})${ln.site ? ' ' + ln.site : ''}${ln.x2 ? ' — temps double' : ''}`));
         out.push('');
       }
-      if (i.ex.length) { out.push('Extras :'); for (const x of i.ex) out.push(`  ${JOURS[TS.dow(x.date)]} ${+x.date.slice(8)} : ${hm(x.start)} à ${hm(x.end)} (${hh(TS.extraTotal(x))})${x.workers > 1 ? ' x' + x.workers + ' gars' : ''}${x.site ? ' ' + x.site : ''}${x.desc ? ' — ' + x.desc : ''}`); out.push(''); }
       out.push(`Total de la semaine : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), '', '');
     }
     out.push('Merci');
@@ -3149,7 +3176,7 @@ const BOSS = (() => {
     const det = [['Employé', 'Date', 'Jour', 'Chantier', 'Heures de bureau', 'Début', 'Fin', 'Heures', 'Taux']];
     for (const p of crew().sort((a, b) => (a.employer === NIVA ? 0 : 1) - (b.employer === NIVA ? 0 : 1) || a.employer.localeCompare(b.employer))) {
       const bw = bookWeek(p, sun), i = bw.i;
-      if (!i.worked && !i.used && !i.ex.length) continue;   // nothing logged this week: leave them out (same as the email)
+      if (!i.worked && !i.used) continue;   // nothing logged this week: leave them out
       const book = bw.reg;
       if (det.length > 1) det.push([]);
       sum.push([p.name, p.employer, p.trade || '', h2(book), h2(i.dblMin), i.sites.join(', ')]);
@@ -3160,40 +3187,31 @@ const BOSS = (() => {
       det.push([{ v: p.name, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(book), b: true }, 'Régulier']);
       if (i.dblMin) det.push(['', '', '', '', '', '', '', { v: h2(i.dblMin), b: true }, { v: 'Temps double', b: true }]);
     }
-    // Extras: by the book, grouped by jobsite, with a total per jobsite.
-    const exs = []; for (const p of crew()) for (const x of weekInfo(p, sun).ex) exs.push({ p, x, site: x.site || TS.siteAt(p.st, x.date) || '' });
-    const ex = [['Chantier', 'Employé', 'Date', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
-    for (const site of [...new Set(exs.map(e => e.site))].sort((a, b) => a.localeCompare(b))) {
-      const list = exs.filter(e => e.site === site).sort((a, b) => a.x.date < b.x.date ? -1 : 1);
-      if (ex.length > 1) ex.push([]);
-      for (const { p, x } of list) ex.push([site, p.name, x.date, hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
-      ex.push([{ v: site || '—', b: true }, '', '', '', '', { v: 'Total', b: true }, { v: h2(list.reduce((a, e) => a + TS.extraTotal(e.x), 0)), b: true }, '']);
-    }
     const t = sum.slice(1), tc = c => ({ v: Math.round(t.reduce((a, r) => a + (+r[c] || 0), 0) * 100) / 100, b: true }); sum.push([{ v: 'TOTAL', b: true }, '', '', tc(3), tc(4), '']);
-    return { name: `NIVA_Paie_${sun}.xlsx`, data: TS.xlsx([{ name: 'Résumé', widths: [22, 24, 30, 17, 14, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 26, 8, 8, 9, 14], rows: det }, ...(ex.length > 1 ? [{ name: 'Extras par chantier', widths: [20, 22, 12, 8, 8, 11, 9, 44], rows: ex }] : [])]) };
+    return { name: `NIVA_Paie_${sun}.xlsx`, data: TS.xlsx([{ name: 'Résumé', widths: [22, 24, 30, 17, 14, 30], rows: sum }, { name: 'Détail', widths: [22, 12, 11, 20, 26, 8, 8, 9, 14], rows: det }]) };
   }
-  function fileBank(year) {
-    const sum = [['Employé', 'Employeur', `Solde au 1er janv. ${year}`, 'Ajouté', 'Payé temps double', 'Utilisé', 'Solde actuel']];
+  function fileBank() {   // all time: the bank never resets
+    const sum = [['Employé', 'Employeur', 'Total ajouté', 'Payé temps double', 'Total utilisé', 'Solde actuel']];
     const det = [['Employé', 'Semaine du', 'Heures travaillées', 'Objectif', 'Payé temps double', 'Ajouté', 'Utilisé', 'Solde', 'Chantiers d’où viennent les heures']];
-    const y0 = `${year}-01-01`, y1 = `${year}-12-31`;
     for (const p of crew()) {
-      const bk = TS.bank(p.st);
-      const before = bk.history.filter(it => it.date < y0).reduce((a, it) => a + (it.type === 'use' ? -it.minutes : it.minutes), 0);
-      const use = bk.history.filter(it => it.date >= y0 && it.date <= y1 && it.type === 'use').reduce((a, it) => a + it.minutes, 0);
-      const rows = []; let bal = before, add = 0, x2 = 0;
-      const suns = [...new Set(Object.keys(p.st.entries).map(TS.weekStart))].filter(s => s.slice(0, 4) === String(year) || TS.addDays(s, 6).slice(0, 4) === String(year)).sort();
-      for (const s of suns) {
-        const i = weekInfo(p, s);
-        if (!i.over && !i.used && !i.dblMin) continue;
-        bal += i.over - i.used; add += i.over; x2 += i.dblMin;
+      const bk = TS.bank(p.st), rows = []; let bal = 0, add = 0, use = 0, x2 = 0;
+      const suns = new Set(Object.keys(p.st.entries).map(TS.weekStart));
+      const manual = bk.history.filter(it => it.type !== 'use' && !it.week);   // hours added by hand, not from a week
+      manual.forEach(it => suns.add(TS.weekStart(it.date)));
+      for (const s of [...suns].sort()) {
+        const i = weekInfo(p, s), man = manual.filter(it => TS.weekStart(it.date) === s).reduce((a, it) => a + it.minutes, 0);
+        if (!i.over && !i.used && !i.dblMin && !man) continue;
+        bal += i.over + man - i.used; add += i.over + man; use += i.used; x2 += i.dblMin;
         const src = i.over ? (bk.weeks.find(x => x.sun === s) || { days: [] }).days.map(d => TS.siteAt(p.st, d.date) || ((p.st.entries[d.date] || {}).blocks || [{}])[0].site || '').filter(Boolean) : [];
-        rows.push([p.name, s, h2(i.worked), h2(i.w.target), h2(i.dblMin), h2(i.over), h2(i.used), h2(bal), [...new Set(src.length ? src : TS.weekSites(p.st, s))].join(', ')]);
+        rows.push([p.name, s, h2(i.worked), h2(i.w.target), h2(i.dblMin), h2(i.over + man), h2(i.used), h2(bal), man && !i.over ? 'Ajout à la main' : [...new Set(src.length ? src : TS.weekSites(p.st, s))].join(', ')]);
       }
-      if (p.former && !before && !add && !use && !x2) continue;
-      sum.push([p.name, p.employer, h2(before), h2(add), h2(x2), h2(use), h2(bal)]); det.push(...rows);
+      if (p.former && !add && !use && !x2) continue;
+      if (rows.length && det.length > 1) det.push([]);
+      sum.push([p.name, p.employer, h2(add), h2(x2), h2(use), { v: h2(bal), b: true }]); det.push(...rows);
     }
-    return { name: `NIVA_Banque_${year}.xlsx`, data: TS.xlsx([{ name: 'Soldes', widths: [22, 24, 20, 10, 18, 10, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 18, 10, 10, 10, 34], rows: det }]) };
+    return { name: `NIVA_Banque_${today}.xlsx`, data: TS.xlsx([{ name: 'Soldes', widths: [22, 24, 14, 18, 14, 14], rows: sum }, { name: 'Par semaine', widths: [22, 12, 18, 10, 18, 10, 10, 10, 34], rows: det }]) };
   }
+
   function fileCCQ(y, m) {
     const ym = `${y}-${String(m).padStart(2, '0')}`;
     const rows = [['Employé', 'No client CCQ', 'Métier / occupation', 'Secteur', 'Chantier', 'Heures travaillées', 'Heures au taux normal', 'Heures supp. mises en banque']];
@@ -3216,11 +3234,75 @@ const BOSS = (() => {
     }
     return { name: `NIVA_CCQ_${ym}.xlsx`, data: TS.xlsx([{ name: 'Rapport mensuel', widths: [22, 14, 30, 28, 20, 16, 18, 24], rows }, { name: 'Par semaine', widths: [22, 12, 20, 10], rows: det }, { name: 'Autres employeurs', widths: [22, 26, 20, 16], rows: others }]) };
   }
+  /* ----- Extras file: by the book, grouped by jobsite (Excel or PDF) ----- */
+  function extrasBySite(sun) {
+    const all = []; for (const p of crew()) for (const x of weekInfo(p, sun).ex) all.push({ p, x, site: x.site || TS.siteAt(p.st, x.date) || '—' });
+    return [...new Set(all.map(e => e.site))].sort((a, b) => a.localeCompare(b)).map(site => {
+      const list = all.filter(e => e.site === site).sort((a, b) => a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.x.start - b.x.start);
+      return { site, list, min: list.reduce((a, e) => a + TS.extraTotal(e.x), 0) };
+    });
+  }
+  function fileExtras(sun) {
+    const ex = [['Chantier', 'Employé', 'Date', 'Jour', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
+    for (const g of extrasBySite(sun)) {
+      if (ex.length > 1) ex.push([]);
+      for (const { p, x } of g.list) ex.push([g.site, p.name, x.date, FRD[TS.dow(x.date)], hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
+      ex.push([{ v: g.site, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(g.min), b: true }, '']);
+    }
+    return { name: `NIVA_Extras_${sun}.xlsx`, data: TS.xlsx([{ name: 'Extras par chantier', widths: [20, 22, 12, 11, 8, 8, 11, 9, 50], rows: ex }]) };
+  }
+  function pdfExtras(sun) {
+    const groups = extrasBySite(sun), lines = [];
+    lines.push({ t: 'Extras par chantier', size: 18, b: true }, { t: `${NIVA} · ${semDu(sun)}`, size: 11, gap: 18 });
+    if (!groups.length) lines.push({ t: 'Aucun extra cette semaine.', size: 11 });
+    const cols = [{ x: 0, w: 92, h: 'Date' }, { x: 92, w: 110, h: 'Employé' }, { x: 202, w: 78, h: 'Heures' }, { x: 280, w: 34, h: 'Gars' }, { x: 314, w: 38, h: 'Total' }, { x: 352, w: 188, h: 'Description' }];
+    for (const g of groups) {
+      lines.push({ t: `${g.site}  —  ${hh(g.min)}`, size: 13, b: true, gap: 6, rule: true });
+      lines.push({ row: cols.map(c => c.h), cols, b: true, size: 9 });
+      for (const { p, x } of g.list) lines.push({ row: [`${JOURS[TS.dow(x.date)]} ${+x.date.slice(8)} ${['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][+x.date.slice(5, 7) - 1]}`, p.name, `${hm(x.start)} à ${hm(x.end)}`, String(x.workers), hh(TS.extraTotal(x)), x.desc || ''], cols, size: 10 });
+      lines.push({ t: '', gap: 10 });
+    }
+    const tot = groups.reduce((a, g) => a + g.min, 0);
+    if (groups.length) lines.push({ t: `Total des extras : ${hh(tot)}`, size: 12, b: true, rule: true });
+    return { name: `NIVA_Extras_${sun}.pdf`, data: makePdf(lines), pdf: true };
+  }
+  // Small PDF writer: Letter page, Helvetica (WinAnsi, so French accents work), text lines and simple table rows with wrapping.
+  function makePdf(lines) {
+    const W = 612, H = 792, M = 36, win = { '’': 146, '‘': 145, '“': 147, '”': 148, '–': 150, '—': 151, '…': 133, '€': 128, 'œ': 156, 'Œ': 140 };
+    const enc = t => { let o = ''; for (const ch of String(t)) { let c = win[ch] || ch.charCodeAt(0); if (c > 255) c = 63; const e = String.fromCharCode(c); o += e === '(' || e === ')' || e === '\\' ? '\\' + e : e; } return o; };
+    const wid = (t, sz) => String(t).length * sz * 0.5;
+    const wrap = (t, w, sz) => { const out = []; let cur = ''; for (const wd of String(t).split(/\s+/)) { const n = cur ? cur + ' ' + wd : wd; if (wid(n, sz) > w && cur) { out.push(cur); cur = wd; } else cur = n; } out.push(cur); return out; };
+    const pages = []; let ops = [], y = H - M;
+    const newPage = () => { pages.push(ops); ops = []; y = H - M; };
+    const txt = (x, yy, t, sz, b) => ops.push(`BT /${b ? 'F2' : 'F1'} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(t)}) Tj ET`);
+    for (const ln of lines) {
+      const sz = ln.size || 10;
+      if (ln.row) {
+        const cells = ln.row.map((v, i) => wrap(v, ln.cols[i].w - 6, sz)), hgt = Math.max(...cells.map(c => c.length)) * (sz + 3) + 4;
+        if (y - hgt < M) newPage();
+        cells.forEach((c, i) => c.forEach((l, k) => txt(M + ln.cols[i].x, y - sz - k * (sz + 3), l, sz, ln.b)));
+        y -= hgt; ops.push(`0.85 G 0.5 w ${M} ${y.toFixed(1)} m ${W - M} ${y.toFixed(1)} l S 0 G`); y -= 2;
+      } else {
+        y -= ln.gap || 0; if (y - sz - 6 < M) newPage();
+        if (ln.rule) { ops.push(`0.2 G 1 w ${M} ${(y - 2).toFixed(1)} m ${W - M} ${(y - 2).toFixed(1)} l S 0 G`); y -= 6; }
+        if (ln.t) txt(M, y - sz, ln.t, sz, ln.b); y -= sz + 6;
+      }
+    }
+    pages.push(ops);
+    const objs = [], add = o => { objs.push(o); return objs.length; };
+    const cat = add(''), pgs = add(''), f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const kids = pages.map((o, i) => { const body = o.concat(pages.length > 1 ? [`BT /F1 8 Tf ${W - M - 40} 20 Td (${i + 1} / ${pages.length}) Tj ET`] : []).join('\n'); const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`); return add(`<< /Type /Page /Parent ${pgs} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`); });
+    objs[cat - 1] = `<< /Type /Catalog /Pages ${pgs} 0 R >>`; objs[pgs - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+    let out = '%PDF-1.4\n', offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
+  }
   function shareFile(f) {
     let bin = ''; const u = f.data; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
     if (NATIVE && nativePost('shareFile', { filename: f.name, base64: b64 })) return;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: f.pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
   }
 
   /* ----- real crew hours: each approved worker's phone keeps a copy at companies/niva/members/{uid}/state/current ----- */
@@ -3295,17 +3377,20 @@ const BOSS = (() => {
     $b('#bossPay').addEventListener('change', ev => { const i = ev.target.closest('[data-acct]'); if (!i) return; st.settings[i.dataset.acct] = i.value.trim(); persist(); renderPay(); });
     $b('#bossPay').addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
-      if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; renderPay(); }
+      if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; B.mailAsk = null; renderPay(); }
       else if (t.dataset.py) { B.payYear = Math.min(+today.slice(0, 4), B.payYear + +t.dataset.py); renderPay(); }
       else if (t.dataset.pm) { let [y, m] = B.payMonth; m += +t.dataset.pm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } B.payMonth = [y, m]; renderPay(); }
+      else if (t.dataset.mailno) { B.mailAsk = null; renderPay(); }
       else if (t.dataset.mail) {
+        if (!t.dataset.mailok && missingFor(B.payWk).length) { B.mailAsk = t.dataset.mail; renderPay(); return; }
+        B.mailAsk = null; renderPay();
         const body = accountantEmail(B.payWk);
         if (t.dataset.mail === 'copy') { copyText(body); toast(L('Copied. Paste it in your email.', 'Copié. Collez-le dans votre courriel.'), false); return; }
-        const subj = `Heures ${semDu(B.payWk)}`;
-        location.href = `mailto:${encodeURIComponent((st.settings.acctEmail || '').trim())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+        const subj = semDu(B.payWk);
+        location.href = `mailto:${encodeURIComponent(acctEmail())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
       }
       else if (t.dataset.xl) {
-        try { shareFile(t.dataset.xl === 'acct' ? fileAccountant(B.payWk) : t.dataset.xl === 'bank' ? fileBank(B.payYear) : fileCCQ(...B.payMonth)); }
+        try { const k = t.dataset.xl; shareFile(k === 'acct' ? fileAccountant(B.payWk) : k === 'bank' ? fileBank() : k === 'expdf' ? pdfExtras(B.payWk) : k === 'ex' ? fileExtras(B.payWk) : fileCCQ(...B.payMonth)); }
         catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); }
       }
     });
