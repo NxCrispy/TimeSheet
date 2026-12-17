@@ -455,7 +455,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 46</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 47</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1447,17 +1447,19 @@ function zipStore(files) {
 function xlsx(sheets) {
   const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-  const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
+  const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.abs(w) || 8}" customWidth="1"${w < 0 || (sh.hidden || []).includes(i) ? ' hidden="1"' : ''}/>`).join('')}</cols><sheetData>${sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
     if (c == null || c === '') return '';
-    const o = typeof c === 'object' ? c : { v: c }; const ref = col(ci) + (ri + 1); const st = o.b || ri === 0 ? ' s="1"' : (typeof o.v === 'number' ? ' s="2"' : '');
-    return typeof o.v === 'number' ? `<c r="${ref}"${o.b || ri === 0 ? ' s="3"' : st}><v>${o.v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t>${x(o.v)}</t></is></c>`;
-  }).join('')}</row>`).join('')}</sheetData></worksheet>`;
+    if (typeof c === 'object' && c.u && (c.v == null || c.v === '')) return `<c r="${col(ci) + (ri + 1)}" s="4"/>`;
+    const o = typeof c === 'object' ? c : { v: c }; const ref = col(ci) + (ri + 1); const st = o.u ? (typeof o.v === 'number' ? ' s="5"' : ' s="4"') : o.b || ri === 0 ? ' s="1"' : (typeof o.v === 'number' ? ' s="2"' : '');
+    if (o.u && (o.v == null || o.v === '')) return `<c r="${ref}" s="4"/>`;   // empty cell the boss can fill
+    return typeof o.v === 'number' ? `<c r="${ref}"${o.u ? st : o.b || ri === 0 ? ' s="3"' : st}><v>${o.v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t>${x(o.v)}</t></is></c>`;
+  }).join('')}</row>`).join('')}</sheetData>${sh.protect ? '<sheetProtection sheet="1" objects="1" scenarios="1" formatColumns="0" autoFilter="0" sort="0"/>' : ''}</worksheet>`;
   const files = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${x(s.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF7CC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1" applyProtection="1"><protection locked="0"/></xf><xf numFmtId="164" fontId="0" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" applyProtection="1"><protection locked="0"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
   ];
   return zipStore(files);
@@ -1712,7 +1714,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 46;
+const APP_VER = 47;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -3967,7 +3969,7 @@ const BOSS = (() => {
     $b('#demoOn').addEventListener('change', ev => { st.settings.demoCrew = ev.target.checked; persist(); refresh(); });
   }
   wire();
-  return { setOn, refresh, crew, accountantEmail, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
+  return { dayToText, fixParse, saveFix, fixSummary, setOn, refresh, crew, accountantEmail, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
 })();
 
 /* ===== Extra sheets (feuilles d'extra): the boss turns the crew's extras into the company's numbered extra sheet.
@@ -4293,6 +4295,10 @@ function extraSheetSVG(d){
   }
   async function onClick(ev) {
     const t = ev.target.closest('button,[data-xsbig]'); if (!t) return; const s = X.ed, d = t.dataset;
+    if (d.impok != null || d.impno != null || d.impall) { const L2 = X.imp || [];
+      if (d.impall) { for (const x of L2) if (!x.state && !x.bad) await applyImp(x); }
+      else if (d.impok != null) await applyImp(L2[+d.impok]); else L2[+d.impno].state = 'no';
+      drawImp(); drawTab(); return; }
     if (d.xsclose) close();
     else if (d.xsback) close();
     else if (d.xsimp) pickPhoto();
@@ -4473,29 +4479,138 @@ function extraSheetSVG(d){
     }
     return out;
   }
-  /* ----- the "Chantiers" Excel ----- */
+  /* ----- the "Chantiers" Excel -----
+     Locked sheets. Yellow cells can be changed, then sent back with "Importer les corrections".
+     Each editable row has a hidden code (what it is) and a hidden copy of the value when the file was made, so the app
+     knows exactly which line changed, and can tell if the app changed it too since the download. */
+  const KIND_TXT = { client: 'Charger au client', me: 'Rembourser à l’employé' };
   function fileChantiers(a, b) {
-    if (b < a) [a, b] = [b, a]; const end = b, suns = []; for (let s0 = a; s0 <= b; s0 = TS.addDays(s0, 7)) suns.push(s0);
-    const stamp = `Généré par l’app Heures le ${new Date().toLocaleString('fr-CA')} — corrigez dans l’app, pas ici.`;
-    const per = suns.map(s => weekJobs(s)), sites = [...new Set(per.flatMap(p => Object.keys(p.jobs)))].filter(s => s !== '—').sort((a, b) => a.localeCompare(b));
+    if (b < a) [a, b] = [b, a]; const suns = []; for (let s0 = a; s0 <= b; s0 = TS.addDays(s0, 7)) suns.push(s0);
+    const made = Date.now(), stamp = `Généré par l’app Heures le ${new Date(made).toLocaleString('fr-CA')}. Les cases jaunes peuvent être modifiées, puis renvoyées dans l’app avec « Importer les corrections ».`;
+    const crew = typeof BOSS !== 'undefined' ? BOSS.crew() : [], from = suns[0], to = TS.addDays(b, 6);
+    const per = suns.map(s => weekJobs(s)), sites = [...new Set(per.flatMap(p => Object.keys(p.jobs)))].filter(s => s !== '—').sort((x, y) => x.localeCompare(y));
+    const H = m => Math.round(m / 60 * 100) / 100, U = v => ({ v: v == null ? '' : v, u: true });
+    const r0 = [['À lire'], [stamp], ['Ne changez pas les colonnes grises cachées « Code » et « Avant » : elles servent à retrouver chaque ligne.'], [`GEN|${made}|${from}|${to}`]];
     const r1 = [['Chantier', 'No projet', ...suns.map(s => dTxt(s) + ' ' + s.slice(2, 4)), 'Total (h)']];
-    for (const site of sites) { const hs = per.map(p => Math.round((p.jobs[site] || 0) / 60 * 100) / 100); r1.push([site, jobOf(site).no || '', ...hs, { v: Math.round(hs.reduce((a, b) => a + b, 0) * 100) / 100, b: true }]); }
-    r1.push([], [stamp]);
-    const r2 = [['Semaine', 'Chantier', 'Employé', 'Compagnie', 'Heures', 'Facturé']];
-    for (const s of suns) for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) { const w = TS.calcWeek(p.st, s), bySite = {}; for (const d of w.days) if (d.entry && d.entry.kind === 'work' && d.calc) { const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—'; bySite[site] = (bySite[site] || 0) + d.calc.paid; }
-      for (const [site, m] of Object.entries(bySite)) r2.push([dTxt(s), site, p.name, p.employer || EMPLOYER, Math.round(m / 60 * 100) / 100, (X.bill.fact || {})[`${s}|${site}`] ? 'X' : '']); }
-    const from = suns[0], to = TS.addDays(end, 6);
-    const r3 = [['Date', 'Employé', 'Chantier', 'Description', 'Montant', 'Quoi faire', 'Statut', 'Notes']];
-    for (const e of crewExpenses().filter(e => e.x.date >= from && e.x.date <= to)) r3.push([e.x.date, e.p.name, e.x.site || 'Bureau', e.x.desc || '', money(e.x.amt), PAY[e.d.kind || e.x.pay] || '', e.d.status === 'approved' ? 'Approuvée' : e.d.status === 'refused' ? 'Refusée' : 'En attente', (e.d.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
-    const r4 = [['No', 'Date', 'Chantier', 'Client', 'Total', 'Statut', 'Source', 'Notes']];
-    for (const { s, t, client } of rowsFor(suns)) r4.push([pad(s.no), s.date || '', s.site || '', client, money(t.total), s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', s.src === 'import' ? 'Écrit à la main' : 'App', (s.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
-    const r5 = [['Semaine', 'Compagnie', 'Heures', 'Employés', 'Facture reçue']];
-    suns.forEach((s, i) => { for (const [co, v] of Object.entries(per[i].cos)) r5.push([dTxt(s), co, Math.round(v.min / 60 * 100) / 100, [...v.people].join(', '), (X.bill.inv || {})[`${s}|${co}`] ? 'X' : '']); });
-    const r6 = [['Quand', 'Qui', 'Changement']]; X.hist.forEach(h => r6.push([new Date(h.at).toLocaleString('fr-CA'), h.by, h.what]));
+    for (const site of sites) { const hs = per.map(p => H(p.jobs[site] || 0)); r1.push([site, jobOf(site).no || '', ...hs, { v: Math.round(hs.reduce((x, y) => x + y, 0) * 100) / 100, b: true }]); }
+    const tot = per.map(p => H(Object.values(p.jobs).reduce((x, y) => x + y, 0)));
+    r1.push([{ v: 'Total', b: true }, '', ...tot.map(v => ({ v, b: true })), { v: Math.round(tot.reduce((x, y) => x + y, 0) * 100) / 100, b: true }]);
+    // totals check: hours by jobsite must equal the hours everyone logged
+    const all = suns.reduce((acc, s) => acc + crew.reduce((x, p) => x + TS.calcWeek(p.st, s).total, 0), 0), bySite = per.reduce((x, p) => x + Object.values(p.jobs).reduce((y, z) => y + z, 0), 0);
+    r1.push([], [Math.abs(all - bySite) < 1 ? `✓ Vérifié : les heures par chantier (${H(bySite)} h) = les heures entrées par l’équipe (${H(all)} h).` : `⚠ Attention : heures par chantier ${H(bySite)} h ≠ heures entrées ${H(all)} h. Vérifiez les journées sans chantier.`]);
+    const rD = [['Date', 'Jour', 'Employé', 'Compagnie', 'Journée (modifiable)', 'Heures', 'Code', 'Avant']];
+    for (const s of suns) for (const p of crew) { const wk = TS.calcWeek(p.st, s); for (const c of wk.days) { const d = c.date;
+      const txt = BOSS.dayToText(p, d);
+      if (!txt && (TS.dow(d) === 0 || TS.dow(d) === 6)) continue;
+      rD.push([d, ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][TS.dow(d)], p.name, p.employer || EMPLOYER, U(txt), c && c.calc ? H(c.calc.paid) : 0, `D|${p.uid}|${d}`, txt]);
+    } }
+    const rF = [['Semaine', 'Chantier', 'Heures', 'Facturé (X)', 'Code', 'Avant']];
+    suns.forEach((s, i) => { for (const [site, m] of Object.entries(per[i].jobs)) { if (site === '—' || !m) continue; const v = (X.bill.fact || {})[`${s}|${site}`] ? 'X' : ''; rF.push([dTxt(s) + ' ' + s.slice(0, 4), site, H(m), U(v), `F|${s}|${site}`, v]); } });
+    const rE = [['Date', 'Employé', 'Chantier', 'Description', 'Montant', 'Quoi faire (modifiable)', 'Statut', 'Notes', 'Code', 'Avant']];
+    for (const e of crewExpenses().filter(e => e.x.date >= from && e.x.date <= to)) { const k = KIND_TXT[e.d.kind] || ''; rE.push([e.x.date, e.p.name, e.x.site || 'Bureau', e.x.desc || '', money(e.x.amt), U(k), e.d.status === 'approved' ? 'Approuvée' : e.d.status === 'refused' ? 'Refusée' : 'En attente', (e.d.notes || []).map(n => `${n.name} : ${n.t}`).join(' | '), `E|${e.key}`, k]); }
+    const rX = [['No', 'Date', 'Chantier', 'Client', 'Total', 'Statut', 'Source', 'Notes']];
+    for (const { s, t, client } of rowsFor(suns)) rX.push([pad(s.no), s.date || '', s.site || '', client, money(t.total), s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', s.src === 'import' ? 'Écrit à la main' : 'App', (s.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
+    const rI = [['Semaine', 'Compagnie', 'Heures', 'Employés', 'Facture reçue (X)', 'Code', 'Avant']];
+    suns.forEach((s, i) => { for (const [co, v] of Object.entries(per[i].cos)) { const x = (X.bill.inv || {})[`${s}|${co}`] ? 'X' : ''; rI.push([dTxt(s) + ' ' + s.slice(0, 4), co, H(v.min), [...v.people].join(', '), U(x), `I|${s}|${co}`, x]); } });
+    const rH = [['Quand', 'Qui', 'Changement']]; X.hist.forEach(h => rH.push([new Date(h.at).toLocaleString('fr-CA'), h.by, h.what]));
+    const P = true;
     return { name: `NIVA_Chantiers_${from}_au_${to}.xlsx`, sheets: [
-      { name: 'Résumé par chantier', widths: [26, 11, ...suns.map(() => 10), 11], rows: r1 }, { name: 'Heures par chantier', widths: [12, 26, 24, 22, 9, 9], rows: r2 },
-      { name: 'Dépenses', widths: [12, 22, 22, 40, 12, 24, 12, 50], rows: r3 }, { name: 'Feuilles d’extra', widths: [9, 12, 22, 22, 12, 12, 14, 50], rows: r4 },
-      { name: 'Factures sous-traitants', widths: [12, 22, 9, 30, 14], rows: r5 }, { name: 'Historique', widths: [22, 20, 80], rows: r6 }] };
+      { name: 'Résumé par chantier', widths: [26, 11, ...suns.map(() => 10), 11], rows: r1, protect: P },
+      { name: 'Jours', widths: [12, 6, 24, 22, 40, 9, -10, -10], rows: rD, protect: P },
+      { name: 'Facturé', widths: [16, 26, 9, 12, -10, -6], rows: rF, protect: P },
+      { name: 'Dépenses', widths: [12, 22, 22, 40, 12, 26, 12, 50, -10, -10], rows: rE, protect: P },
+      { name: 'Feuilles d’extra', widths: [9, 12, 22, 22, 12, 12, 14, 50], rows: rX, protect: P },
+      { name: 'Factures sous-traitants', widths: [16, 22, 9, 30, 16, -10, -6], rows: rI, protect: P },
+      { name: 'Historique', widths: [22, 20, 80], rows: rH, protect: P },
+      { name: 'À lire', widths: [120], rows: r0, protect: P, hidden: [] }] };
+  }
+
+  /* ----- reading an .xlsx back (zip + sheet XML), with the browser's own unzip ----- */
+  async function readXlsx(buf) {
+    const u = new Uint8Array(buf), dv = new DataView(buf), files = {};
+    let e = u.length - 22; while (e > 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    for (let i = 0; i < n; i++) {
+      const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+      const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true), data = u.subarray(off + 30 + lnl + lxl, off + 30 + lnl + lxl + csz);
+      files[name] = { meth, data };
+    }
+    const text = async name => { const f = files[name]; if (!f) return ''; if (f.meth === 0) return new TextDecoder().decode(f.data);
+      const ds = new DecompressionStream('deflate-raw'); const out = await new Response(new Blob([f.data]).stream().pipeThrough(ds)).arrayBuffer(); return new TextDecoder().decode(out); };
+    const P = s => new DOMParser().parseFromString(s, 'application/xml');
+    const ss = [...P(await text('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+    const wb = P(await text('xl/workbook.xml')), rels = P(await text('xl/_rels/workbook.xml.rels'));
+    const relMap = {}; [...rels.getElementsByTagName('Relationship')].forEach(r => { relMap[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const out = {};
+    for (const sh of wb.getElementsByTagName('sheet')) {
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      let t = relMap[rid] || ''; t = t.replace(/^\/?xl\//, ''); const doc = P(await text('xl/' + t));
+      const rows = [];
+      for (const r of doc.getElementsByTagName('row')) {
+        const ri = +r.getAttribute('r') - 1, row = [];
+        for (const c of r.getElementsByTagName('c')) {
+          const ref = c.getAttribute('r'), ci = ref.replace(/\d+/g, '').split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, ty = c.getAttribute('t');
+          const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+          row[ci] = ty === 's' ? ss[+(v && v.textContent)] : ty === 'inlineStr' ? (is ? [...is.getElementsByTagName('t')].map(x => x.textContent).join('') : '') : v ? v.textContent : '';
+        }
+        rows[ri] = row;
+      }
+      out[sh.getAttribute('name')] = rows;
+    }
+    return out;
+  }
+
+  /* ----- compare the file with the app, and list the differences ----- */
+  const norm = v => String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+  async function importCorrections(file) {
+    let wb; try { wb = await readXlsx(await file.arrayBuffer()); } catch (e) { toast(L('Couldn’t read this file.', 'Impossible de lire ce fichier.'), false); return; }
+    const out = [];
+    for (const [name, rows] of Object.entries(wb)) {
+      const head = (rows[0] || []).map(norm), ci = head.indexOf('Code'), bi = head.indexOf('Avant'); if (ci < 0) continue;
+      const ei = head.findIndex(h => /\(modifiable\)|\(X\)/.test(h));
+      rows.slice(1).forEach(r => { if (!r) return;
+        const code = norm(r[ci]), fileV = norm(r[ei]), before = norm(r[bi]);
+        if (!code) { if (r.some(x => norm(x))) out.push({ kind: 'added', label: `${name} : ${r.filter(Boolean).slice(0, 4).join(' · ')}` }); return; }
+        if (fileV === before) return;
+        const [k, ...rest] = code.split('|');
+        if (k === 'D') { const [uid, date] = rest, p = (BOSS.crew() || []).find(x => x.uid === uid); if (!p) return; const now = norm(BOSS.dayToText(p, date));
+          out.push({ kind: 'day', p, date, from: before, to: fileV, stale: now !== before, now, label: `${p.name}, ${dTxt(date)} : « ${before || L('empty', 'vide')} » → « ${fileV || L('empty', 'vide')} »` }); }
+        else if (k === 'F') { const [sun, site] = rest, now = (X.bill.fact || {})[`${sun}|${site}`] ? 'X' : '';
+          out.push({ kind: 'fact', key: `${sun}|${site}`, site, sun, to: /x/i.test(fileV) ? 'X' : '', stale: now !== before, label: `${site}, ${L('week of', 'semaine du')} ${dTxt(sun)} : ${/x/i.test(fileV) ? L('Billed ✓', 'Facturé ✓') : L('not billed', 'pas facturé')}` }); }
+        else if (k === 'I') { const [sun, co] = rest, now = (X.bill.inv || {})[`${sun}|${co}`] ? 'X' : '';
+          out.push({ kind: 'inv', key: `${sun}|${co}`, co, sun, to: /x/i.test(fileV) ? 'X' : '', stale: now !== before, label: `${co}, ${L('week of', 'semaine du')} ${dTxt(sun)} : ${/x/i.test(fileV) ? L('invoice received ✓', 'facture reçue ✓') : L('not received', 'pas reçue')}` }); }
+        else if (k === 'E') { const key = rest.join('|'), e = crewExpenses().find(x => x.key === key); if (!e) return; const now = KIND_TXT[e.d.kind] || '', kk = /rembours/i.test(fileV) ? 'me' : /charg|client/i.test(fileV) ? 'client' : '';
+          out.push({ kind: 'exp', e, to: kk, bad: fileV && !kk, stale: now !== before, label: `${L('Expense', 'Dépense')} ${money(e.x.amt)} (${e.p.name}) : « ${before || '—'} » → « ${fileV || '—'} »` }); }
+      });
+    }
+    X.imp = out.map((x, i) => ({ ...x, id: i, state: x.kind === 'added' ? 'check' : null }));
+    X.open = 'imp'; panel().classList.add('on'); document.body.classList.add('noscroll'); drawImp();
+  }
+  function drawImp() {
+    const v = panel(), list = X.imp || [];
+    const badge = x => x.state === 'ok' ? `<span class="xsb ok">${L('Accepted', 'Accepté')}</span>` : x.state === 'no' ? `<span class="xsb no">${L('Refused', 'Refusé')}</span>` : x.state === 'err' ? `<span class="xsb no">${esc(x.err)}</span>` : '';
+    v.innerHTML = head(L('Corrections from Excel', 'Corrections d’Excel'), `${list.length} ${L('changes', 'changements')}`) + `<div class="xsbody">
+      ${list.length ? '' : `<p class="hint">${L('No changes in this file.', 'Aucun changement dans ce fichier.')}</p>`}
+      ${list.filter(x => !x.state).length > 1 ? `<button type="button" class="abig vestb xsimpb" data-impall="1">${L('Accept all', 'Tout accepter')}</button>` : ''}
+      ${list.map(x => `<section class="card"><div>${esc(x.label)}</div>
+        ${x.kind === 'added' ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Line added or deleted — check it. It is never applied automatically.', 'Ligne ajoutée / supprimée — à vérifier. Elle n’est jamais appliquée automatiquement.')}</p>` : ''}
+        ${x.stale ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Changed in the app since the download — check before accepting.', 'Modifié dans l’app depuis le téléchargement — à vérifier avant d’accepter.')}${x.kind === 'day' ? ` (${L('now', 'maintenant')} : « ${esc(x.now || '—')} »)` : ''}</p>` : ''}
+        ${x.bad ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Write “Charger au client” or “Rembourser à l’employé”.', 'Écrivez « Charger au client » ou « Rembourser à l’employé ».')}</p>` : ''}
+        ${x.kind === 'added' || x.state ? `<div style="margin-top:6px">${badge(x)}</div>` : `<div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-impno="${x.id}" style="flex:1">${L('Refuse', 'Refuser')}</button><button type="button" class="abig vestb" data-impok="${x.id}" style="flex:1" ${x.bad ? 'disabled' : ''}>${L('Accept', 'Accepter')}</button></div>`}</section>`).join('')}</div>`;
+  }
+  async function applyImp(x) {
+    const by = L('(imported from Excel)', '(importé d’Excel)');
+    try {
+      if (x.kind === 'day') { const pr = BOSS.fixParse(x.p, x.date, x.to); if (pr.error) { x.state = 'err'; x.err = pr.error; return; } await BOSS.saveFix(x.p, x.date, pr.entry); log(`${x.p.name} : ${dTxt(x.date)} « ${x.from || '—'} » → « ${x.to || '—'} » ${by}`); }
+      else if (x.kind === 'fact' || x.kind === 'inv') { const kind = x.kind === 'fact' ? 'fact' : 'inv', cur = !!(X.bill[kind] || {})[x.key]; if (cur !== !!x.to) await toggleBill(kind, x.key, `${x.label} ${by}`); }
+      else if (x.kind === 'exp') { await saveExp(x.e, { kind: x.to }, `${x.label} ${by}`); }
+      x.state = 'ok';
+    } catch (e) { x.state = 'err'; x.err = L('Couldn’t save', 'Impossible d’enregistrer'); }
+  }
+  function pickImport() {
+    let i = document.getElementById('xsImpFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; i.id = 'xsImpFile'; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (f) importCorrections(f); }); }
+    i.value = ''; i.click();
   }
   function shareX(f) { let bin = ''; const u = TS.xlsx(f.sheets); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); if (NATIVE && nativePost('shareFile', { filename: f.name, base64: btoa(bin) })) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
 
@@ -4506,7 +4621,9 @@ function extraSheetSVG(d){
       + sec('jobs', L('Jobsites and clients', 'Chantiers et clients'), '', jobsHtml())
       + sec('xl', L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), '', `<p class="hint">${L('Hours per jobsite, expenses, extra sheets, subcontractor invoices and history.', 'Heures par chantier, dépenses, feuilles d’extra, factures des sous-traitants et historique.')}</p><div class="xsnorow"><label class="stack-l">${L('From', 'Du')}<input type="date" id="xsXlFrom" value="${esc(X.xlFrom || firstSun())}" max="${today}"></label><label class="stack-l">${L('To', 'Au')}<input type="date" id="xsXlTo" value="${esc(X.xlTo || TS.addDays(lastSun(), 6))}" max="${today}"></label></div>
       <div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-xsxlall="1" style="flex:1">${L('Since the start', 'Depuis le début')}</button><button type="button" class="abig vestb" data-xsxl="1" style="flex:1">Excel</button></div>
-      <p class="hint" style="margin:6px 0 0">${L('Nothing expires: any period since the start can be made again.', 'Rien n’expire : n’importe quelle période depuis le début peut être refaite.')}</p>`)
+      <p class="hint" style="margin:6px 0 0">${L('Nothing expires: any period since the start can be made again.', 'Rien n’expire : n’importe quelle période depuis le début peut être refaite.')}</p>
+      <button type="button" class="btn ghost" data-xsimpc="1" style="width:100%;margin-top:10px">${L('Import corrections', 'Importer les corrections')}</button>
+      <p class="hint" style="margin:6px 0 0">${L('Change the yellow cells in Excel, then send the file back here: you accept or refuse each change.', 'Changez les cases jaunes dans Excel, puis renvoyez le fichier ici : vous acceptez ou refusez chaque changement.')}</p>`)
       + sec('hist', L('History', 'Historique'), '', histHtml());
   }
 
@@ -4518,6 +4635,7 @@ function extraSheetSVG(d){
     else if (d.expnote) { const e = find(d.expnote), i = document.querySelector(`[data-expn="${CSS.escape(d.expnote)}"]`), v = (i && i.value || '').trim(); if (!e || !v) return; const u = me(); saveExp(e, { notes: ((X.exp[e.key] || {}).notes || []).concat([{ uid: u.uid, name: u.name, at: Date.now(), t: v }]) }); }
     else if (d.xsgo) { X.wk = d.xsgo; drawTab(); const b = document.querySelector('details[data-sec=bill]'); if (b) b.scrollIntoView({ block: 'start' }); }
     else if (d.xswk) { const n = TS.addDays(X.wk || lastSun(), 7 * +d.xswk); if (n <= lastSun()) X.wk = n; drawTab(); }
+    else if (d.xsimpc) pickImport();
     else if (d.xsxlall) { X.xlFrom = firstSun(); X.xlTo = TS.addDays(lastSun(), 6); drawTab(); }
     else if (d.xsxl) { const f = (document.getElementById('xsXlFrom') || {}).value || firstSun(), t = (document.getElementById('xsXlTo') || {}).value || today; X.xlFrom = f; X.xlTo = t;
       try { shareX(fileChantiers(TS.weekStart(f), TS.weekStart(t))); } catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); } }
