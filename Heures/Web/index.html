@@ -39,7 +39,7 @@ header{background:var(--vest);color:var(--vink);padding:max(12px, env(safe-area-
 .chk input{width:20px;height:20px;accent-color:var(--vink)}
 .lockbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font-weight:600}
 .lockbar .btn{background:var(--vink);color:#fff;min-height:36px}
-body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=boss] .lockbar,body[data-tab=pay] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
+body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=boss] .lockbar,body[data-tab=pay] .lockbar,body[data-tab=fact] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
 .reminder{margin-top:10px;background:var(--vink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
 main{padding:14px 0 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -87,7 +87,11 @@ body.acct-open{overflow:hidden}
 #crewSheet .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 0 2px}
 .bossonly{display:none!important}body.is-boss .tabs .bossonly{display:block!important}
 body.is-boss .tabs [data-tab=bank],body.is-boss .tabs [data-tab=summary],body.is-boss .tabs [data-tab=crew]{display:none!important}
-body[data-tab=boss] [data-panel=boss],body[data-tab=pay] [data-panel=pay]{display:block}
+body[data-tab=boss] [data-panel=boss],body[data-tab=pay] [data-panel=pay],body[data-tab=fact] [data-panel=fact]{display:block}
+body.is-boss .tabs [data-tab=search]{display:none!important}
+.hsearch{display:none;background:none;border:0;font-size:20px;padding:0 4px;cursor:pointer;color:inherit;line-height:1}body.is-boss .hsearch{display:inline-block}
+.tabs [data-tab=fact]{position:relative}.tabs .tbadge{position:absolute;top:5px;right:4px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.factp{max-width:720px;margin:0 auto}
 #bossCrew .grp,#bossPay .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 4px 6px}
 .bwk{display:flex;align-items:center;gap:10px;margin:4px 0 4px}.bwk>div{flex:1;text-align:center}.bwk b{font-size:17px}
 .bnav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:24px;color:var(--ink);cursor:pointer}.bnav:disabled{opacity:.3}
@@ -216,9 +220,9 @@ body:not(.boss-ready) .bossfeat{display:none!important}
 [data-panel]{display:none}
 body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup],body[data-tab=crew] [data-panel=crew]{display:block}
 body:not([data-tab=week]) .weekonly,body:not([data-tab=week]) .reminder{display:none!important}
-body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=boss] .weeknav,body[data-tab=pay] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
+body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=boss] .weeknav,body[data-tab=pay] .weeknav,body[data-tab=fact] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
 .pagetitle{display:none;margin:6px 0 0;font-size:30px;line-height:1.1}
-body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=boss] .pagetitle,body[data-tab=pay] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
+body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=boss] .pagetitle,body[data-tab=pay] .pagetitle,body[data-tab=fact] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
 .tabs{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
 .tabs.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs.six button{font-size:13px}
 .tabs button{background:none;border:0;min-height:56px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
@@ -274,11 +278,32 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   .bmail{max-height:520px}
   .xlv{left:220px}
 }
+
+/* extra sheets */
+.xscard .xsbad{color:#b42318;font-weight:700}.xsno{font-family:Arial,Helvetica,sans-serif;font-weight:700;color:#E2336E;letter-spacing:.5px}
+.xsdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5484d;vertical-align:middle;margin-left:4px}
+.xsv .xsbody{padding:10px 12px 60px;overflow:auto;flex:1}.xsv .card{margin:10px 0}.xsv .grp{margin:16px 4px 6px}
+.xsimpb{width:100%}
+.xsg>b{display:block;margin-bottom:6px}.xsx{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}.xsx input{margin-top:3px;width:22px;height:22px;flex:none;padding:0}.factp{padding:4px 12px 30px}.factp .card{margin:10px 0}.factp .xsimpb{width:100%;margin:6px 0 4px}
+.xsmk{width:100%;margin-top:8px}
+.xsrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}.xsrow .xsn{font:700 17px Arial,Helvetica,sans-serif;color:#E2336E}.xsrow .xsm{flex:1;min-width:0;display:flex;flex-direction:column}.xsrow .xsr{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.xsb{display:inline-block;border-radius:9px;padding:1px 8px;font-size:12px;font-weight:700}.xsb.ok{background:#dcfae6;color:#067647}.xsb.no{background:#fee4e2;color:#b42318}.xsb.wait{background:#fff3cd;color:#8a6100}.xsb.hand{background:#eef2f6;color:#475467}
+.xsnorow{display:flex;gap:10px}.xsnorow>*{flex:1;min-width:0}
+.xsv .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#666);margin-top:8px}.xsv input,.xsv select,.xsv textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.xslinks{display:flex;justify-content:space-between;margin-top:8px}.xscli{margin-top:6px}
+.xsl{border:1px solid var(--line,#eee);border-radius:12px;padding:10px;margin:10px 0}.xsl>input{margin-top:6px}.xsk{margin:8px 0 0}
+.xsamt{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:15px}.xsamt input{width:86px;padding:7px 8px}.xsamt b{margin-left:auto;font-size:16px;white-space:nowrap}.xsk button{font-size:13px;padding:8px 2px}
+.xsdel{color:#d92d20;font-size:13px;margin-top:6px}
+.xstot>div{display:flex;justify-content:space-between;padding:4px 0}.xstot .big{font-size:19px;font-weight:800;border-top:1px solid var(--line,#eee);margin-top:4px;padding-top:8px;align-items:center}.xstot .big input{width:120px;text-align:right}
+.xsnote{background:var(--bg2,#f6f7f9);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;white-space:pre-wrap}.xsnote i{display:block;font-style:normal;font-size:12px;color:var(--muted,#777)}
+.xsnadd{display:flex;gap:8px;margin-top:8px;align-items:flex-end}.xsnadd textarea{flex:1}
+.xsact{margin:14px 0 8px}.xspdf{width:100%}
+.xsph{width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line,#ddd)}
 </style>
 </head>
 <body data-tab="week">
 <header><div class="wrap">
-  <div class="topline"><span>Hours<span id="siteNow"></span></span><span class="sync" id="sync">Saved on this device</span></div>
+  <div class="topline"><span>Hours<span id="siteNow"></span></span><span><button type="button" class="hsearch" id="hSearch" aria-label="Search">🔍</button> <span class="sync" id="sync">Saved on this device</span></span></div>
   <h1 class="pagetitle" id="pageTitle"></h1>
   <div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><h1 id="weekTitle"></h1><button id="next" aria-label="Next week">›</button></div>
   <div class="lockbar" id="lockBar" hidden><span id="lockTxt">Week locked</span><button type="button" class="btn small" id="lockBtn">Unlock</button></div>
@@ -373,6 +398,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  </div>
 
  <div data-panel="boss"><div id="bossCrew" data-noi18n></div></div>
+ <div data-panel="fact"><div id="factPanel" class="factp" data-noi18n></div></div>
  <div data-panel="pay"><div id="bossPay" data-noi18n></div></div>
  <div data-panel="search">
   <section class="card">
@@ -419,7 +445,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 44</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 45</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -446,7 +472,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  </div>
 </main>
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="week">Log</button><button data-tab="boss" class="bossonly">Crew</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="pay" class="bossonly">Pay</button><button data-tab="setup">Settings</button>
+  <button data-tab="week">Log</button><button data-tab="boss" class="bossonly">Crew</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="fact" class="bossonly">Billing<span class="tbadge" id="factBadge" hidden></span></button><button data-tab="pay" class="bossonly">Pay</button><button data-tab="setup">Settings</button>
 </nav>
 <div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
   <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
@@ -1466,7 +1492,7 @@ const I18N = (() => {
     'Add': 'Ajouter', 'Congé': 'Congé', 'Jobsite': 'Chantier', 'Jobsites': 'Chantiers', 'Examples': 'Exemples', 'Week log': 'Semaine',
     'Sun': 'Dim', 'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam',
     'Same as yesterday': 'Comme hier', 'Edit': 'Modifier', 'Done': 'OK', 'Cancel': 'Annuler', 'Close': 'Fermer', 'Delete': 'Supprimer', 'Remove': 'Retirer', 'Clear': 'Effacer',
-    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Jobsite list': 'Liste des chantiers', 'Subcontractor companies': 'Compagnies sous-traitantes', 'Current jobsite': 'Chantier actuel', 'From today on': 'À partir d’aujourd’hui', 'Invites not used yet': 'Invitations pas encore utilisées', 'Invite a worker': 'Inviter un employé', 'Each invite has its own code that works only once. The worker joins right away — no approval needed.': 'Chaque invitation a son propre code, qui fonctionne une seule fois. L’employé rejoint l’équipe tout de suite — pas besoin d’approuver.', 'Last invite sent': 'Dernière invitation envoyée', 'Permanent crew code (needs your approval)': 'Code d’équipe permanent (avec votre approbation)', 'This list is shared with your whole crew: they can only pick from it.': 'Cette liste est partagée avec toute l’équipe : ils peuvent seulement choisir dedans.', 'Your boss keeps the jobsite list. Missing one? Ask your boss to add it.': 'Votre boss gère la liste des chantiers. Il en manque un? Demandez à votre boss de l’ajouter.', 'Current': 'Actuel', 'Synced': 'Synchronisé', 'Clear this day': 'Effacer cette journée', 'Not in the list? Ask your boss to add your company.': 'Pas dans la liste? Demandez à votre boss d’ajouter votre compagnie.', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
+    'Started': 'Début', 'Finished': 'Fin', 'Start': 'Début', 'More options': 'Plus d’options', 'No lunch taken': 'Pas pris de dîner', 'No break taken': 'Pas pris de pause', 'Short day: start to finish (you’re asked about lunch)': 'Journée courte : du début à la fin (on vous demande pour le dîner)', 'Morning break skipped: add 15 min': 'Pause du matin pas prise : ajouter 15 min', 'Your hours, straight to your boss.': 'Vos heures, direct à votre boss.', 'Continue with Apple': 'Continuer avec Apple', 'Continue with Google': 'Continuer avec Google', 'Your hours are saved to your account, so they’re safe if you lose your phone.': 'Vos heures sont sauvegardées dans votre compte, même si vous perdez votre téléphone.', 'Join your company': 'Rejoindre votre compagnie', 'Your first and last name': 'Votre prénom et nom', 'This is the name your boss sees.': 'C’est le nom que votre boss voit.', 'Crew code': 'Code d’équipe', 'Ask your boss for the 6-letter code.': 'Demandez le code de 6 caractères à votre boss.', 'Ask to join': 'Demander à rejoindre', 'Sign out': 'Déconnexion', 'Request sent': 'Demande envoyée', 'Waiting': 'En attente', 'Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.': 'Votre boss doit vous approuver. Vous pouvez déjà entrer vos heures — il les verra une fois approuvé.', 'Start logging hours': 'Commencer à entrer mes heures', 'Crew and requests': 'Équipe et demandes', 'Close': 'Fermer', 'Send this to your workers. They enter it in the app to join.': 'Envoyez-le à vos employés. Ils l’entrent dans l’app pour rejoindre.', 'Share code': 'Partager le code', 'New code': 'Nouveau code', 'Waiting for approval': 'En attente d’approbation', 'Account': 'Compte', 'Boss tools': 'Outils du boss', 'Crew ·': 'Équipe ·', 'Everyday': 'Au quotidien', 'Pay': 'Paie', 'Billing': 'Facturation', 'Jobsite list': 'Liste des chantiers', 'Subcontractor companies': 'Compagnies sous-traitantes', 'Current jobsite': 'Chantier actuel', 'From today on': 'À partir d’aujourd’hui', 'Invites not used yet': 'Invitations pas encore utilisées', 'Invite a worker': 'Inviter un employé', 'Each invite has its own code that works only once. The worker joins right away — no approval needed.': 'Chaque invitation a son propre code, qui fonctionne une seule fois. L’employé rejoint l’équipe tout de suite — pas besoin d’approuver.', 'Last invite sent': 'Dernière invitation envoyée', 'Permanent crew code (needs your approval)': 'Code d’équipe permanent (avec votre approbation)', 'This list is shared with your whole crew: they can only pick from it.': 'Cette liste est partagée avec toute l’équipe : ils peuvent seulement choisir dedans.', 'Your boss keeps the jobsite list. Missing one? Ask your boss to add it.': 'Votre boss gère la liste des chantiers. Il en manque un? Demandez à votre boss de l’ajouter.', 'Current': 'Actuel', 'Synced': 'Synchronisé', 'Clear this day': 'Effacer cette journée', 'Not in the list? Ask your boss to add your company.': 'Pas dans la liste? Demandez à votre boss d’ajouter votre compagnie.', 'No lunch': 'Pas de dîner', '30 min lunch': 'Dîner de 30 min', 'Enter lunch times': 'Entrer les heures du dîner', 'Email': 'Courriel', 'Continue with email': 'Continuer avec un courriel', 'Sign in with email': 'Connexion par courriel', 'I have an account': 'J’ai un compte', 'New account': 'Nouveau compte', 'Password': 'Mot de passe', 'Show': 'Afficher', 'At least 6 characters.': 'Au moins 6 caractères.', 'Sign in': 'Se connecter', 'Forgot password?': 'Mot de passe oublié?', '‹ Other ways to sign in': '‹ Autres façons de se connecter', 'Hand over boss role': 'Passer le rôle de boss', 'Add a boss or hand over': 'Ajouter un boss ou passer le rôle', 'Boss role': 'Rôle de boss', 'Become the boss?': 'Devenir le boss?', 'Hold to accept': 'Maintenir pour accepter', 'Not now': 'Plus tard', 'Decline': 'Refuser', 'Log today first': 'Entrez aujourd’hui d’abord', 'Who do you work for?': 'Pour qui travaillez-vous?', 'Another company (rented to NÏVA)': 'Une autre compagnie (louée à NÏVA)', 'Company name': 'Nom de la compagnie', 'Use without a company': 'Utiliser sans compagnie', 'Just track your own hours. You can join a company later in Settings.': 'Juste pour suivre vos heures. Vous pourrez rejoindre une compagnie plus tard dans Réglages.', 'No jobsites yet.': 'Aucun chantier pour l’instant.', 'Boss view (Crew and Pay tabs)': 'Vue du boss (onglets Équipe et Paie)', 'Turn off to see the app the way a worker sees it.': 'Désactivez pour voir l’app comme un employé la voit.', 'Crew code and requests': 'Code d’équipe et demandes', 'Show demo crew (4 made-up workers, 8 weeks)': 'Afficher l’équipe démo (4 employés fictifs, 8 semaines)', 'Info & data': 'Infos et données', 'No morning break (+15 min)': 'Pas de pause du matin (+15 min)', 'pm break added': 'pause pm ajoutée', 'no pm break': 'pas de pause pm',
     '+ Add a block (split day)': '+ Ajouter un bloc (journée séparée)', 'Remove this block': 'Retirer ce bloc', 'Note': 'Note',
     'No jobsite': 'Aucun chantier', '+ New jobsite…': '+ Nouveau chantier…', 'New jobsite': 'Nouveau chantier', 'Jobsite name': 'Nom du chantier', 'Add jobsite': 'Ajouter le chantier', 'New jobsite name': 'Nom du nouveau chantier',
     'Extras': 'Extras', 'Extra': 'Extra', 'No extras this week.': 'Aucun extra cette semaine.', '+ Add extra': '+ Ajouter un extra', 'Add extra': 'Ajouter l’extra', 'Add an extra': 'Ajouter un extra', 'Edit extra': 'Modifier l’extra', 'Save changes': 'Enregistrer',
@@ -1676,7 +1702,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 44;
+const APP_VER = 45;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -3678,13 +3704,15 @@ const BOSS = (() => {
   const periodName = () => payN() === 1 ? paySuns()[0] : `${paySuns()[0]}_au_${TS.addDays(lastSun(), 6)}`;
   const semPeriod = () => payN() === 1 ? semDu(paySuns()[0]) : (() => { const a = paySuns()[0], e = TS.addDays(lastSun(), 6); return `du ${+a.slice(8)} ${MOIS[+a.slice(5, 7) - 1]} au ${+e.slice(8)} ${MOIS[+e.slice(5, 7) - 1]} ${e.slice(0, 4)}`; })();
   function fileExtras() {
-    const ex = [['Chantier', 'Employé', 'Date', 'Jour', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description']];
+    const ex = [['Chantier', 'Employé', 'Date', 'Jour', 'Début', 'Fin', 'Nb de gars', 'Heures', 'Description', 'Feuille']];
     for (const g of extrasBySite(paySuns())) {
       if (ex.length > 1) ex.push([]);
-      for (const { p, x } of g.list) ex.push([g.site, p.name, x.date, FRD[TS.dow(x.date)], hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '']);
-      ex.push([{ v: g.site, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(g.min), b: true }, '']);
+      for (const { p, x } of g.list) ex.push([g.site, p.name, x.date, FRD[TS.dow(x.date)], hm(x.start), hm(x.end), x.workers, h2(TS.extraTotal(x)), x.desc || '', typeof XS !== 'undefined' ? XS.refOf(`${p.uid}:${x.id}`) : '']);
+      ex.push([{ v: g.site, b: true }, '', '', '', '', '', { v: 'Total', b: true }, { v: h2(g.min), b: true }, '', '']);
     }
-    return { name: `${empSlug()}_Extras_${periodName()}.xlsx`, sheets: [{ name: 'Extras par chantier', widths: [20, 22, 12, 11, 8, 8, 11, 9, 50], rows: ex }] };
+    const fs = [['No', 'Date', 'Chantier', 'Client', 'Description', 'Sous-total', 'TPS', 'TVQ', 'Total', 'Statut', 'Source', 'Notes']];
+    if (typeof XS !== 'undefined') for (const { s, t, client } of XS.rowsFor(paySuns())) fs.push([XS.pad(s.no), s.date || '', s.site || '', client, s.desc || '', XS.money(t.sub), XS.money(t.tps), XS.money(t.tvq), { v: XS.money(t.total), b: true }, XS.status(s), s.src === 'import' ? 'Écrit à la main' : 'App', (s.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
+    return { name: `${empSlug()}_Extras_${periodName()}.xlsx`, sheets: [{ name: 'Extras par chantier', widths: [20, 22, 12, 11, 8, 8, 11, 9, 50, 10], rows: ex }, { name: 'Feuilles d’extra', widths: [9, 12, 22, 22, 40, 12, 10, 10, 12, 11, 14, 50], rows: fs }] };
   }
   function pdfExtras() {
     const groups = extrasBySite(paySuns()), lines = [];
@@ -3811,6 +3839,7 @@ const BOSS = (() => {
     if (on === B.on) { if (on) refresh(); return; }
     B.on = on; document.body.classList.toggle('is-boss', on);
     if (on) { B.wk = B.wk || TS.weekStart(today); B.payWk = B.payWk || lastLocked(); B.payYear = B.payYear || +today.slice(0, 4); if (!B.payMonth) { const y = +today.slice(0, 4), m = +today.slice(5, 7); B.payMonth = m === 1 ? [y - 1, 12] : [y, m - 1]; } refresh(); }
+    if (typeof XS !== 'undefined') { if (on) XS.start(); else XS.stop(); }
     else if (['boss', 'pay'].includes(document.body.dataset.tab)) showTab('week');
     $b('#demoRow').hidden = true;   // demo crew removed
     $b('#bossView').checked = on;
@@ -3877,6 +3906,8 @@ const BOSS = (() => {
     $b('#bossPay').addEventListener('change', ev => { const r = ev.target.closest('[data-rd]'); if (r) { B[r.dataset.rd] = r.value; renderPay(); return; } const i = ev.target.closest('[data-acct]'); if (!i) return; const a = st.settings.accts = st.settings.accts || {}; a[payEmp()] = a[payEmp()] || {}; a[payEmp()][i.dataset.acct === 'acctName' ? 'name' : 'email'] = i.value.trim(); persist(); renderPay(); });
     $b('#bossPay').addEventListener('click', ev => {
       const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.xso) { XS.openList(); return; }
+      if (t.dataset.xsimp) { XS.importNew(); return; }
       if (t.dataset.pw) { const n = TS.addDays(B.payWk, 7 * +t.dataset.pw); if (n <= TS.weekStart(today)) B.payWk = n; B.mailAsk = null; renderPay(); }
       else if (t.dataset.py) { B.payYear = Math.min(+today.slice(0, 4), B.payYear + +t.dataset.py); renderPay(); }
       else if (t.dataset.pm) { let [y, m] = B.payMonth; m += +t.dataset.pm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } B.payMonth = [y, m]; renderPay(); }
@@ -3906,8 +3937,361 @@ const BOSS = (() => {
   return { setOn, refresh, crew, accountantEmail, searchHtml, openFromSearch, files: { fileAccountant, fileBank, fileCCQ }, state: B };
 })();
 
+/* ===== Extra sheets (feuilles d'extra): the boss turns the crew's extras into the company's numbered extra sheet.
+   Office data lives in companies/niva/office/… (boss only):
+     office/jobs            { jobs: { [jobsite]: { no, rate, clients: [{ id, name, adresse, ville, attention, tel, fax, projet, projetAdr }] } } }
+     office/sheets/items/ID { no, status: pending|approved|refused, src: app|import, site, clientId, desc, lines[], total|null, notes[], photo, refs[] }
+   A worker's extra is "on a sheet" when its ref (uid:extraId) is in a sheet's refs. */
+const XS = (() => {
+  const L = (en, fr) => (LANG === 'fr' ? fr : en);
+  const F = () => window.FB, A = () => ACCT.state, COMPANY = 'niva';
+  const X = { jobs: {}, sheets: [], open: null, ed: null, unsub: [], on: false, seen: {} };
+  try { X.seen = JSON.parse(localStorage.getItem('xs-seen') || '{}'); } catch (e) {}
+  const money = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+  const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); return isFinite(n) ? n : 0; };
+  const hh = min => (Math.round(min / 60 * 100) / 100).toString().replace('.', ',') + ' h';
+  const pad = n => String(n || 0).padStart(6, '0');
+  const MOC = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const dTxt = d => d ? `${+d.slice(8)} ${MOC[+d.slice(5, 7) - 1]}` : '';
+  const hTxt = m => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`; };
+  const me = () => ({ uid: (A().user || {}).uid, name: (A().member || {}).name || (A().user || {}).displayName || 'Boss' });
+  const col = () => F().collection(A().db, 'companies', COMPANY, 'office', 'sheets', 'items');
+  const jobsRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'jobs');
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  /* ----- live data ----- */
+  function start() {
+    if (X.on || !A().db) return; X.on = true;
+    const { onSnapshot } = F();
+    X.unsub.push(onSnapshot(jobsRef(), d => { X.jobs = (d.exists() && d.data().jobs) || {}; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(col(), q => { X.sheets = q.docs.map(d => ({ id: d.id, ...d.data() })); draw(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }, () => {}));
+  }
+  function stop() { X.unsub.forEach(u => { try { u(); } catch (e) {} }); X.unsub = []; X.on = false; X.sheets = []; X.jobs = {}; }
+  const jobOf = site => X.jobs[site] || { no: '', rate: 100, clients: [] };
+  async function saveJob(site, patch) {
+    const j = { ...jobOf(site), ...patch }; X.jobs = { ...X.jobs, [site]: j };
+    try { await F().setDoc(jobsRef(), { jobs: { [site]: j } }, { merge: true }); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+  }
+
+  /* ----- the crew's extras that aren't on a sheet yet ----- */
+  function crewExtras() {
+    const out = [];
+    for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) for (const x of (p.st.extras || [])) out.push({ ref: `${p.uid}:${x.id}`, p, x, site: x.site || TS.siteAt(p.st, x.date) || '—' });
+    return out.sort((a, b) => a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.x.start - b.x.start);
+  }
+  const used = () => new Set(X.sheets.flatMap(s => s.refs || []));
+  const waiting = () => { const u = used(); return crewExtras().filter(e => !u.has(e.ref)); };
+
+  /* ----- numbers: one list for app sheets and imported (handwritten) ones ----- */
+  const nos = () => X.sheets.map(s => +s.no).filter(n => n > 0);
+  const nextNo = () => Math.max(0, ...nos()) + 1;
+  function missingNos() { const n = nos(); if (!n.length) return []; const set = new Set(n), lo = Math.min(...n), hi = Math.max(...n), out = []; for (let i = lo; i <= hi; i++) if (!set.has(i)) out.push(i); return out; }
+  const dupNo = (no, id) => X.sheets.some(s => +s.no === +no && s.id !== id);
+
+  /* ----- amounts ----- */
+  const lineAmt = l => l.k === 'time' ? Math.round(num(l.h) * num(l.rate) * 100) / 100 : num(l.amt);
+  function totals(s) {
+    const sub = (s.lines || []).reduce((a, l) => a + lineAmt(l), 0);
+    const tps = Math.round(sub * 0.05 * 100) / 100, tvq = Math.round(sub * 0.09975 * 100) / 100, auto = Math.round((sub + tps + tvq) * 100) / 100;
+    return { sub, tps, tvq, auto, total: s.total != null && s.total !== '' ? num(s.total) : auto };
+  }
+
+  /* ----- create / save ----- */
+  function lineFromExtra(e, rate) { const m = TS.extraTotal(e.x); return { k: 'time', ref: e.ref, date: e.x.date, start: e.x.start, end: e.x.end, workers: e.x.workers, t: e.x.desc || '', who: e.p.name, h: Math.round(m / 60 * 100) / 100, rate }; }
+  function draft(list) {
+    const site = list[0].site, j = jobOf(site);
+    return { id: null, no: nextNo(), status: 'pending', src: 'app', site, clientId: (j.clients[0] || {}).id || '', desc: list.map(e => e.x.desc).filter(Boolean).join(' / ').slice(0, 160),
+      date: list[list.length - 1].x.date, lines: list.map(e => lineFromExtra(e, j.rate || 100)), total: null, notes: [], refs: list.map(e => e.ref) };
+  }
+  async function save(s, msg) {
+    const { doc, setDoc, serverTimestamp } = F(); const u = me();
+    if (!s.no || +s.no < 1) { toast(L('Enter the sheet number.', 'Entrez le numéro de la feuille.'), false); return false; }
+    if (dupNo(s.no, s.id)) { toast(L(`Number ${pad(s.no)} is already used.`, `Le numéro ${pad(s.no)} est déjà utilisé.`), false); return false; }
+    const id = s.id || newId(); s.id = id;
+    const data = { ...s }; delete data.id; data.no = +s.no; data.updatedAt = Date.now(); data.updatedBy = u.name; if (!data.createdAt) data.createdAt = Date.now();
+    try { await setDoc(doc(col(), id), JSON.parse(JSON.stringify(data))); if (msg) toast(msg, false); return true; }
+    catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); return false; }
+  }
+  async function remove(s) { try { await F().deleteDoc(F().doc(col(), s.id)); } catch (e) {} }
+
+  /* ----- the sheet itself: SVG in the exact layout of the paper sheet, then a 1-page PDF ----- */
+function extraSheetSVG(d){
+ d=d||{};const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const B='#3F72C4',BD='#3263B4',G='#E2E2E8',G2='#C9CBDB',TB='#4F7FD0',L='#7E9FD8',HW='#1d2a5c';
+ const F='font-family="Arial, Helvetica, Liberation Sans, sans-serif"';
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 440 1163 1505" width="8.5in" height="11in" ${F}>`;
+ s+=`<rect x="8" y="440" width="1163" height="1505" fill="#fff"/>`;
+ // logo
+ s+=`<path d="M186.77,631.47 C187.03,631.36 187.32,631.11 187.42,630.91 L187.60,630.55 L187.51,624.93 C187.46,621.84 187.45,617.88 187.49,616.12 C187.57,612.52 187.57,584.45 187.49,582.62 C187.46,581.97 187.47,580.20 187.51,578.69 C187.55,577.17 187.54,574.17 187.50,572.00 C187.45,569.83 187.46,567.94 187.51,567.78 C187.59,567.57 187.65,561.75 187.61,557.31 C187.61,557.11 187.60,556.23 187.60,555.38 C187.59,554.52 187.60,552.96 187.61,551.92 L187.64,550.03 L187.46,549.59 L187.27,549.14 L186.85,548.91 L186.44,548.69 L179.12,548.69 L171.81,548.69 L171.41,548.91 C171.19,549.03 170.94,549.25 170.85,549.41 L170.69,549.69 L170.67,558.81 C170.66,563.83 170.62,569.03 170.59,570.38 C170.56,571.72 170.53,574.73 170.52,577.06 C170.52,579.40 170.50,581.51 170.48,581.75 C170.42,582.69 170.45,583.61 170.60,584.69 L170.76,585.81 L170.67,590.00 C170.63,592.30 170.59,594.67 170.59,595.25 C170.60,598.73 170.74,607.05 170.81,609.12 L170.90,611.56 L170.70,612.41 C170.40,613.70 170.37,614.95 170.47,623.15 L170.56,630.75 L170.97,631.15 L171.37,631.56 L172.47,631.64 C173.07,631.68 176.43,631.71 179.94,631.70 L186.31,631.67 L186.77,631.47 Z M102.06,631.46 L107.06,631.43 L107.51,631.23 L107.96,631.03 L108.17,630.59 L108.38,630.15 L108.38,628.82 C108.38,628.09 108.32,626.97 108.24,626.32 L108.11,625.16 L108.30,624.29 L108.48,623.42 L108.34,620.63 L108.21,617.85 L108.36,616.55 L108.52,615.25 L108.37,614.39 L108.22,613.53 L108.43,612.65 L108.65,611.77 L108.49,610.83 L108.34,609.88 L108.44,609.28 C108.54,608.70 108.53,603.89 108.41,595.69 C108.38,593.42 108.36,591.17 108.38,590.69 C108.43,589.16 108.44,587.49 108.40,585.81 C108.38,584.92 108.39,582.76 108.42,581.01 L108.49,577.83 L108.74,577.58 L108.99,577.32 L109.34,577.44 L109.69,577.56 L110.06,578.32 C110.56,579.32 110.78,579.63 111.84,580.86 C112.33,581.44 112.92,582.25 113.14,582.66 C113.36,583.08 113.92,583.84 114.40,584.35 C115.25,585.26 115.63,585.88 116.06,587.02 L116.27,587.60 L117.03,588.33 C117.45,588.73 117.89,589.30 118.02,589.60 C118.14,589.90 118.55,590.46 118.91,590.85 C119.28,591.24 119.71,591.76 119.88,592.00 C120.04,592.24 120.38,592.69 120.64,593.00 C120.89,593.31 121.27,593.90 121.47,594.31 C121.68,594.73 122.00,595.20 122.19,595.38 C122.60,595.75 123.19,596.65 123.88,597.96 L124.40,598.94 L125.14,599.71 C125.54,600.13 125.88,600.53 125.88,600.59 C125.88,600.64 126.11,600.97 126.39,601.31 C126.67,601.65 127.03,602.19 127.19,602.50 C127.35,602.81 127.81,603.44 128.21,603.89 C129.23,605.06 129.72,605.71 130.44,606.88 C131.19,608.11 132.08,609.39 132.97,610.54 C133.81,611.62 134.56,612.84 134.90,613.67 C135.09,614.15 135.41,614.72 135.61,614.94 C135.81,615.17 136.15,615.80 136.37,616.34 C136.85,617.49 136.91,617.58 137.55,618.07 C137.82,618.27 138.29,618.82 138.59,619.29 C138.89,619.77 139.25,620.27 139.38,620.40 C139.50,620.54 139.82,621.02 140.09,621.47 C140.35,621.93 140.82,622.58 141.14,622.93 C141.45,623.28 141.86,623.82 142.04,624.12 C142.22,624.43 142.68,625.02 143.07,625.44 L143.78,626.19 L144.14,626.96 C144.58,627.92 145.11,628.53 145.86,628.97 C146.18,629.15 146.70,629.48 147.03,629.70 C147.35,629.92 148.23,630.31 148.97,630.55 L150.32,631.00 L151.94,631.18 C153.45,631.35 156.86,631.56 157.44,631.53 C157.57,631.52 158.61,631.47 159.73,631.41 L161.77,631.31 L162.05,630.99 L162.33,630.66 L162.36,624.67 C162.38,621.38 162.41,616.72 162.43,614.31 L162.46,609.94 L162.69,608.54 L162.92,607.14 L162.71,604.98 L162.50,602.81 L162.39,596.19 C162.32,592.54 162.28,584.64 162.30,578.62 L162.33,567.69 L162.54,566.90 L162.76,566.11 L162.73,562.65 C162.71,560.74 162.74,559.12 162.79,559.04 C162.83,558.96 162.81,558.60 162.74,558.23 C162.66,557.86 162.58,556.04 162.56,554.17 C162.54,552.31 162.49,550.49 162.44,550.13 L162.35,549.47 L162.00,549.08 L161.65,548.69 L155.48,548.64 C152.09,548.61 148.78,548.59 148.12,548.58 L146.93,548.57 L146.50,548.82 L146.06,549.08 L145.90,549.57 L145.73,550.06 L145.89,551.81 L146.04,553.56 L146.02,560.69 L146.01,567.81 L145.87,568.75 C145.79,569.26 145.76,570.00 145.80,570.39 C145.85,570.77 145.88,572.46 145.87,574.14 C145.84,579.78 145.87,587.66 145.95,591.00 C145.98,592.82 146.01,596.08 146.01,598.24 L146.00,602.16 L145.81,602.46 L145.62,602.75 L145.30,602.75 L144.99,602.75 L144.63,602.36 C144.43,602.14 144.15,601.64 144.00,601.25 L143.73,600.54 L143.11,599.95 C142.76,599.62 142.38,599.12 142.25,598.82 C142.13,598.53 141.86,598.10 141.65,597.86 C141.45,597.63 141.17,597.21 141.03,596.93 C140.88,596.65 140.43,596.09 140.02,595.70 L139.27,594.97 L138.67,593.83 C138.34,593.20 137.80,592.40 137.47,592.05 C137.15,591.70 136.76,591.14 136.61,590.80 C136.46,590.47 136.17,590.04 135.98,589.85 C135.78,589.67 135.44,589.22 135.21,588.85 C134.54,587.75 133.42,586.31 132.87,585.83 C132.58,585.59 132.07,584.92 131.74,584.35 C131.00,583.08 130.64,582.52 130.00,581.62 C129.72,581.25 129.32,580.63 129.10,580.25 C128.88,579.87 128.41,579.25 128.05,578.88 C127.70,578.50 127.28,577.94 127.13,577.64 C126.98,577.34 126.64,576.87 126.38,576.58 C126.12,576.30 125.81,575.87 125.70,575.64 C125.58,575.41 125.21,574.96 124.88,574.64 C124.55,574.32 124.16,573.82 124.01,573.53 C123.72,572.94 122.98,571.79 122.48,571.12 C122.30,570.88 122.00,570.38 121.81,570.00 C121.62,569.62 121.20,569.00 120.87,568.62 C120.54,568.24 120.13,567.62 119.96,567.24 C119.79,566.87 119.37,566.23 119.02,565.82 C118.67,565.42 118.19,564.69 117.95,564.20 C117.47,563.24 117.02,562.61 115.39,560.61 C114.81,559.91 114.22,559.13 114.08,558.88 C113.94,558.64 113.66,558.24 113.44,558.00 C113.23,557.76 112.79,557.08 112.46,556.48 C112.12,555.89 111.28,554.73 110.58,553.91 C109.88,553.09 109.23,552.26 109.13,552.06 C109.03,551.85 108.74,551.38 108.49,551.00 C108.25,550.62 107.91,550.08 107.76,549.80 L107.48,549.29 L106.90,549.01 C105.89,548.52 104.26,548.47 96.50,548.73 L93.80,548.82 L93.31,549.07 L92.81,549.33 L92.53,549.88 L92.25,550.44 L92.39,552.88 C92.46,554.22 92.49,556.33 92.44,557.56 L92.36,559.81 L92.57,560.88 L92.77,561.94 L92.69,564.31 C92.65,565.62 92.53,567.11 92.43,567.64 L92.24,568.58 L92.36,571.20 C92.42,572.64 92.44,575.84 92.40,578.31 C92.31,583.73 92.31,584.05 92.39,587.06 L92.45,589.44 L92.62,589.95 L92.78,590.47 L92.59,591.21 L92.40,591.96 L92.53,592.64 L92.65,593.31 L92.50,593.94 L92.35,594.56 L92.42,598.62 C92.46,600.86 92.53,603.02 92.57,603.44 C92.61,603.85 92.59,604.51 92.53,604.91 L92.41,605.64 L92.51,607.66 C92.56,608.78 92.64,610.33 92.69,611.12 L92.77,612.56 L92.46,614.12 L92.14,615.69 L92.18,620.31 C92.20,622.86 92.22,626.19 92.23,627.71 L92.25,630.49 L92.63,630.93 L93.02,631.36 L93.54,631.49 C93.83,631.56 94.74,631.58 95.56,631.55 C96.39,631.51 99.31,631.47 102.06,631.46 Z M232.12,631.45 L233.94,631.29 L234.35,631.07 L234.77,630.86 L235.13,630.09 C235.34,629.66 235.50,629.23 235.50,629.13 C235.50,629.03 235.69,628.58 235.92,628.13 C236.32,627.36 236.71,626.24 237.01,625.02 L237.14,624.49 L237.56,624.01 L237.99,623.54 L238.25,622.35 C238.55,620.95 239.20,618.96 239.65,618.06 C239.82,617.72 240.03,617.16 240.11,616.81 C240.20,616.47 240.62,615.54 241.05,614.75 C241.49,613.96 241.94,613.03 242.05,612.69 C242.17,612.34 242.47,611.65 242.71,611.15 L243.16,610.23 L243.25,609.24 L243.34,608.26 L243.66,607.78 C243.83,607.51 244.15,606.93 244.37,606.49 C244.59,606.05 244.97,605.40 245.21,605.05 L245.64,604.42 L245.81,603.24 L245.99,602.07 L246.36,601.19 C247.13,599.38 247.65,598.04 247.94,597.15 C248.10,596.64 248.40,595.97 248.60,595.65 C248.81,595.33 249.10,594.64 249.25,594.12 C249.41,593.61 249.67,592.92 249.83,592.59 C250.23,591.79 250.71,590.52 251.07,589.31 C251.67,587.29 252.25,585.73 252.61,585.21 C252.81,584.92 253.04,584.43 253.12,584.12 C253.20,583.81 253.39,583.23 253.55,582.81 C253.71,582.40 253.94,581.64 254.06,581.12 C254.19,580.61 254.47,579.82 254.69,579.38 C254.91,578.93 255.27,578.00 255.49,577.31 C255.71,576.62 256.08,575.68 256.32,575.21 C256.56,574.74 256.90,573.88 257.07,573.30 C257.24,572.72 257.57,571.86 257.80,571.40 C258.03,570.94 258.31,570.23 258.43,569.82 C258.67,569.01 259.02,568.27 259.76,567.00 C260.37,565.96 261.25,563.60 261.25,563.01 C261.25,562.77 261.40,562.13 261.57,561.59 L261.90,560.62 L262.32,560.11 C262.70,559.66 263.12,558.63 263.12,558.15 C263.12,558.05 263.32,557.54 263.56,557.01 C263.79,556.49 264.19,555.42 264.43,554.64 C264.68,553.86 265.04,552.85 265.24,552.40 C265.44,551.94 265.73,551.12 265.89,550.58 L266.17,549.60 L265.99,549.27 L265.80,548.94 L265.31,548.78 L264.82,548.62 L260.82,548.64 C258.62,548.65 255.20,548.67 253.24,548.68 L249.66,548.70 L249.35,548.90 C249.01,549.12 248.91,549.34 248.53,550.69 C248.39,551.17 247.96,552.38 247.57,553.38 C247.18,554.37 246.84,555.47 246.80,555.81 C246.76,556.16 246.54,556.86 246.30,557.38 L245.88,558.32 L245.69,559.54 L245.51,560.76 L245.27,561.10 C244.95,561.55 244.12,563.66 244.12,564.03 C244.12,564.19 243.92,564.74 243.68,565.25 C243.43,565.77 243.11,566.50 242.97,566.88 C242.83,567.25 242.61,567.71 242.48,567.90 C242.17,568.35 241.28,570.93 241.04,572.11 L240.85,573.06 L240.43,573.82 C240.20,574.23 239.87,575.07 239.71,575.69 C239.38,576.92 239.05,577.79 238.56,578.75 C238.39,579.09 238.14,579.92 238.01,580.60 L237.77,581.84 L237.40,582.58 C237.20,582.98 236.93,583.68 236.81,584.12 C236.69,584.57 236.42,585.30 236.22,585.75 C235.68,586.94 235.14,588.56 234.98,589.49 C234.90,589.94 234.69,590.65 234.50,591.06 C234.31,591.48 234.06,592.23 233.94,592.75 L233.72,593.69 L233.22,594.53 L232.72,595.37 L232.37,596.81 C232.17,597.61 231.79,598.75 231.52,599.35 C231.25,599.95 230.99,600.70 230.95,601.03 C230.91,601.35 230.69,602.00 230.46,602.47 C230.23,602.93 229.88,603.93 229.70,604.68 C229.51,605.43 229.23,606.30 229.07,606.62 C228.91,606.93 228.68,607.52 228.55,607.92 L228.32,608.66 L228.04,608.84 L227.77,609.02 L227.53,608.89 C227.40,608.82 227.22,608.52 227.13,608.23 C227.04,607.93 226.81,607.37 226.61,606.99 C226.41,606.60 226.17,605.87 226.07,605.36 L225.89,604.44 L225.20,602.96 C224.36,601.18 223.95,600.03 223.62,598.52 C223.49,597.89 223.20,596.94 222.99,596.41 C222.77,595.87 222.39,594.79 222.13,594.00 C221.65,592.56 220.67,590.15 219.83,588.37 L219.39,587.42 L219.26,586.41 L219.13,585.40 L218.58,584.22 C218.28,583.57 217.79,582.40 217.50,581.62 C216.35,578.53 215.72,576.78 215.51,576.06 C215.38,575.65 215.16,575.09 215.02,574.81 C214.87,574.54 214.75,574.23 214.75,574.13 C214.75,573.89 213.70,570.76 213.01,568.94 C212.73,568.18 212.46,567.34 212.42,567.06 C212.31,566.30 211.55,563.90 210.99,562.53 C210.71,561.86 210.35,560.70 210.18,559.95 L209.88,558.59 L209.52,558.05 L209.15,557.50 L209.07,556.56 L208.98,555.63 L208.67,555.03 C208.51,554.70 208.27,554.10 208.14,553.69 C208.01,553.27 207.76,552.62 207.58,552.22 C207.41,551.83 207.15,551.07 207.00,550.54 C206.72,549.50 206.54,549.22 205.94,548.89 L205.56,548.69 L202.38,548.67 C200.62,548.66 197.33,548.64 195.06,548.62 L190.94,548.58 L190.53,548.79 C190.31,548.91 190.03,549.15 189.92,549.33 L189.71,549.64 L189.85,550.59 C189.94,551.10 190.15,551.82 190.33,552.17 C190.50,552.52 190.79,553.21 190.96,553.69 C191.14,554.17 191.33,554.62 191.39,554.70 C191.60,554.96 192.08,556.47 192.83,559.19 C193.00,559.81 193.42,560.93 193.77,561.69 C194.12,562.44 194.59,563.57 194.82,564.19 C195.04,564.81 195.40,565.68 195.61,566.12 L195.99,566.94 L196.10,567.81 L196.22,568.69 L197.00,570.56 C197.96,572.89 198.29,573.83 198.57,574.92 C198.69,575.39 198.96,576.03 199.18,576.35 C199.82,577.28 199.96,577.62 200.18,578.75 C200.49,580.40 201.57,583.36 202.50,585.14 C203.04,586.17 203.52,587.43 203.89,588.79 C204.02,589.26 204.29,589.96 204.49,590.35 C204.69,590.74 204.93,591.34 205.04,591.69 C205.40,592.90 205.89,594.07 206.37,594.88 C206.64,595.32 206.95,596.05 207.06,596.49 C207.18,596.94 207.38,597.51 207.51,597.78 C207.65,598.04 207.82,598.58 207.89,598.97 C207.96,599.36 208.18,599.99 208.37,600.37 C208.56,600.75 208.91,601.60 209.13,602.25 C209.36,602.90 209.64,603.68 209.77,603.98 C209.89,604.27 210.05,604.86 210.12,605.27 L210.24,606.04 L210.86,607.36 C211.20,608.09 211.52,608.83 211.57,609.00 C211.62,609.17 211.93,609.96 212.26,610.75 C212.59,611.54 212.95,612.61 213.07,613.12 C213.19,613.64 213.39,614.30 213.52,614.60 C213.65,614.90 213.83,615.52 213.93,615.98 C214.02,616.44 214.38,617.42 214.73,618.17 C215.08,618.91 215.43,619.85 215.50,620.26 C215.68,621.25 215.83,621.64 216.81,623.69 C217.94,626.05 217.88,625.96 219.13,627.61 L220.23,629.06 L220.77,629.40 C221.36,629.76 223.04,630.51 224.11,630.89 C224.48,631.02 225.38,631.19 226.11,631.26 C226.84,631.34 227.72,631.45 228.06,631.50 C229.03,631.64 230.15,631.63 232.12,631.45 Z M261.31,631.47 C262.41,631.46 263.73,631.46 264.25,631.48 L265.19,631.52 L265.74,631.32 C266.67,630.98 267.03,630.52 267.25,629.35 C267.32,629.00 267.54,628.45 267.74,628.13 C267.94,627.82 268.18,627.28 268.26,626.94 C268.35,626.59 268.58,625.94 268.77,625.48 L269.12,624.64 L269.13,624.10 C269.13,623.37 269.31,622.76 269.69,622.24 C269.87,622.01 270.10,621.51 270.21,621.13 C270.32,620.76 270.71,619.81 271.08,619.02 C271.45,618.23 271.88,617.18 272.02,616.70 C272.30,615.78 272.90,614.14 273.15,613.65 C273.23,613.50 273.58,613.19 273.92,612.98 L274.55,612.60 L275.56,612.42 L276.56,612.24 L278.94,612.38 L281.31,612.51 L286.62,612.42 C289.55,612.36 294.36,612.33 297.31,612.35 L302.69,612.37 L303.23,612.52 L303.76,612.66 L304.20,613.17 L304.64,613.69 L305.14,614.94 C305.42,615.62 305.70,616.48 305.77,616.84 C305.83,617.20 306.28,618.30 306.75,619.28 L307.61,621.06 L307.94,622.31 C308.13,623.00 308.37,623.73 308.47,623.94 C308.58,624.14 308.79,624.71 308.95,625.19 C309.25,626.13 310.59,629.46 310.91,630.07 C311.19,630.61 311.61,630.95 312.31,631.20 L312.94,631.42 L320.00,631.45 C323.88,631.46 327.19,631.42 327.34,631.37 C327.49,631.31 327.71,631.11 327.83,630.93 L328.05,630.60 L327.91,630.14 C327.84,629.89 327.58,629.21 327.34,628.62 C327.10,628.04 326.77,627.25 326.62,626.88 C325.86,624.98 325.60,624.46 325.25,624.02 L324.87,623.54 L324.68,622.24 C324.47,620.73 324.11,619.50 323.70,618.87 C323.54,618.63 323.17,617.81 322.88,617.06 C322.59,616.30 322.01,614.84 321.60,613.81 C321.18,612.78 320.79,611.66 320.72,611.31 C320.64,610.97 320.39,610.05 320.16,609.28 L319.72,607.86 L319.30,607.25 C319.07,606.91 318.66,606.08 318.39,605.40 C318.12,604.72 317.70,603.81 317.46,603.37 L317.02,602.56 L316.88,601.62 L316.73,600.69 L316.11,599.34 L315.49,598.00 L315.22,596.81 L314.96,595.62 L314.56,595.15 C314.00,594.50 313.67,593.80 313.51,592.93 C313.44,592.52 313.16,591.74 312.89,591.19 C312.63,590.64 312.37,590.02 312.32,589.81 C312.28,589.61 311.99,588.90 311.68,588.25 C311.38,587.60 311.05,586.65 310.94,586.14 C310.83,585.64 310.59,584.85 310.39,584.39 C310.19,583.94 309.91,583.14 309.76,582.62 C309.61,582.11 309.14,580.99 308.73,580.14 C308.31,579.29 307.89,578.27 307.80,577.86 C307.71,577.46 307.43,576.74 307.20,576.27 C306.96,575.80 306.68,575.08 306.57,574.68 C306.22,573.32 305.49,571.20 305.31,571.00 C304.99,570.64 304.22,568.83 303.86,567.56 C303.33,565.71 303.02,564.79 302.56,563.75 C302.33,563.23 302.08,562.48 302.00,562.06 C301.79,560.95 301.63,560.49 301.25,559.94 C301.06,559.66 300.67,558.70 300.39,557.81 C300.10,556.92 299.76,556.08 299.63,555.94 C299.50,555.80 299.26,555.41 299.11,555.07 C298.96,554.73 298.58,554.16 298.25,553.82 C297.93,553.47 297.48,552.84 297.26,552.41 L296.85,551.64 L296.33,551.30 C296.05,551.12 295.50,550.75 295.12,550.50 C294.75,550.24 294.30,549.99 294.12,549.94 C293.95,549.89 293.49,549.71 293.09,549.55 C292.01,549.10 290.91,548.88 289.08,548.75 L287.44,548.64 L284.94,548.74 L282.44,548.83 L281.98,549.06 C281.45,549.32 281.42,549.37 280.24,552.19 C279.75,553.36 279.27,554.48 279.18,554.69 C279.09,554.90 278.86,555.49 278.68,556.00 C278.50,556.52 278.23,557.16 278.09,557.44 C277.95,557.71 277.68,558.42 277.49,559.00 C276.99,560.54 276.79,561.05 276.38,561.87 C276.17,562.27 275.95,562.96 275.88,563.39 L275.75,564.19 L274.39,566.94 C273.64,568.46 272.99,569.89 272.94,570.13 C272.77,570.89 271.73,573.92 271.44,574.50 C271.29,574.81 270.92,575.50 270.64,576.03 L270.11,576.99 L269.98,577.78 C269.90,578.21 269.63,578.98 269.37,579.50 C268.95,580.35 268.48,581.70 268.13,583.08 C268.06,583.36 267.79,583.86 267.53,584.20 L267.07,584.81 L266.73,586.06 C266.26,587.84 265.96,588.67 264.81,591.50 C264.63,591.95 264.38,592.62 264.26,593.00 C264.13,593.38 263.95,593.88 263.84,594.12 C263.73,594.37 263.56,594.85 263.45,595.20 C263.34,595.55 263.00,596.39 262.68,597.07 C262.36,597.75 261.94,598.76 261.75,599.31 C260.78,602.06 260.60,602.63 260.37,603.50 C260.23,604.01 259.93,604.71 259.71,605.06 C259.48,605.41 259.22,605.91 259.13,606.19 C259.04,606.46 258.80,607.02 258.59,607.44 C258.38,607.85 258.03,608.72 257.80,609.38 C256.82,612.23 256.32,613.47 255.95,613.98 C255.22,615.00 255.12,615.19 254.93,615.88 C254.71,616.65 253.83,618.96 253.50,619.62 C253.38,619.87 253.07,620.77 252.82,621.62 L252.35,623.19 L251.44,625.06 C250.93,626.09 250.37,627.39 250.20,627.94 C250.02,628.49 249.75,629.23 249.61,629.58 L249.34,630.22 L249.42,630.55 L249.50,630.87 L250.03,631.15 L250.56,631.43 L253.98,631.45 C255.86,631.47 257.44,631.52 257.48,631.56 C257.52,631.61 257.95,631.61 258.44,631.57 C258.92,631.53 260.21,631.49 261.31,631.47 Z M279.70,598.33 L278.96,598.16 L278.74,597.89 L278.51,597.62 L278.80,596.84 C278.96,596.41 279.13,595.78 279.18,595.44 C279.23,595.09 279.47,594.46 279.71,594.03 L280.14,593.25 L280.32,592.23 L280.50,591.21 L281.06,590.25 C281.71,589.14 282.22,587.85 283.34,584.50 C283.78,583.16 284.31,581.70 284.52,581.25 C284.72,580.80 284.99,580.07 285.13,579.62 C286.40,575.36 287.84,571.52 288.41,570.91 L288.67,570.62 L289.02,570.62 C289.53,570.62 289.83,571.00 290.00,571.83 C290.09,572.23 290.28,572.82 290.43,573.12 C290.59,573.43 290.79,574.00 290.88,574.38 C291.06,575.16 292.17,578.28 292.43,578.75 C292.53,578.93 292.75,579.60 292.93,580.24 C293.12,580.89 293.37,581.62 293.49,581.86 C293.62,582.11 293.81,582.65 293.93,583.06 C294.05,583.48 294.39,584.35 294.68,585.00 C294.98,585.65 295.38,586.69 295.56,587.31 C295.75,587.93 296.06,588.86 296.25,589.38 C296.45,589.89 296.67,590.54 296.76,590.81 C296.84,591.09 297.09,591.68 297.31,592.12 C297.53,592.57 297.81,593.36 297.93,593.88 L298.15,594.81 L298.77,595.98 L299.39,597.16 L299.35,597.55 L299.31,597.94 L298.87,598.16 L298.42,598.37 L289.43,598.44 L280.44,598.50 L279.70,598.33 Z M167.09,543.43 C169.35,542.58 170.57,541.76 171.23,540.63 C171.41,540.32 171.74,539.80 171.96,539.47 C172.43,538.76 172.58,538.07 172.69,536.06 L172.77,534.56 L172.62,533.69 C172.30,531.71 172.13,531.41 170.21,529.42 L168.98,528.13 L168.27,527.86 L167.56,527.59 L166.44,527.49 C165.82,527.44 164.97,527.35 164.56,527.31 L163.80,527.22 L161.93,528.19 C160.90,528.72 159.86,529.35 159.61,529.59 L159.15,530.02 L158.72,531.04 C158.09,532.49 157.39,534.28 157.35,534.50 C157.30,534.85 157.50,535.97 157.76,536.71 C157.90,537.11 158.09,537.86 158.20,538.38 C158.43,539.52 159.09,540.92 159.65,541.45 C159.88,541.67 160.68,542.16 161.45,542.55 L162.83,543.25 L163.82,543.48 C164.37,543.62 165.14,543.73 165.53,543.74 L166.25,543.75 L167.09,543.43 Z M194.98,543.29 C196.05,543.07 197.16,542.52 198.42,541.60 C199.53,540.79 199.62,540.69 200.30,539.51 L200.86,538.56 L201.02,537.50 C201.24,536.07 201.22,534.39 200.96,533.25 L200.74,532.30 L200.11,531.27 C199.76,530.71 199.27,530.09 199.02,529.90 C198.77,529.72 198.21,529.27 197.78,528.91 L197.00,528.26 L196.47,528.12 C196.18,528.04 195.63,527.86 195.25,527.71 L194.56,527.44 L193.44,527.46 C190.98,527.52 190.09,527.83 188.18,529.34 L186.92,530.34 L186.41,531.33 C186.14,531.87 185.76,532.68 185.58,533.14 L185.26,533.96 L185.24,535.39 L185.22,536.81 L185.50,537.44 C185.65,537.78 186.10,538.74 186.50,539.56 L187.23,541.06 L187.65,541.45 C189.64,543.31 192.03,543.91 194.98,543.29 Z" fill="${B}" fill-rule="evenodd"/>`;
+ s+=`<text x="91" y="656" font-size="24.5" fill="${B}" textLength="238" lengthAdjust="spacingAndGlyphs">CONSTRUCTION INC.</text>`;
+ s+=`<text x="93" y="682" font-size="13.6" fill="${B}">Licence RBQ : 5852-4356-01</text>`;
+ const info=['NIVA Construction Inc.','16 Chemin des Glacis,','Lac Beauport (Québec), G3B 2K8','(418) 609-1624','alefrancois@nivaconstruction.ca','jcrawford@nivaconstruction.ca'];
+ info.forEach((t,i)=>s+=`<text x="358" y="${561+i*19.6}" font-size="15.8" fill="${B}">${t}</text>`);
+ // top right boxes
+ const band=(x,y,w,h,fill,txt,col="#fff",fs=14.3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`+(txt?`<text x="${x+w/2}" y="${y+h/2+5}" font-size="${fs}" fill="${col}" text-anchor="middle">${txt}</text>`:'');
+ const box=(x,w,t1,t2)=>{let r=band(x,525,w,32,B,t1)+band(x,558,w,32,B,t2)+band(x,590,w,26,G2,'Autorisé par',TB,14.5)+band(x,650,w,30,B,'N° de commande','#fff',14.5);
+   r+=`<rect x="${x}" y="525" width="${w}" height="189" fill="none" stroke="${B}" stroke-width="1.6"/>`;return r};
+ s+=box(632,292,'Revêtement Aluminium - Acier - Vinyle','Résidentiel - Commercial - Industriel');
+ s+=band(934,525,198,32,B,'Date','#fff',14.5)+`<rect x="934" y="590" width="198" height="26" fill="${G2}"/><text x="1033" y="608" font-size="14.5" fill="${TB}" text-anchor="middle">Autorisé par</text>`+band(934,650,198,30,B,'N° de commande','#fff',14.5)+`<rect x="934" y="525" width="198" height="189" fill="none" stroke="${B}" stroke-width="1.6"/>`;
+ // client fields
+ const fld=(x,y,lab,x2,x3)=>`<text x="${x}" y="${y}" font-size="17.5" fill="${L}" textLength="${x2-x-5}" lengthAdjust="spacingAndGlyphs">${lab}</text><line x1="${x2}" y1="${y+3}" x2="${x3}" y2="${y+3}" stroke="${L}" stroke-width="1"/>`;
+ s+=fld(90,746,'FACTURE À :',205,562)+fld(90,776,'ADRESSE :',190,562)+fld(90,806,'VILLE :',150,562)+fld(90,836,'À L’ATTENTION DE :',275,587)+fld(90,866,'TÉL :',140,345)+fld(360,866,'FAX :',413,562);
+ s+=fld(609,778,'NOTRE NUMÉRO DE PROJET :',886,1132)+fld(609,808,'NOM DU PROJET :',772,1132)+fld(609,838,'ADRESSE :',702,1132)+`<line x1="609" y1="871" x2="1132" y2="871" stroke="${L}" stroke-width="1"/>`;
+ // description
+ s+=band(92,893,1040,33,G,'DESCRIPTION DES TRAVAUX',B,12.5).replace('font-size="12.5"','font-size="12.5" font-weight="bold"');
+ s+=`<line x1="92" y1="960" x2="1132" y2="960" stroke="${B}" stroke-width="1"/>`;
+ // main table header
+ s+=`<rect x="92" y="994" width="1040" height="34" fill="${B}"/>`;
+ [['QTÉ',118],['MATÉRIAUX - DESCRIPTION',396],['PRIX',709],['UN',799],['MONTANT',889],['ESC',979],['TOTAL',1069]].forEach(([t,x])=>s+=`<text x="${x}" y="1016" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">${t}</text>`);
+ [145,646,772,826,952,1006].forEach(x=>s+=`<line x1="${x}" y1="994" x2="${x}" y2="1028" stroke="#fff" stroke-width="1.2"/>`);
+ const rowsY=[];for(let i=0;i<17;i++)rowsY.push(1028+i*33.69);
+ rowsY.forEach(y=>s+=`<line x1="92" y1="${y}" x2="1132" y2="${y}" stroke="${B}" stroke-width="1"/>`);
+ [145,646,719,772,826,899,952,1006,1079].forEach(x=>s+=`<line x1="${x}" y1="1028" x2="${x}" y2="1567" stroke="${B}" stroke-width="1"/>`);
+ s+=band(899,1534,107,33,G,'SOUS-TOTAL',B,12.5).replace('font-size="12.5"','font-size="12.5" font-weight="bold"');
+ // employee header row
+ s+=`<rect x="92" y="1567" width="914" height="33" fill="${G}"/>`;
+ [['N° D’EMPLOYÉ',142],['MÉTIER',243],['DÉBUT',345],['FIN',447],['TOTAL',548],['SIMPLE',650],['DEMI',752],['DOUBLE',851]].forEach(([t,x])=>s+=`<text x="${x}" y="1588" font-size="12.2" fill="${TB}" text-anchor="middle">${t}</text>`);
+ s+=`<text x="952" y="1588" font-size="12.5" font-weight="bold" fill="${B}" text-anchor="middle">TAUX</text>`;
+ [1567,1600,1634,1667,1701,1735].forEach(y=>s+=`<line x1="92" y1="${y}" x2="1132" y2="${y}" stroke="${B}" stroke-width="1"/>`);
+ [193,294,396,498,600,701,803,899,1006,1079].forEach(x=>s+=`<line x1="${x}" y1="1567" x2="${x}" y2="1735" stroke="${B}" stroke-width="1"/>`);
+ // right totals box
+ const rb=[['PROFIT',1735],['ADMINISTRATION',1769],['T.P.S',1802],['TAXE PROV.',1836]];
+ rb.forEach(([t,y])=>{s+=`<text x="952" y="${y+21}" font-size="${t.length>10?11.6:12.5}" fill="${TB}" text-anchor="middle">${t}</text>`;});
+ [1769,1802,1836,1869].forEach(y=>s+=`<line x1="899" y1="${y}" x2="1132" y2="${y}" stroke="${B}" stroke-width="1"/>`);
+ s+=`<rect x="899" y="1869" width="107" height="34" fill="${B}"/><text x="952" y="1891" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">TOTAL</text>`;
+ [899,1006,1079,1132].forEach(x=>s+=`<line x1="${x}" y1="1735" x2="${x}" y2="1903" stroke="${B}" stroke-width="1"/>`);
+ s+=`<line x1="899" y1="1903" x2="1132" y2="1903" stroke="${B}" stroke-width="1"/>`;
+ s+=`<rect x="92" y="893" width="1040" height="842" fill="none" stroke="${B}" stroke-width="1.6"/>`;
+ s+=`<text x="1015" y="1924" font-size="11.5" fill="${TB}" text-anchor="middle">* TAXE EN SUS.</text>`;
+ // signatures
+ s+=`<line x1="92" y1="1809" x2="368" y2="1809" stroke="${L}" stroke-width="1"/><text x="230" y="1843" font-size="15.5" fill="${L}" text-anchor="middle">SIGNATURE DE L’EMPLOYÉ</text>`;
+ s+=`<line x1="612" y1="1809" x2="880" y2="1809" stroke="${L}" stroke-width="1"/><text x="746" y="1843" font-size="15.5" fill="${L}" text-anchor="middle">SIGNATURE DU CLIENT</text>`;
+ // number
+ const n=String(d.no||1).padStart(6,'0'),k=n.search(/[1-9]/);
+ s+=`<text x="90" y="1903" font-size="19" fill="#E2336E" letter-spacing="0.5">${e(n.slice(0,k))}<tspan font-weight="bold" font-style="italic">${e(n.slice(k))}</tspan></text>`;
+ // ----- filled values
+ const t=(x,y,v,fs=17,anchor='start',w)=>v==null||v===''?'':`<text x="${x}" y="${y}" font-size="${fs}" fill="${HW}" text-anchor="${anchor}"${w?` textLength="${w}" lengthAdjust="spacingAndGlyphs"`:''}>${e(v)}</text>`;
+ const fit=(x,y,v,max,fs=17)=>{const est=String(v||'').length*fs*0.5;return t(x,y,v,est>max?Math.max(9,fs*max/est):fs)};
+ s+=t(1033,580,d.date,17,'middle')+fit(640,640,d.autorise,280)+fit(940,640,d.autorise2,186)+fit(640,705,d.commande,280)+fit(940,705,d.commande2,186);
+ s+=fit(212,743,d.client,345)+fit(196,773,d.adresse,360)+fit(156,803,d.ville,400)+fit(282,833,d.attention,300)+fit(146,863,d.tel,195)+fit(418,863,d.fax,140);
+ s+=fit(892,775,d.projetNo,236)+fit(778,805,d.projet,350)+fit(708,835,d.projetAdr,420)+fit(612,866,d.projetAdr2,515);
+ const dl=d.desc||[];[0,1].forEach(i=>s+=fit(98,950+i*34,dl[i],1028));
+ (d.lignes||[]).slice(0,16).forEach((l,i)=>{const y=rowsY[i]+23;s+=t(118,y,l.qte,15,'middle')+fit(151,y,l.texte,490,15)+t(712,y,l.prix,15,'end')+t(799,y,l.un,15,'middle')+t(1072,y,l.total,15,'end')});
+ if(d.sousTotal)s+=t(1072,1557,d.sousTotal,15,'end');
+ (d.emp||[]).slice(0,4).forEach((r,i)=>{const y=[1600,1634,1667,1701][i]+23;s+=fit(96,y,r.no,92,14)+fit(197,y,r.metier,92,14)+t(345,y,r.debut,14,'middle')+t(447,y,r.fin,14,'middle')+t(548,y,r.total,15,'middle')+t(650,y,r.simple,15,'middle')+t(752,y,r.demi,15,'middle')+t(851,y,r.double,15,'middle')+t(952,y,r.taux,15,'middle')+t(1072,y,r.montant,15,'end')});
+ [['profit',1735],['admin',1769],['tps',1802],['tvq',1836],['total',1869]].forEach(([k,y])=>s+=t(1072,y+23,d[k],15,'end'));
+ return s+'</svg>'}
+  function sheetData(s) {
+    const j = jobOf(s.site), c = (j.clients || []).find(x => x.id === s.clientId) || {}, t = totals(s), lines = [], mins = { simple: 0 };
+    let total = 0;
+    for (const l of s.lines || []) {
+      if (l.k === 'time') {
+        const head = [l.date ? dTxt(l.date) : '', l.start != null ? `${hTxt(l.start)} à ${hTxt(l.end)}` : '', l.workers ? `${l.workers} homme${l.workers > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+        lines.push({ texte: head + (l.t ? ' — ' + l.t : ''), qte: String(l.h).replace('.', ','), prix: money(l.rate), un: 'h', total: money(lineAmt(l)) }); total += num(l.h);
+      } else lines.push({ texte: (l.k === 'mat' ? 'Matériaux — ' : '') + (l.t || ''), total: money(lineAmt(l)) });
+    }
+    const rates = [...new Set((s.lines || []).filter(l => l.k === 'time').map(l => num(l.rate)))];
+    return { no: s.no, date: s.date || '', autorise: s.autorise || '', commande: s.commande || '', client: c.name, adresse: c.adresse, ville: c.ville, attention: c.attention, tel: c.tel, fax: c.fax,
+      projetNo: j.no || '', projet: c.projet || s.site, projetAdr: c.projetAdr || '', desc: wrap2(s.desc || '', 105), lignes: lines, sousTotal: money(t.sub),
+      emp: total ? [{ metier: s.metier || 'Charpentier-menuisier', total: String(total).replace('.', ',') + ' h', simple: 'X', taux: rates.length === 1 ? money(rates[0]) : '' }] : [],
+      tps: money(t.tps), tvq: money(t.tvq), total: money(t.total) };
+  }
+  function wrap2(t, n) { if (t.length <= n) return [t]; const i = t.lastIndexOf(' ', n); return [t.slice(0, i > 0 ? i : n), t.slice(i > 0 ? i + 1 : n)]; }
+  async function sheetPdf(s) {
+    if (s.photo) {   // handwritten sheet: the PDF is the photo itself
+      const im = new Image(); im.src = s.photo; await new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
+      const b = atob(s.photo.split(',')[1]); const jpg = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) jpg[i] = b.charCodeAt(i);
+      return { name: `Extra_${pad(s.no)}_${(s.site || '').replace(/[^A-Za-z0-9À-ÿ]+/g, '_')}.pdf`, data: jpgPdf(jpg, im.naturalWidth, im.naturalHeight), pdf: true };
+    }
+    const svg = extraSheetSVG(sheetData(s));
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; });
+    const W = 2125, H = 2750, cv = document.createElement('canvas'); cv.width = W; cv.height = H;   // 250 dpi
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+    const b = atob(cv.toDataURL('image/jpeg', 0.9).split(',')[1]); const jpg = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) jpg[i] = b.charCodeAt(i);
+    return { name: `Extra_${pad(s.no)}_${(s.site || '').replace(/[^A-Za-z0-9À-ÿ]+/g, '_')}.pdf`, data: jpgPdf(jpg, W, H), pdf: true };
+  }
+  function jpgPdf(jpg, w, h) {   // one Letter page holding the picture
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+    const obj = (n, body, stream) => { offs[n] = len; push(`${n} 0 obj\n${body}\n`); if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); } push('endobj\n'); };
+    push('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    const PW = 612, PH = Math.round(612 * h / w);
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>`);
+    obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+    const c = `q ${PW} 0 0 ${PH} 0 0 cm /Im Do Q`; obj(5, `<< /Length ${c.length} >>`, enc.encode(c));
+    const x = len; push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+  }
+  function share(f) {
+    let bin = ''; const u = f.data; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    if (NATIVE && nativePost('shareFile', { filename: f.name, base64: btoa(bin) })) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  /* ----- screens: the list (Pay tab card + full screen) and one sheet ----- */
+  const unread = s => { const n = (s.notes || []); const last = n[n.length - 1]; return last && last.uid !== me().uid && last.at > (X.seen[s.id] || 0); };
+  const markSeen = s => { X.seen[s.id] = Date.now(); try { localStorage.setItem('xs-seen', JSON.stringify(X.seen)); } catch (e) {} };
+  function cardHtml() {
+    const w = waiting(), pend = X.sheets.filter(s => s.status === 'pending'), dots = X.sheets.filter(unread).length;
+    return `<section class="card bfile xscard"><div><b>${L('Extra sheets', 'Feuilles d’extra')}${dots ? ' <span class="xsdot"></span>' : ''}</b><div class="hint">${w.length + pend.length ? `<span class="xsbad">${w.length + pend.length} ${L('to approve', 'à approuver')}</span> · ` : ''}${L('Next number', 'Prochain numéro')} <span class="xsno">${pad(nextNo())}</span></div></div>
+      <div class="bar" style="margin:0"><button type="button" class="abig vestb" data-xso="1" style="flex:1">${L('Open', 'Ouvrir')}</button><button type="button" class="btn ghost" data-xsimp="1">${L('Import an extra', 'Importer un extra')}</button></div></section>`;
+  }
+  function panel() { let v = document.getElementById('xsView'); if (!v) { v = document.createElement('div'); v.id = 'xsView'; v.className = 'xlv xsv'; v.setAttribute('data-noi18n', ''); document.body.appendChild(v); v.addEventListener('click', onClick); v.addEventListener('input', onInput); v.addEventListener('change', onChange); } return v; }
+  function drawTab() {
+    const el = document.getElementById('factPanel'); if (!el) return;
+    const n = waiting().length + X.sheets.filter(x => x.status === 'pending').length + X.sheets.filter(unread).length, b = document.getElementById('factBadge');
+    if (b) { b.textContent = n; b.hidden = !n; }
+    if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('click', onClick); el.addEventListener('change', onChange); }
+    el.innerHTML = `<div class="grp">${L('Extra sheets', 'Feuilles d’extra')} · <span class="hint">${L('next number', 'prochain numéro')}</span> <span class="xsno">${pad(nextNo())}</span></div>` + listBody();
+  }
+  function openList() { showTab('fact', true); }
+  function close() { X.open = null; X.ed = null; const v = document.getElementById('xsView'); if (v) v.classList.remove('on'); document.body.classList.remove('noscroll'); drawTab(); }
+  function draw() {
+    if (typeof BOSS !== 'undefined' && BOSS.state.on) drawTab();
+    if (!X.open) return; const v = panel();
+    if (X.ed) v.innerHTML = edHtml();
+  }
+  const head = (title, sub, back) => `<div class="xlvh"><button type="button" class="xlvx" data-xs${back ? 'back' : 'close'}="1" aria-label="${back ? L('Back', 'Retour') : L('Close', 'Fermer')}">${back ? '‹' : '✕'}</button><div class="xlvn"><b class="ell">${title}</b>${sub ? `<span class="hint ell">${sub}</span>` : ''}</div></div>`;
+  const badge = s => s.status === 'approved' ? `<span class="xsb ok">${L('Approved', 'Approuvé')}</span>` : s.status === 'refused' ? `<span class="xsb no">${L('Refused', 'Refusé')}</span>` : `<span class="xsb wait">${L('Waiting', 'En attente')}</span>`;
+  function listHtml() {
+    const w = waiting(), by = {}; w.forEach(e => (by[e.site] = by[e.site] || []).push(e));
+    const sheets = X.sheets.slice().sort((a, b) => b.no - a.no), miss = missingNos();
+    return head(L('Extra sheets', 'Feuilles d’extra'), L(`Next number: ${pad(nextNo())}`, `Prochain numéro : ${pad(nextNo())}`)) + `<div class="xsbody">${listBody()}</div>`;
+  }
+  function listBody() {
+    const w = waiting(), by = {}; w.forEach(e => (by[e.site] = by[e.site] || []).push(e));
+    const sheets = X.sheets.slice().sort((a, b) => b.no - a.no), miss = missingNos();
+    return `<div class="xslist"><button type="button" class="abig vestb xsimpb" data-xsimp="1">${L('Import an extra', 'Importer un extra')}</button>
+      <div class="grp">${L('New extras from the crew', 'Nouveaux extras de l’équipe')}</div>
+      ${Object.keys(by).length ? Object.entries(by).map(([site, list]) => `<section class="card xsg"><b>${esc(site)}</b>${list.map(e => `<label class="xsx"><input type="checkbox" data-xspick="${esc(e.ref)}" ${X.pick && X.pick.has(e.ref) ? 'checked' : ''}><span><b>${dTxt(e.x.date)} · ${hTxt(e.x.start)} à ${hTxt(e.x.end)} · ${e.x.workers} ${e.x.workers > 1 ? L('men', 'hommes') : L('man', 'homme')} · ${hh(TS.extraTotal(e.x))}</b><br><span class="hint">${esc(e.p.name)}${e.x.desc ? ' — ' + esc(e.x.desc) : ''}</span></span></label>`).join('')}
+        <button type="button" class="btn ghost xsmk" data-xsmk="${esc(site)}">${L('Make the sheet', 'Faire la feuille')}${X.pick && list.some(e => X.pick.has(e.ref)) ? ` (${list.filter(e => X.pick.has(e.ref)).length})` : ''}</button></section>`).join('') : `<p class="hint">${L('No new extras.', 'Aucun nouvel extra.')}</p>`}
+      ${miss.length ? `<div class="bmiss"><b>${L('Missing numbers', 'Numéros manquants')}</b><div>${miss.map(pad).join(', ')}</div><div class="hint">${L('Import the handwritten sheets with these numbers so the list is complete.', 'Importez les feuilles écrites à la main avec ces numéros pour que la liste soit complète.')}</div></div>` : ''}
+      <div class="grp">${L('Sheets', 'Feuilles')}</div>
+      ${sheets.length ? sheets.map(s => { const t = totals(s); return `<button type="button" class="card xsrow" data-xsed="${esc(s.id)}"><span class="xsn">${pad(s.no)}</span><span class="xsm"><b class="ell">${esc(s.site || '')}${s.src === 'import' ? ` <span class="xsb hand">${L('Handwritten', 'Écrit à la main')}</span>` : ''}</b><span class="hint ell">${esc([clientName(s), dTxt(s.date)].filter(Boolean).join(" · "))}</span></span><span class="xsr">${badge(s)}<b>${money(t.total)}</b>${unread(s) ? '<span class="xsdot"></span>' : ''}</span></button>`; }).join('') : `<p class="hint">${L('No sheets yet.', 'Aucune feuille pour l’instant.')}</p>`}
+    </div>`;
+  }
+  const clientName = s => ((jobOf(s.site).clients || []).find(c => c.id === s.clientId) || {}).name || '';
+  const fld = (k, lab, v, ph, type) => `<label class="stack-l">${lab}<input data-xsf="${k}" value="${esc(v == null ? '' : v)}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${type ? `type="${type}"` : ''}></label>`;
+  function edHtml() {
+    const s = X.ed, j = jobOf(s.site), t = totals(s), c = (j.clients || []).find(x => x.id === s.clientId), sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st), ...crewExtras().map(e => e.site)])].filter(x => x && x !== '—').sort((a, b) => a.localeCompare(b));
+    const kinds = [['time', L('Time', 'Temps')], ['mat', L('Materials', 'Matériaux')], ['fixed', L('Fixed amount', 'Montant fixe')]];
+    return head(`<span class="xsno">${pad(s.no)}</span> ${L('Extra sheet', 'Feuille d’extra')}`, s.id ? badge(s).replace(/<[^>]+>/g, '') : L('New', 'Nouvelle'), true) + `<div class="xsbody">
+      <section class="card"><div class="xsnorow"><label class="stack-l">${L('Number', 'Numéro')}<input data-xsf="no" inputmode="numeric" value="${esc(s.no)}"></label><label class="stack-l">${L('Date', 'Date')}<input data-xsf="date" type="date" value="${esc(s.date || '')}"></label></div>
+        ${dupNo(s.no, s.id) ? `<p class="hint bwarn">${L('This number is already used.', 'Ce numéro est déjà utilisé.')}</p>` : `<p class="hint" style="margin:4px 0 0">${L('Suggested: last number + 1. Change it if sheets were done by hand.', 'Suggéré : le dernier numéro + 1. Changez-le si des feuilles ont été faites à la main.')}</p>`}</section>
+      ${s.photo ? `<section class="card"><b>${L('Handwritten sheet', 'Feuille écrite à la main')}</b><img class="xsph" src="${esc(s.photo)}" alt="" data-xsbig="1"></section>` : ''}
+      <section class="card"><b>${L('Client', 'Client')}</b>
+        <label class="stack-l">${L('Jobsite', 'Chantier')}<select data-xsf="site">${sites.map(x => `<option ${x === s.site ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+        <label class="stack-l">${L('Bill to', 'Facturer à')}<select data-xsf="clientId"><option value="">—</option>${(j.clients || []).map(x => `<option value="${esc(x.id)}" ${x.id === s.clientId ? 'selected' : ''}>${esc(x.name)}${x.attention ? ' — ' + esc(x.attention) : ''}</option>`).join('')}</select></label>
+        ${c && !X.cEdit ? `<p class="hint" style="margin:6px 0 0">${esc([c.adresse, c.ville].filter(Boolean).join(', '))}${c.projet ? `<br>${L('Project', 'Projet')} : ${esc(c.projet)}${c.projetAdr ? ' · ' + esc(c.projetAdr) : ''}` : ''}</p>` : ''}
+        ${X.cEdit ? `<div class="xscli">${fld('c.name', L('Company', 'Facturer à'), X.cEdit.name)}${fld('c.adresse', L('Address', 'Adresse'), X.cEdit.adresse)}${fld('c.ville', L('City', 'Ville'), X.cEdit.ville)}${fld('c.attention', L('Attention', 'À l’attention de'), X.cEdit.attention)}${fld('c.tel', L('Phone', 'Tél'), X.cEdit.tel, '', 'tel')}${fld('c.fax', 'Fax', X.cEdit.fax, '', 'tel')}${fld('c.projet', L('Project name', 'Nom du projet'), X.cEdit.projet, s.site)}${fld('c.projetAdr', L('Project address', 'Adresse du projet'), X.cEdit.projetAdr)}
+          <div class="bar" style="margin:6px 0 0"><button type="button" class="btn ghost" data-xscx="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-xscs="1" style="flex:1">${L('Save the client', 'Enregistrer le client')}</button></div></div>`
+          : `<div class="xslinks"><button type="button" class="linkbtn" data-xscn="1">+ ${L('New client for this jobsite', 'Nouveau client pour ce chantier')}</button>${c ? `<button type="button" class="linkbtn" data-xsce="1">${L('Edit', 'Modifier')}</button>` : ''}</div>`}
+        <div class="xsnorow">${fld('j.no', L('Project number', 'Notre numéro de projet'), j.no, '2021-50')}${fld('j.rate', L('Rate ($/h)', 'Taux ($/h)'), j.rate, '100', 'number')}</div></section>
+      <section class="card"><b>${L('Work', 'Travaux')}</b>
+        <label class="stack-l">${L('Description', 'Description des travaux')}<textarea data-xsf="desc" rows="2">${esc(s.desc || '')}</textarea></label>
+        ${(s.lines || []).map((l, i) => `<div class="xsl">${l.k === 'time' && l.date ? `<b>${dTxt(l.date)} · ${l.start != null ? `${hTxt(l.start)} à ${hTxt(l.end)} · ` : ''}${l.workers || 1} ${(l.workers || 1) > 1 ? L('men', 'hommes') : L('man', 'homme')}</b>${l.who ? ` <span class="hint">· ${esc(l.who)}</span>` : ''}` : ''}
+          <input data-xsl="${i}" data-k="t" value="${esc(l.t || '')}" placeholder="${L('Description', 'Description')}">
+          <div class="bseg xsk">${kinds.map(([k, n]) => `<button type="button" class="${l.k === k ? 'on' : ''}" data-xslk="${i}" data-k="${k}">${n}</button>`).join('')}</div>
+          ${l.k === 'time' ? `<div class="xsamt"><input data-xsl="${i}" data-k="h" inputmode="decimal" value="${esc(l.h)}"> h × <input data-xsl="${i}" data-k="rate" inputmode="decimal" value="${esc(l.rate)}"> $/h<b>${money(lineAmt(l))}</b></div>` : `<div class="xsamt">${L('Amount', 'Montant')} <input data-xsl="${i}" data-k="amt" inputmode="decimal" value="${esc(l.amt || '')}" placeholder="0,00"> $<b>${money(lineAmt(l))}</b></div>`}
+          <button type="button" class="linkbtn xsdel" data-xsld="${i}">${L('Remove this line', 'Enlever cette ligne')}</button></div>`).join('')}
+        <button type="button" class="linkbtn" data-xsla="1">+ ${L('Add a line', 'Ajouter une ligne')}</button></section>
+      <section class="card xstot"><div><span>${L('Subtotal', 'Sous-total')}</span><span>${money(t.sub)}</span></div><div><span>TPS 5 %</span><span>${money(t.tps)}</span></div><div><span>TVQ 9,975 %</span><span>${money(t.tvq)}</span></div>
+        <div class="big"><span>Total</span><span>${X.adj ? `<input data-xsf="total" inputmode="decimal" value="${esc(s.total != null ? s.total : t.auto)}"> $` : money(t.total)}</span></div>
+        ${s.total != null && s.total !== '' ? `<p class="hint bwarn" style="margin:4px 0 0">${L(`Adjusted (calculated: ${money(t.auto)})`, `Ajusté (calculé : ${money(t.auto)})`)} <button type="button" class="linkbtn" data-xsauto="1">${L('Back to calculated', 'Revenir au calcul')}</button></p>` : ''}
+        ${X.adj ? '' : `<button type="button" class="linkbtn" data-xsadj="1">${L('Adjust the total', 'Ajuster le total')}</button>`}</section>
+      <section class="card"><div class="xsnorow">${fld('autorise', L('Authorized by', 'Autorisé par'), s.autorise)}${fld('commande', L('Order no.', 'N° de commande'), s.commande)}</div></section>
+      <section class="card"><b>${L('Notes', 'Notes')}</b>${(s.notes || []).map(n => `<div class="xsnote"><i>${esc(n.name)} · ${new Date(n.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</i>${esc(n.t)}</div>`).join('')}
+        <div class="xsnadd"><textarea id="xsNote" rows="2" placeholder="${L('Write a note for the other boss…', 'Écrire une note pour l’autre boss…')}"></textarea><button type="button" class="btn ghost" data-xsnote="1">${L('Add', 'Ajouter')}</button></div></section>
+      <div class="bar xsact"><button type="button" class="btn ghost" data-xsrefuse="1" style="flex:1">${L('Refuse', 'Refuser')}</button><button type="button" class="abig vestb" data-xsok="1" style="flex:1">${s.status === 'approved' ? L('Save', 'Enregistrer') : L('Approve', 'Approuver')}</button></div>
+      <button type="button" class="btn ghost xspdf" data-xspdf="1">${L('View the sheet (PDF)', 'Voir la feuille (PDF)')}</button>
+      ${s.id ? `<button type="button" class="linkbtn xsdel" data-xsrm="1" style="margin:14px auto;display:block">${L('Delete this sheet', 'Supprimer cette feuille')}</button>` : ''}
+    </div>`;
+  }
+  function edit(s) { X.ed = JSON.parse(JSON.stringify(s)); X.open = 'ed'; X.adj = false; X.cEdit = null; panel().classList.add('on'); document.body.classList.add('noscroll'); if (s.id) markSeen(s); draw(); panel().scrollTop = 0; }
+
+  /* ----- import a handwritten sheet: photo + the key info ----- */
+  function pickPhoto() {
+    let i = document.getElementById('xsFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.id = 'xsFile'; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', onFile); }
+    i.value = ''; i.click();
+  }
+  async function onFile(ev) {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    let photo = '';
+    if (/^image\//.test(f.type)) photo = await shrink(f);
+    const site = (TS.knownSites(st)[0]) || '';
+    edit({ id: null, no: nextNo(), status: 'pending', src: 'import', site, clientId: (jobOf(site).clients[0] || {}).id || '', desc: '', date: today, lines: [{ k: 'time', t: '', h: '', rate: jobOf(site).rate || 100 }], total: null, notes: [], refs: [], photo });
+    toast(L('Copy the number, jobsite and amounts from the sheet.', 'Copiez le numéro, le chantier et les montants de la feuille.'), false);
+  }
+  function shrink(file) {
+    return new Promise(ok => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const m = 1500, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.6)); }; im.onerror = () => ok(''); im.src = r.result; }; r.onerror = () => ok(''); r.readAsDataURL(file); });
+  }
+
+  /* ----- events ----- */
+  function onInput(ev) {
+    const t = ev.target, s = X.ed; if (!s) return;
+    if (t.dataset.xsl != null) { s.lines[+t.dataset.xsl][t.dataset.k] = t.dataset.k === 't' ? t.value : t.value.replace(',', '.'); refreshTotals(); return; }
+    const k = t.dataset.xsf; if (!k) return;
+    if (k.startsWith('c.')) { X.cEdit[k.slice(2)] = t.value; return; }
+    if (k.startsWith('j.')) { X.jEdit = X.jEdit || {}; X.jEdit[k.slice(2)] = k === 'j.rate' ? num(t.value) : t.value; return; }
+    if (k === 'total') { s.total = t.value.replace(',', '.'); refreshTotals(); return; }
+    if (k === 'no') { s.no = t.value.replace(/\D/g, ''); const w = panel().querySelector('.xlvh .xsno'); if (w) w.textContent = pad(s.no); return; }
+    if (k !== 'site' && k !== 'clientId') s[k] = t.value;
+  }
+  function refreshTotals() {   // keep typing focus: only rewrite the amounts
+    const s = X.ed, t = totals(s), v = panel();
+    v.querySelectorAll('.xsl').forEach((el, i) => { const b = el.querySelector('.xsamt b'); if (b && s.lines[i]) b.textContent = money(lineAmt(s.lines[i])); });
+    const sp = v.querySelectorAll('.xstot > div span:last-child'); if (sp.length >= 3) { sp[0].textContent = money(t.sub); sp[1].textContent = money(t.tps); sp[2].textContent = money(t.tvq); if (!X.adj && sp[3]) sp[3].textContent = money(t.total); }
+  }
+  async function onChange(ev) {
+    const t = ev.target, s = X.ed;
+    if (t.dataset.xspick) { X.pick = X.pick || new Set(); t.checked ? X.pick.add(t.dataset.xspick) : X.pick.delete(t.dataset.xspick); draw(); return; }
+    if (!s) return;
+    if (t.dataset.xsf === 'site') { s.site = t.value; const j = jobOf(s.site); s.clientId = (j.clients[0] || {}).id || ''; draw(); }
+    else if (t.dataset.xsf === 'clientId') { s.clientId = t.value; draw(); }
+    else if (t.dataset.xsf === 'j.no' || t.dataset.xsf === 'j.rate') { await saveJob(s.site, X.jEdit || {}); X.jEdit = null; if (t.dataset.xsf === 'j.rate') { s.lines.forEach(l => { if (l.k === 'time' && !l.rateSet) l.rate = jobOf(s.site).rate; }); draw(); } }
+    else if (t.dataset.xsl != null && t.dataset.k === 'rate') { s.lines[+t.dataset.xsl].rateSet = true; }
+  }
+  async function onClick(ev) {
+    const t = ev.target.closest('button,[data-xsbig]'); if (!t) return; const s = X.ed, d = t.dataset;
+    if (d.xsclose) close();
+    else if (d.xsback) close();
+    else if (d.xsimp) pickPhoto();
+    else if (d.xsed) { const x = X.sheets.find(y => y.id === d.xsed); if (x) edit(x); }
+    else if (d.xsmk) { const list = waiting().filter(e => e.site === d.xsmk), pick = list.filter(e => X.pick && X.pick.has(e.ref)); edit(draft(pick.length ? pick : list)); X.pick = null; }
+    else if (d.xsbig) { const w = window.open(); if (w) w.document.write(`<img src="${s.photo}" style="width:100%">`); }
+    else if (!s) return;
+    else if (d.xslk) { s.lines[+d.xslk].k = d.k; if (d.k === 'time' && s.lines[+d.xslk].rate == null) s.lines[+d.xslk].rate = jobOf(s.site).rate || 100; draw(); }
+    else if (d.xsld) { s.lines.splice(+d.xsld, 1); draw(); }
+    else if (d.xsla) { s.lines.push({ k: 'mat', t: '', amt: '' }); draw(); }
+    else if (d.xsadj) { X.adj = true; draw(); const i = panel().querySelector('[data-xsf=total]'); if (i) i.focus(); }
+    else if (d.xsauto) { s.total = null; X.adj = false; draw(); }
+    else if (d.xscn) { X.cEdit = { id: newId(), projet: s.site }; draw(); }
+    else if (d.xsce) { X.cEdit = { ...((jobOf(s.site).clients || []).find(c => c.id === s.clientId) || {}) }; draw(); }
+    else if (d.xscx) { X.cEdit = null; draw(); }
+    else if (d.xscs) { const c = X.cEdit; if (!String(c.name || '').trim()) { toast(L('Enter the client’s name.', 'Entrez le nom du client.'), false); return; }
+      const list = (jobOf(s.site).clients || []).filter(x => x.id !== c.id).concat([c]); await saveJob(s.site, { clients: list }); s.clientId = c.id; X.cEdit = null; draw(); }
+    else if (d.xsnote) { const ta = document.getElementById('xsNote'), v = (ta.value || '').trim(); if (!v) return; const u = me(); s.notes = (s.notes || []).concat([{ uid: u.uid, name: u.name, at: Date.now(), t: v }]);
+      if (s.id) { await save({ ...s, notes: s.notes }); markSeen(s); } draw(); }
+    else if (d.xsok || d.xsrefuse) { const was = s.status; s.status = d.xsok ? 'approved' : 'refused'; if (s.total === '') s.total = null;
+      if (await save(s, d.xsok ? L(`Sheet ${pad(s.no)} approved.`, `Feuille ${pad(s.no)} approuvée.`) : L(`Sheet ${pad(s.no)} refused.`, `Feuille ${pad(s.no)} refusée.`))) { markSeen(s); close(); } else s.status = was; }
+    else if (d.xspdf) { try { share(await sheetPdf(s)); } catch (e) { toast(L('Couldn’t make the PDF.', 'Impossible de faire le PDF.'), false); } }
+    else if (d.xsrm) { if (!confirm(L(`Delete sheet ${pad(s.no)}? Its extras go back to the list.`, `Supprimer la feuille ${pad(s.no)}? Ses extras retournent dans la liste.`))) return; await remove(s); close(); }
+  }
+  const confirmLeave = () => true;
+
+  /* ----- for the Extras Excel / PDF files ----- */
+  function rowsFor(suns) {
+    const from = suns[0], to = TS.addDays(suns[suns.length - 1], 6);
+    return X.sheets.filter(s => (s.date || '') >= from && (s.date || '') <= to).sort((a, b) => a.no - b.no).map(s => ({ s, t: totals(s), client: clientName(s) }));
+  }
+  const refOf = ref => { const s = X.sheets.find(x => (x.refs || []).includes(ref)); return s ? pad(s.no) : ''; };
+  return { importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
+})();
+
 /* ---------- tabs ---------- */
-const TABS = ['week', 'boss', 'bank', 'summary', 'crew', 'search', 'pay', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', boss: 'Crew', pay: 'Pay', search: 'Search', setup: 'Settings' };
+const TABS = ['week', 'boss', 'bank', 'summary', 'crew', 'search', 'fact', 'pay', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', boss: 'Crew', fact: 'Billing', pay: 'Pay', search: 'Search', setup: 'Settings' };
 function showTab(t, push) {
   if (!TABS.includes(t)) t = 'week';
   document.body.dataset.tab = t; $('#pageTitle').textContent = TITLES[t] || '';
@@ -3915,6 +4299,7 @@ function showTab(t, push) {
   if (push && location.hash !== '#' + t) { try { history.replaceState(null, '', '#' + t); } catch (e) { location.hash = t; } }
   window.scrollTo(0, 0);
 }
+$('#hSearch').addEventListener('click', () => showTab('search', true));
 document.querySelector('.tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, true); });
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
