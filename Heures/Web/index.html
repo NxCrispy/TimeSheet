@@ -463,7 +463,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 51</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 52</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1722,7 +1722,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 51;
+const APP_VER = 52;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4730,11 +4730,16 @@ function extraSheetSVG(d){
     const all = suns.reduce((acc, s, i) => acc + (per[i].arch ? (X.arch[s].rows || []).reduce((x, r) => x + Math.round(r.h * 60), 0) : crew.reduce((x, p) => x + TS.calcWeek(p.st, s).total, 0)), 0), bySite = per.reduce((x, p) => x + Object.values(p.jobs).reduce((y, z) => y + z, 0), 0);
     r1.push([], [Math.abs(all - bySite) < 1 ? `✓ Vérifié : les heures par chantier (${H(bySite)} h) = les heures entrées (${H(all)} h, app + ancienne feuille).` : `⚠ Attention : heures par chantier ${H(bySite)} h ≠ heures entrées ${H(all)} h. Vérifiez les journées sans chantier.`]);
     const rD = [['Date', 'Jour', 'Employé', 'Compagnie', 'Journée (modifiable)', 'Heures', 'Code', 'Avant']];
-    for (const s of suns) for (const p of crew) { const wk = TS.calcWeek(p.st, s); for (const c of wk.days) { const d = c.date;
+    const first = {}; for (const p of crew) first[p.uid] = Object.keys(p.st.entries || {}).sort()[0] || '9999';
+    suns.forEach((s, si) => { for (const p of crew) { const wk = TS.calcWeek(p.st, s); for (const c of wk.days) { const d = c.date;
       const txt = BOSS.dayToText(p, d);
-      if (!txt && (TS.dow(d) === 0 || TS.dow(d) === 6)) continue;
+      if (!txt && (TS.dow(d) === 0 || TS.dow(d) === 6 || per[si].arch || d < first[p.uid])) continue;   // no empty rows before someone used the app
       rD.push([d, ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][TS.dow(d)], p.name, p.employer || EMPLOYER, U(txt), c && c.calc ? H(c.calc.paid) : 0, `D|${p.uid}|${d}`, txt]);
-    } }
+      } }
+      if (per[si].arch) {   // a week from the old sheet: no times per day, one line per person with the week's total
+        const aw = X.arch[s], tot = {}; for (const r of aw.rows || []) tot[r.emp] = (tot[r.emp] || 0) + (+r.h || 0);
+        for (const [emp, h] of Object.entries(tot).sort((x, y) => x[0].localeCompare(y[0]))) rD.push([s, 'Semaine', emp, (aw.co || {})[emp] || EMPLOYER, '', { v: Math.round(h * 100) / 100, b: true }, 'R', '']);
+      } });
     const rF = [['Semaine', 'Chantier', 'Heures', 'Facturé (X)', 'Code', 'Avant']];
     suns.forEach((s, i) => { for (const [site, m] of Object.entries(per[i].jobs)) { if (site === '—' || !m) continue; const v = (X.bill.fact || {})[`${s}|${site}`] ? 'X' : ''; rF.push([dTxt(s) + ' ' + s.slice(0, 4), site, H(m), U(v), `F|${s}|${site}`, v]); } });
     const rE = [['Date', 'Employé', 'Chantier', 'Description', 'Montant', 'Quoi faire (modifiable)', 'Statut', 'Notes', 'Code', 'Avant']];
