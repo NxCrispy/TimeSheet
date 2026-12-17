@@ -461,7 +461,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 47</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 48</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1721,7 +1721,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 47;
+const APP_VER = 48;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4008,6 +4008,7 @@ const XS = (() => {
     X.unsub.push(onSnapshot(jobsRef(), d => { X.jobs = (d.exists() && d.data().jobs) || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(billRef(), d => { X.bill = (d.exists() && d.data()) || { fact: {}, inv: {} }; X.bill.fact = X.bill.fact || {}; X.bill.inv = X.bill.inv || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(expCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.exp = o; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(archCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.arch = o; draw(); }, () => {}));
     X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => d.data()).sort((a, b) => b.at - a.at); draw(); }, () => {}));
     X.unsub.push(onSnapshot(col(), q => { X.sheets = q.docs.map(d => ({ id: d.id, ...d.data() })); draw(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }, () => {}));
   }
@@ -4357,11 +4358,17 @@ function extraSheetSVG(d){
         jobs[site] = (jobs[site] || 0) + d.calc.paid;
         if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set() }; cos[p.employer].min += d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); } }
     }
+    const aw = X.arch[sun];
+    if (aw && !Object.keys(jobs).length) {   // nothing in the app that week: use the old sheet
+      for (const r of aw.rows || []) { jobs[r.job] = (jobs[r.job] || 0) + Math.round(r.h * 60); const co = (aw.co || {})[r.emp]; if (co) { cos[co] = cos[co] || { min: 0, people: new Set() }; cos[co].min += Math.round(r.h * 60); cos[co].people.add(r.emp.split(' ')[0]); } }
+      return { jobs, cos, arch: true };
+    }
     return { jobs, cos };
   }
   const lastSun = () => { const t = TS.weekStart(today); return TS.addDays(t, -7); };
   function firstSun() {   // the first week anyone in the crew logged hours
     let f = null; for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) for (const d of Object.keys(p.st.entries || {})) if (!f || d < f) f = d;
+    for (const k of Object.keys(X.arch)) if (!f || k < f) f = k;
     return f ? TS.weekStart(f) : lastSun();
   }
   function notBilled() {   // every week since the start: jobs with hours that aren't checked "Facturé"
@@ -4371,6 +4378,130 @@ function extraSheetSVG(d){
   }
 
 
+
+  /* ===================== Archive: the boss's old Excel (Feuilles de temps) =====================
+     Read once in the app (nothing leaves the phone except to the bosses' office in Firebase), one doc per week:
+     office/archive/weeks/{sunday} { label, rows[{emp,job,h}], exp[], extras[], notes[], bank[], fact[jobs] }.
+     A week with no hours in the app uses its archive hours, so the Chantiers file and "Pas encore facturé" cover everything. */
+  X.arch = {};
+  const archCol = () => F().collection(A().db, 'companies', COMPANY, 'office', 'archive', 'weeks');
+  const strip = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const MON = { janv: 1, fev: 2, mars: 3, avr: 4, mai: 5, juin: 6, juil: 7, aout: 8, sept: 9, oct: 10, nov: 11, dec: 12 };
+  const NAMES = { 'antoine lefrancois': 'Antoine Lefrançois', 'john crawford': 'John Crawford', 'max cote': 'Maxime Côté', 'maxime cote': 'Maxime Côté', 'alexandre labonte': 'Alexandre Labonté', 'jonathan cayouette': 'Jonathan Cayouette', 'samuel rioux': 'Samuel Rioux', 'nicolas arguin marchand': 'Nicolas Arguin-Marchand', 'nicolas arguin': 'Nicolas Arguin-Marchand', 'luka gendron': 'Luka Gendron', 'francis lehoux': 'Francis Lehoux', 'jeremy savard': 'Jeremy Savard', 'thomas milette': 'Thomas Milette', 'maxime rondeau': 'Maxime Rondeau' };
+  const JOBS = [['groupe noel', 'NCH — Groupe Noël (à l’heure)'], ['nch', 'NCH 2021-50'], ['aile d', 'Aile D 2023-23'], ['glacis', '16 des Glacis'], ['microsoft', '2024-39 Microsoft'], ['2024-39', '2024-39 Microsoft'], ['2024-24', '2024-24 Bibliothèque Charlesbourg'], ['royale', '6999 av. Royale (Steven Thibault)'], ['mamlouk', 'Maison Mamlouk'], ['malmouk', 'Maison Mamlouk'], ['chanterelle', 'École St-Étienne'], ['etienne', 'École St-Étienne'], ['ste marie', 'École Ste-Marie (Lévis)'], ['deschamps', 'Impressions Deschamps'], ['shop', 'Shop'], ['volvo', 'Volvo Ville de Québec'], ['paquin', 'École Joseph-Paquin'], ['st anne', '3095 ch. Ste-Anne (Benoit)'], ['st felix', '4328 St-Félix (Denis Dussault)'], ['valcartier', '17465 boul. Valcartier (PL3)'], ['parc du moulin', 'Parc du Moulin (PL3)'], ['cardinal', 'École Cardinal-Roy (Bé-Con)'], ['formil', 'École La Fourmilière'], ['fourmil', 'École La Fourmilière'], ['notre dame', 'Rue Notre-Dame (job Luka)'], ['banque', null], ['paye', null]];
+  const jobName = g => { const t = strip(g).trim(); if (!t) return null; for (const [k, v] of JOBS) if (t.includes(k)) return v; return String(g).trim().replace(/\b\w/g, c => c.toUpperCase()); };
+  const n1 = t => { const m = String(t).match(/(\d+(?:[.,]\d+)?|[.,]\d+)/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+  function weekOf(label, year) {
+    const t = strip(label), nums = (t.match(/\d+/g) || []).map(Number), ms = [];
+    for (const [k, v] of Object.entries(MON)) { const re = new RegExp('\\b' + k, 'g'); let m; while ((m = re.exec(t))) ms.push([m.index, v]); }
+    ms.sort((a, b) => a[0] - b[0]); if (!nums.length || !ms.length) return null;
+    let mo = ms[0][1]; const d = nums[0]; if (ms.length === 1 && nums.length > 1 && nums[0] > nums[1]) mo = mo - 1 || 12;
+    let y = year; if (year === 2025 && (mo === 1 || mo === 2)) y = 2026;
+    const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (isNaN(new Date(iso + 'T12:00').getTime())) return null;
+    return TS.dow(iso) === 6 ? TS.addDays(iso, 1) : TS.weekStart(iso);   // the boss sometimes starts a week on Saturday
+  }
+  function parseBoss(wb) {
+    const weeks = {}, CO = { 'Jonathan Cayouette': 'RC2', 'Samuel Rioux': 'RC2', 'Nicolas Arguin-Marchand': 'Cordial', 'Luka Gendron': 'Cordial' };
+    for (const [name, rows] of Object.entries(wb)) {
+      if (!/^fdt/i.test(name.trim())) continue;
+      const hr = rows.findIndex(r => r && r.some(c => /employ/i.test(strip(c)))); if (hr < 0) continue;
+      const H = rows[hr].map(c => strip(c)), col = re => H.findIndex(h => re.test(h));
+      const C = col(/semaine/), FA = col(/factur/), E = col(/employ/), F = col(/heures/), G = col(/job/), Hc = col(/comment/), I = col(/banque/);
+      if (E < 0 || F < 0) continue;
+      const ym = name.match(/20\d\d/), year = ym ? +ym[0] : 2025;
+      let cur = null, emp = null; const last = {}, ctx = {};
+      for (let ri = hr + 1; ri < rows.length; ri++) {
+        const r = rows[ri] || [], v = i => (i >= 0 ? r[i] : undefined), c = v(C);
+        if (typeof c === 'string' && /\d/.test(c) && /[a-z]/i.test(c) && c.length < 40 && weekOf(c, year)) {
+          const sun = weekOf(c, year); cur = weeks[sun] ? null : (weeks[sun] = { start: sun, label: c.trim(), rows: [], notes: [], exp: [], extras: [], bank: [], fact: [] }); emp = null;
+        } else if (typeof c === 'string' && cur && c.includes('$')) cur.exp.push({ emp: 'John Crawford', job: 'École St-Étienne', desc: c.trim(), amt: n1(c), kind: 'client' });
+        if (!cur) continue;
+        let cash = false; const e = v(E);
+        if (typeof e === 'string') { const k = strip(e).trim(); if (NAMES[k]) emp = NAMES[k]; else if (k.includes('argent')) cash = true; }
+        if (!emp) continue;
+        const f = v(F), g = v(G), jb = g != null && g !== '' ? jobName(g) : null; if (jb) last[emp] = jb;
+        if (FA >= 0 && /^x$/i.test(String(v(FA) || '').trim()) && (jb || last[emp])) { const j = jb || last[emp]; if (!cur.fact.includes(j)) cur.fact.push(j); }
+        if (typeof g === 'string' && strip(g).startsWith('paye')) cur.notes.push({ emp, t: g.trim() });
+        if (f != null && String(f).trim() && String(f).trim() !== '\u00a0') {
+          const fs = strip(f);
+          if (typeof f === 'number') {
+            if (strip(g) === 'banque') cur.bank.push({ emp, h: -f, t: 'Utilisé de la banque' });
+            else if (f && cash) cur.extras.push({ emp, job: jb || last[emp] || '?', h: f, desc: 'Payé en argent', cash: true });
+            else if (f) cur.rows.push({ emp, job: jb || last[emp] || '?', h: f });
+          } else if (fs.includes('banque')) { const n = n1(fs), sg = /-|moin|paye/.test(fs) ? -1 : 1; if (n) cur.bank.push({ emp, h: sg * n, t: String(f).trim() }); }
+          else if (/^(paye|total)/.test(fs) || /parental|over/.test(fs)) cur.notes.push({ emp, t: String(f).trim() });
+          else { const n = n1(fs); if (n) { if (/extra|argent/.test(fs) || cash) cur.extras.push({ emp, job: jb || last[emp] || '?', h: n, desc: 'Payé en argent', cash: true }); else cur.rows.push({ emp, job: jb || last[emp] || '?', h: n }); } }
+        }
+        const kv = r[10], kh = typeof kv === 'string' && kv.trim() && kv.trim() !== '\u00a0' ? n1(strip(kv)) : typeof kv === 'number' ? kv : null;
+        for (const ci of [Hc, I]) {
+          if (ci < 0) continue; const t = v(ci); if (cash && ci === Hc) continue;
+          if (typeof t !== 'string' || !t.trim() || t.trim() === '\u00a0') continue;
+          const ts = strip(t).trim();
+          if (kh && ci === Hc) { cur.extras.push({ emp, job: ctx[emp] || jb || last[emp] || '?', h: kh, desc: t.trim() }); continue; }
+          if (ts.includes('banque') && ci === Hc) { cur.bank.push({ emp, h: n1(ts), t: t.trim() }); continue; }
+          if (ci === I && /^[\d.,]+\s*h$/.test(ts)) { cur.bank.push({ emp, bal: n1(ts) }); continue; }
+          if (ci === I && /h\s*(en\s*)?banque/.test(ts) && ts.length < 25) { cur.bank.push({ emp, bal: n1(ts) }); continue; }
+          if (ts.startsWith('rc2') || ts === 'cordial') { CO[emp] = CO[emp] || (ts.includes('rc2') ? 'RC2' : 'Cordial'); cur.notes.push({ emp, t: t.trim(), co: ts.includes('rc2') ? 'RC2' : 'Cordial', inv: ts.includes('recu') }); continue; }
+          if (ts.startsWith('extra ') && ts.length < 30) { ctx[emp] = jobName(ts.replace('extra', '')); continue; }
+          if ((ts.includes('$') || (ts.includes('parking') && ts.includes('charg'))) && !ts.includes('taux') && !/\/ ?h/.test(ts)) {
+            const amts = [...ts.matchAll(/(\d+(?:[.,]\d+)?)\s*\$/g)].map(m => parseFloat(m[1].replace(',', '.'))); const m = ts.match(/(\d+)\s*x\s*(?:parking\s*)?(?:a|à)?\s*(\d+(?:[.,]\d+)?)/);
+            const amt = m ? +m[1] * parseFloat(m[2].replace(',', '.')) : Math.max(...(amts.length ? amts : [n1(ts) || 0]));
+            let jj = jb || last[emp] || '?'; for (const k of ['glacis', 'royale', 'mamlouk', 'malmouk', 'etienne']) if (ts.includes(k) && ts.includes('charger')) jj = jobName(k);
+            cur.exp.push({ emp, job: jj, desc: t.trim(), amt: Math.round(amt * 100) / 100, kind: /charg|factur/.test(ts) ? 'client' : /payer/.test(ts) ? 'me' : '' }); continue;
+          }
+          if (/^(\d+\s*\w+|elev|lattage|\d)/.test(ts) && /\d+(?:[.,]\d+)?\s*h/.test(ts) && !ts.startsWith('total')) {
+            const m = ts.match(/(\d+(?:[.,]\d+)?)\s*h\s*x\s*(\d)/) || ts.match(/(\d+(?:[.,]\d+)?)\s*h\s*(\d)\s*(?:gars|hommes?)/);
+            let h = null; if (m) h = parseFloat(m[1].replace(',', '.')) * +m[2]; else { const all = [...ts.matchAll(/(\d+(?:[.,]\d+)?)\s*h\b/g)]; h = all.length ? parseFloat(all[all.length - 1][1].replace(',', '.')) : null; }
+            cur.extras.push({ emp, job: ctx[emp] || jb || last[emp] || '?', h, desc: t.trim() }); continue;
+          }
+          if (ts.startsWith('extra')) { const m = ts.match(/(\d+(?:[.,]\d+)?)\s*h\s*(?:x\s*)?(\d)?\s*(?:hommes?|gars)?/); const w2 = ts.split(/\s+/)[1]; const jj = w2 ? jobName(w2) : jb; if (jj && JOBS.some(([k]) => strip(w2).includes(k))) ctx[emp] = jj;
+            if (m) cur.extras.push({ emp, job: ctx[emp] || jb || '?', h: parseFloat(m[1].replace(',', '.')) * (m[2] ? +m[2] : 1), desc: t.trim() }); continue; }
+          if (/a discuter|a voir/.test(ts)) { cur.extras.push({ emp, job: ctx[emp] || jb || '?', h: null, desc: t.trim(), todo: true }); continue; }
+          if (ts.startsWith('total')) continue;
+          cur.notes.push({ emp, t: t.trim(), job: jb });
+        }
+      }
+    }
+    // the "Factures" tab: amounts to add to Antoine's pay (the "à déduire" part is kept as a note only)
+    const fr = wb['Factures'] || []; let mode = null;
+    for (const r of fr) { if (!r) continue; if (typeof r[0] === 'string') { mode = /ajouter/i.test(r[0]) ? 'add' : 'ded'; continue; } if (r[1]) { const sun = Object.keys(weeks).sort().pop(); if (sun) weeks[sun].exp.push({ emp: 'Antoine Lefrançois', job: r[2] || '', desc: `${r[1]} (onglet Factures${mode === 'ded' ? ', à déduire' : ''})`, amt: typeof r[0] === 'number' ? r[0] : n1(r[0]), kind: mode === 'add' ? 'me' : '' }); } }
+    return { weeks, CO };
+  }
+  async function importBoss(file) {
+    let wb; try { wb = await readXlsx(await file.arrayBuffer()); } catch (e) { toast(L('Couldn’t read this file.', 'Impossible de lire ce fichier.'), false); return; }
+    const { weeks, CO } = parseBoss(wb), list = Object.values(weeks);
+    if (!list.length) { toast(L('No weeks found in this file.', 'Aucune semaine trouvée dans ce fichier.'), false); return; }
+    if (!confirm(L(`Import ${list.length} weeks from the old sheet? Weeks already imported are replaced.`, `Importer ${list.length} semaines de l’ancienne feuille? Les semaines déjà importées sont remplacées.`))) return;
+    toast(L('Importing…', 'Importation…'), false);
+    try {
+      for (const w of list) await F().setDoc(F().doc(archCol(), w.start), JSON.parse(JSON.stringify({ ...w, co: CO, file: file.name, at: Date.now() })));
+      const fact = {}; for (const w of list) for (const j of w.fact) fact[`${w.start}|${j}`] = { by: L('Old sheet', 'Ancienne feuille'), at: Date.now() };
+      if (Object.keys(fact).length) await F().setDoc(billRef(), { fact }, { merge: true });
+      log(L(`Old sheet imported: ${list.length} weeks (${file.name})`, `Ancienne feuille importée : ${list.length} semaines (${file.name})`));
+      toast(L(`${list.length} weeks imported.`, `${list.length} semaines importées.`), false); X.sec.arch = true; drawTab();
+    } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+  }
+  function pickBoss() { let i = document.getElementById('xsBossFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx'; i.id = 'xsBossFile'; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (f) importBoss(f); }); } i.value = ''; i.click(); }
+  // latest bank balance per person in the old sheet
+  function archBank() { const out = {}; for (const w of Object.values(X.arch).sort((a, b) => a.start < b.start ? -1 : 1)) for (const b of w.bank || []) if (b.bal != null) out[b.emp] = { bal: b.bal, sun: w.start }; return out; }
+  const matchCrew = name => { const n = strip(name).replace(/-/g, ' '); return (typeof BOSS !== 'undefined' ? BOSS.crew() : []).find(p => strip(p.name).replace(/-/g, ' ') === n || (strip(p.name).split(' ')[0] === n.split(' ')[0] && strip(p.name).split(' ').pop() === n.split(' ').pop())); };
+  function archHtml() {
+    const ws = Object.values(X.arch), bank = archBank();
+    const head2 = ws.length ? `<p class="hint">${ws.length} ${L('weeks imported', 'semaines importées')} · ${esc(dTxt(ws.map(w => w.start).sort()[0]))} ${ws.map(w => w.start).sort()[0].slice(0, 4)} → ${esc(dTxt(ws.map(w => w.start).sort().pop()))} ${ws.map(w => w.start).sort().pop().slice(0, 4)}</p>` : `<p class="hint">${L('Import the old “Feuilles de temps” Excel once: hours, expenses, extras, billed weeks and banks. Weeks are kept as history (read-only).', 'Importez une fois l’ancien Excel « Feuilles de temps » : heures, dépenses, extras, semaines facturées et banques. Les semaines sont gardées comme historique (lecture seule).')}</p>`;
+    const rows = Object.entries(bank).map(([name, b]) => { const p = matchCrew(name), now = p ? Math.round(TS.bank(p.st).balance / 60 * 100) / 100 : null;
+      return `<div class="xsx" style="align-items:center"><span style="flex:1"><b>${esc(name)}</b> · ${String(b.bal).replace('.', ',')} h <span class="hint">(${esc(dTxt(b.sun))})</span><br><span class="hint">${p ? `${L('In the app', 'Dans l’app')} : ${String(now).replace('.', ',')} h` : L('Not in the crew yet', 'Pas encore dans l’équipe')}</span></span>${p && Math.abs(now - b.bal) > 0.01 ? `<button type="button" class="btn small ghost" data-archbk="${esc(name)}">${L('Set', 'Appliquer')}</button>` : p ? `<span class="xsb ok">✓</span>` : ''}</div>`; }).join('');
+    return head2 + `<button type="button" class="btn ghost" data-archimp="1" style="width:100%">${L(ws.length ? 'Import the old sheet again' : 'Import the old sheet', ws.length ? 'Réimporter l’ancienne feuille' : 'Importer l’ancienne feuille')}</button>`
+      + (rows ? `<div class="grp">${L('Starting bank (from the old sheet)', 'Banque de départ (de l’ancienne feuille)')}</div>${rows}${Object.keys(bank).some(n => { const p = matchCrew(n); return p && Math.abs(Math.round(TS.bank(p.st).balance / 60 * 100) / 100 - bank[n].bal) > 0.01; }) ? `<button type="button" class="abig vestb" data-archbkall="1" style="width:100%;margin-top:8px">${L('Set all the banks', 'Appliquer toutes les banques')}</button>` : ''}` : '');
+  }
+  async function setBank(name) {
+    const b = archBank()[name], p = matchCrew(name); if (!b || !p) return;
+    const now = TS.bank(p.st).balance, diff = Math.round(b.bal * 4) * 15 - now; if (!diff) return;
+    const id = 'bank-' + Date.now() + Math.random().toString(36).slice(2, 5), note = L('Starting bank from the old sheet', 'Banque de départ (ancienne feuille)');
+    if (p.me) { (st.bankAdded = st.bankAdded || []).push({ id, date: today, minutes: diff, note }); persist(); }
+    else { BOSS.state.bankFixes[p.uid] = [...(BOSS.state.bankFixes[p.uid] || []), { id, date: today, minutes: diff, note }];
+      await F().setDoc(F().doc(A().db, 'companies', COMPANY, 'members', p.uid, 'fixes', id), { kind: 'bank', date: today, minutes: diff, note, byName: me().name, at: Date.now() }); }
+    log(`${p.name} : ${L('starting bank', 'banque de départ')} ${String(b.bal).replace('.', ',')} h (${L('old sheet', 'ancienne feuille')})`);
+  }
   /* ===================== Expenses (dépenses) ===================== */
   const PAY = { client: L('Charge to the client', 'Charger au client'), me: L('Pay back the worker', 'Rembourser à l’employé') };
   const PAYW = { client: L('Charge to the client (jobsite)', 'Charger au client (chantier)'), me: L('Pay me back (paid out of my pocket)', 'Me rembourser (payé de ma poche)'), perso: L('Take it off my pay (personal purchase)', 'Déduire de ma paie (achat perso)') };
@@ -4503,8 +4634,8 @@ function extraSheetSVG(d){
     const tot = per.map(p => H(Object.values(p.jobs).reduce((x, y) => x + y, 0)));
     r1.push([{ v: 'Total', b: true }, '', ...tot.map(v => ({ v, b: true })), { v: Math.round(tot.reduce((x, y) => x + y, 0) * 100) / 100, b: true }]);
     // totals check: hours by jobsite must equal the hours everyone logged
-    const all = suns.reduce((acc, s) => acc + crew.reduce((x, p) => x + TS.calcWeek(p.st, s).total, 0), 0), bySite = per.reduce((x, p) => x + Object.values(p.jobs).reduce((y, z) => y + z, 0), 0);
-    r1.push([], [Math.abs(all - bySite) < 1 ? `✓ Vérifié : les heures par chantier (${H(bySite)} h) = les heures entrées par l’équipe (${H(all)} h).` : `⚠ Attention : heures par chantier ${H(bySite)} h ≠ heures entrées ${H(all)} h. Vérifiez les journées sans chantier.`]);
+    const all = suns.reduce((acc, s, i) => acc + (per[i].arch ? (X.arch[s].rows || []).reduce((x, r) => x + Math.round(r.h * 60), 0) : crew.reduce((x, p) => x + TS.calcWeek(p.st, s).total, 0)), 0), bySite = per.reduce((x, p) => x + Object.values(p.jobs).reduce((y, z) => y + z, 0), 0);
+    r1.push([], [Math.abs(all - bySite) < 1 ? `✓ Vérifié : les heures par chantier (${H(bySite)} h) = les heures entrées (${H(all)} h, app + ancienne feuille).` : `⚠ Attention : heures par chantier ${H(bySite)} h ≠ heures entrées ${H(all)} h. Vérifiez les journées sans chantier.`]);
     const rD = [['Date', 'Jour', 'Employé', 'Compagnie', 'Journée (modifiable)', 'Heures', 'Code', 'Avant']];
     for (const s of suns) for (const p of crew) { const wk = TS.calcWeek(p.st, s); for (const c of wk.days) { const d = c.date;
       const txt = BOSS.dayToText(p, d);
@@ -4519,6 +4650,13 @@ function extraSheetSVG(d){
     for (const { s, t, client } of rowsFor(suns)) rX.push([pad(s.no), s.date || '', s.site || '', client, money(t.total), s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', s.src === 'import' ? 'Écrit à la main' : 'App', (s.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
     const rI = [['Semaine', 'Compagnie', 'Heures', 'Employés', 'Facture reçue (X)', 'Code', 'Avant']];
     suns.forEach((s, i) => { for (const [co, v] of Object.entries(per[i].cos)) { const x = (X.bill.inv || {})[`${s}|${co}`] ? 'X' : ''; rI.push([dTxt(s) + ' ' + s.slice(0, 4), co, H(v.min), [...v.people].join(', '), U(x), `I|${s}|${co}`, x]); } });
+    const rA = [['Semaine', 'Employé', 'Chantier', 'Heures (modifiable)', 'Code', 'Avant']];
+    for (const s0 of suns) { const aw = X.arch[s0]; if (!aw || !weekJobs(s0).arch) continue; (aw.rows || []).forEach((r, i) => rA.push([dTxt(s0) + ' ' + s0.slice(0, 4), r.emp, r.job, U(r.h), `A|${s0}|${i}`, r.h])); }
+    const rXa = [['Semaine', 'Employé', 'Chantier', 'Heures', 'Description']];
+    for (const s0 of suns) for (const x of ((X.arch[s0] || {}).extras || [])) rXa.push([dTxt(s0) + ' ' + s0.slice(0, 4), x.emp, x.job, x.h == null ? '' : x.h, (x.cash ? '[Payé en argent] ' : x.todo ? '[À discuter] ' : '') + x.desc]);
+    for (const s0 of suns) for (const x of ((X.arch[s0] || {}).exp || [])) rE.push([dTxt(s0) + ' ' + s0.slice(0, 4), x.emp, x.job || '', x.desc || '', money(x.amt), KIND_TXT[x.kind] || '', 'Archive', '', 'R', '']);
+    const rN = [['Date (AAAA-MM-JJ)', 'Employé (nom comme dans l’app)', 'Journée (ex. 630-1515 NCH)', 'Code']];
+    for (let i = 0; i < 40; i++) rN.push([U(''), U(''), U(''), 'NEW']);
     const rH = [['Quand', 'Qui', 'Changement']]; X.hist.forEach(h => rH.push([new Date(h.at).toLocaleString('fr-CA'), h.by, h.what]));
     const P = true;
     return { name: `NIVA_Chantiers_${from}_au_${to}.xlsx`, sheets: [
@@ -4528,6 +4666,9 @@ function extraSheetSVG(d){
       { name: 'Dépenses', widths: [12, 22, 22, 40, 12, 26, 12, 50, -10, -10], rows: rE, protect: P },
       { name: 'Feuilles d’extra', widths: [9, 12, 22, 22, 12, 12, 14, 50], rows: rX, protect: P },
       { name: 'Factures sous-traitants', widths: [16, 22, 9, 30, 16, -10, -6], rows: rI, protect: P },
+      { name: 'Ajouts', widths: [18, 28, 34, -6], rows: rN, protect: P },
+      ...(rA.length > 1 ? [{ name: 'Archive (ancienne feuille)', widths: [16, 24, 30, 16, -10, -6], rows: rA, protect: P }] : []),
+      ...(rXa.length > 1 ? [{ name: 'Extras (archive)', widths: [16, 24, 30, 9, 90], rows: rXa, protect: P }] : []),
       { name: 'Historique', widths: [22, 20, 80], rows: rH, protect: P },
       { name: 'À lire', widths: [120], rows: r0, protect: P, hidden: [] }] };
   }
@@ -4559,7 +4700,7 @@ function extraSheetSVG(d){
         for (const c of r.getElementsByTagName('c')) {
           const ref = c.getAttribute('r'), ci = ref.replace(/\d+/g, '').split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, ty = c.getAttribute('t');
           const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
-          row[ci] = ty === 's' ? ss[+(v && v.textContent)] : ty === 'inlineStr' ? (is ? [...is.getElementsByTagName('t')].map(x => x.textContent).join('') : '') : v ? v.textContent : '';
+          row[ci] = ty === 's' ? ss[+(v && v.textContent)] : ty === 'inlineStr' ? (is ? [...is.getElementsByTagName('t')].map(x => x.textContent).join('') : '') : ty === 'str' || ty === 'b' || ty === 'e' ? (v ? v.textContent : '') : v && v.textContent !== '' ? Number(v.textContent) : '';
         }
         rows[ri] = row;
       }
@@ -4575,18 +4716,27 @@ function extraSheetSVG(d){
     const out = [];
     for (const [name, rows] of Object.entries(wb)) {
       const head = (rows[0] || []).map(norm), ci = head.indexOf('Code'), bi = head.indexOf('Avant'); if (ci < 0) continue;
+      if (/^ajouts/i.test(name)) {   // new days typed in the empty yellow rows
+        rows.slice(1).forEach(r => { if (!r) return; let [date, who, txt] = [r[0], norm(r[1]), norm(r[2])]; if (!who && !txt && !date) return;
+          if (typeof date === 'number') date = new Date(Math.round((date - 25569) * 864e5)).toISOString().slice(0, 10); date = norm(date);
+          const p = matchCrew(who), ok = /^\d{4}-\d{2}-\d{2}$/.test(date);
+          out.push({ kind: 'newday', p, date, to: txt, bad: !p || !ok || !txt, why: !ok ? L('Write the date like 2026-12-14.', 'Écrivez la date comme 2026-12-14.') : !p ? L(`“${who}” isn’t in the crew.`, `« ${who} » n’est pas dans l’équipe.`) : !txt ? L('Write the hours.', 'Écrivez les heures.') : '', label: `${L('New', 'Ajout')} : ${who || '?'}, ${ok ? dTxt(date) + ' ' + date.slice(0, 4) : date || '?'} : « ${txt} »` }); });
+        continue;
+      }
       const ei = head.findIndex(h => /\(modifiable\)|\(X\)/.test(h));
       rows.slice(1).forEach(r => { if (!r) return;
         const code = norm(r[ci]), fileV = norm(r[ei]), before = norm(r[bi]);
         if (!code) { if (r.some(x => norm(x))) out.push({ kind: 'added', label: `${name} : ${r.filter(Boolean).slice(0, 4).join(' · ')}` }); return; }
         if (fileV === before) return;
-        const [k, ...rest] = code.split('|');
+        const [k, ...rest] = code.split('|'); if (k === 'R') return;
         if (k === 'D') { const [uid, date] = rest, p = (BOSS.crew() || []).find(x => x.uid === uid); if (!p) return; const now = norm(BOSS.dayToText(p, date));
           out.push({ kind: 'day', p, date, from: before, to: fileV, stale: now !== before, now, label: `${p.name}, ${dTxt(date)} : « ${before || L('empty', 'vide')} » → « ${fileV || L('empty', 'vide')} »` }); }
         else if (k === 'F') { const [sun, site] = rest, now = (X.bill.fact || {})[`${sun}|${site}`] ? 'X' : '';
           out.push({ kind: 'fact', key: `${sun}|${site}`, site, sun, to: /x/i.test(fileV) ? 'X' : '', stale: now !== before, label: `${site}, ${L('week of', 'semaine du')} ${dTxt(sun)} : ${/x/i.test(fileV) ? L('Billed ✓', 'Facturé ✓') : L('not billed', 'pas facturé')}` }); }
         else if (k === 'I') { const [sun, co] = rest, now = (X.bill.inv || {})[`${sun}|${co}`] ? 'X' : '';
           out.push({ kind: 'inv', key: `${sun}|${co}`, co, sun, to: /x/i.test(fileV) ? 'X' : '', stale: now !== before, label: `${co}, ${L('week of', 'semaine du')} ${dTxt(sun)} : ${/x/i.test(fileV) ? L('invoice received ✓', 'facture reçue ✓') : L('not received', 'pas reçue')}` }); }
+        else if (k === 'A') { const [sun, idx] = rest, aw = X.arch[sun]; if (!aw || !aw.rows[+idx]) return; const r = aw.rows[+idx], v = parseFloat(String(fileV).replace(',', '.'));
+          out.push({ kind: 'arch', sun, idx: +idx, to: v, bad: !isFinite(v), why: L('Write a number of hours.', 'Écrivez un nombre d’heures.'), stale: norm(r.h) !== before, label: `${L('Archive', 'Archive')} : ${r.emp}, ${r.job}, ${L('week of', 'semaine du')} ${dTxt(sun)} : ${before} h → ${fileV} h` }); }
         else if (k === 'E') { const key = rest.join('|'), e = crewExpenses().find(x => x.key === key); if (!e) return; const now = KIND_TXT[e.d.kind] || '', kk = /rembours/i.test(fileV) ? 'me' : /charg|client/i.test(fileV) ? 'client' : '';
           out.push({ kind: 'exp', e, to: kk, bad: fileV && !kk, stale: now !== before, label: `${L('Expense', 'Dépense')} ${money(e.x.amt)} (${e.p.name}) : « ${before || '—'} » → « ${fileV || '—'} »` }); }
       });
@@ -4603,7 +4753,7 @@ function extraSheetSVG(d){
       ${list.map(x => `<section class="card"><div>${esc(x.label)}</div>
         ${x.kind === 'added' ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Line added or deleted — check it. It is never applied automatically.', 'Ligne ajoutée / supprimée — à vérifier. Elle n’est jamais appliquée automatiquement.')}</p>` : ''}
         ${x.stale ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Changed in the app since the download — check before accepting.', 'Modifié dans l’app depuis le téléchargement — à vérifier avant d’accepter.')}${x.kind === 'day' ? ` (${L('now', 'maintenant')} : « ${esc(x.now || '—')} »)` : ''}</p>` : ''}
-        ${x.bad ? `<p class="hint bwarn" style="margin:6px 0 0">${L('Write “Charger au client” or “Rembourser à l’employé”.', 'Écrivez « Charger au client » ou « Rembourser à l’employé ».')}</p>` : ''}
+        ${x.bad ? `<p class="hint bwarn" style="margin:6px 0 0">${esc(x.why || L('Write “Charger au client” or “Rembourser à l’employé”.', 'Écrivez « Charger au client » ou « Rembourser à l’employé ».'))}</p>` : ''}
         ${x.kind === 'added' || x.state ? `<div style="margin-top:6px">${badge(x)}</div>` : `<div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-impno="${x.id}" style="flex:1">${L('Refuse', 'Refuser')}</button><button type="button" class="abig vestb" data-impok="${x.id}" style="flex:1" ${x.bad ? 'disabled' : ''}>${L('Accept', 'Accepter')}</button></div>`}</section>`).join('')}</div>`;
   }
   async function applyImp(x) {
@@ -4612,6 +4762,8 @@ function extraSheetSVG(d){
       if (x.kind === 'day') { const pr = BOSS.fixParse(x.p, x.date, x.to); if (pr.error) { x.state = 'err'; x.err = pr.error; return; } await BOSS.saveFix(x.p, x.date, pr.entry); log(`${x.p.name} : ${dTxt(x.date)} « ${x.from || '—'} » → « ${x.to || '—'} » ${by}`); }
       else if (x.kind === 'fact' || x.kind === 'inv') { const kind = x.kind === 'fact' ? 'fact' : 'inv', cur = !!(X.bill[kind] || {})[x.key]; if (cur !== !!x.to) await toggleBill(kind, x.key, `${x.label} ${by}`); }
       else if (x.kind === 'exp') { await saveExp(x.e, { kind: x.to }, `${x.label} ${by}`); }
+      else if (x.kind === 'newday') { const pr = BOSS.fixParse(x.p, x.date, x.to); if (pr.error) { x.state = 'err'; x.err = pr.error; return; } await BOSS.saveFix(x.p, x.date, pr.entry); log(`${x.p.name} : ${dTxt(x.date)} ${L('added', 'ajouté')} « ${x.to} » ${by}`); }
+      else if (x.kind === 'arch') { const aw = JSON.parse(JSON.stringify(X.arch[x.sun])); aw.rows[x.idx].h = x.to; await F().setDoc(F().doc(archCol(), x.sun), aw); log(`${x.label} ${by}`); }
       x.state = 'ok';
     } catch (e) { x.state = 'err'; x.err = L('Couldn’t save', 'Impossible d’enregistrer'); }
   }
@@ -4631,6 +4783,7 @@ function extraSheetSVG(d){
       <p class="hint" style="margin:6px 0 0">${L('Nothing expires: any period since the start can be made again.', 'Rien n’expire : n’importe quelle période depuis le début peut être refaite.')}</p>
       <button type="button" class="btn ghost" data-xsimpc="1" style="width:100%;margin-top:10px">${L('Import corrections', 'Importer les corrections')}</button>
       <p class="hint" style="margin:6px 0 0">${L('Change the yellow cells in Excel, then send the file back here: you accept or refuse each change.', 'Changez les cases jaunes dans Excel, puis renvoyez le fichier ici : vous acceptez ou refusez chaque changement.')}</p>`)
+      + sec('arch', L('Old sheet (archive)', 'Ancienne feuille (archive)'), Object.keys(X.arch).length ? '' : L('to import', 'à importer'), archHtml())
       + sec('hist', L('History', 'Historique'), '', histHtml());
   }
 
@@ -4643,6 +4796,9 @@ function extraSheetSVG(d){
     else if (d.xsgo) { X.wk = d.xsgo; drawTab(); const b = document.querySelector('details[data-sec=bill]'); if (b) b.scrollIntoView({ block: 'start' }); }
     else if (d.xswk) { const n = TS.addDays(X.wk || lastSun(), 7 * +d.xswk); if (n <= lastSun()) X.wk = n; drawTab(); }
     else if (d.xsimpc) pickImport();
+    else if (d.archimp) pickBoss();
+    else if (d.archbk) { setBank(d.archbk).then(() => { toast(L('Bank set.', 'Banque appliquée.'), false); drawTab(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }); }
+    else if (d.archbkall) { (async () => { for (const n of Object.keys(archBank())) await setBank(n); toast(L('Banks set.', 'Banques appliquées.'), false); drawTab(); if (typeof BOSS !== 'undefined') BOSS.refresh(); })(); }
     else if (d.xsxlall) { X.xlFrom = firstSun(); X.xlTo = TS.addDays(lastSun(), 6); drawTab(); }
     else if (d.xsxl) { const f = (document.getElementById('xsXlFrom') || {}).value || firstSun(), t = (document.getElementById('xsXlTo') || {}).value || today; X.xlFrom = f; X.xlTo = t;
       try { shareX(fileChantiers(TS.weekStart(f), TS.weekStart(t))); } catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); } }
