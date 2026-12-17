@@ -296,9 +296,18 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 .xsdel{color:#d92d20;font-size:13px;margin-top:6px}
 .xstot>div{display:flex;justify-content:space-between;padding:4px 0}.xstot .big{font-size:19px;font-weight:800;border-top:1px solid var(--line,#eee);margin-top:4px;padding-top:8px;align-items:center}.xstot .big input{width:120px;text-align:right}
 .xsnote{background:var(--bg2,#f6f7f9);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;white-space:pre-wrap}.xsnote i{display:block;font-style:normal;font-size:12px;color:var(--muted,#777)}
-.xsnadd{display:flex;gap:8px;margin-top:8px;align-items:flex-end}.xsnadd textarea{flex:1}
+.xsnadd{display:flex;gap:8px;margin-top:8px;align-items:flex-end}.xsnadd textarea,.xsnadd input{flex:1;width:auto!important;min-width:0}.xsnadd .btn{flex:none}
 .xsact{margin:14px 0 8px}.xspdf{width:100%}
 .xsph{width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line,#ddd)}
+
+.depform{border-top:1px solid var(--line,#eee);margin-top:10px;padding-top:6px}.depform input,.depform select,.xssec input,.xssec select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.depform .stack-l,.xssec .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute,#666);margin-top:8px}
+.depseg{display:flex;flex-direction:column;gap:6px;margin-top:6px}.depseg button{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;cursor:pointer}.depseg button.on{border-color:var(--vest);background:rgba(255,106,19,.1);font-weight:700}
+.deprc{margin-top:6px;display:flex;align-items:center;gap:12px}.deprc img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#ddd)}
+.xssec summary{cursor:pointer;padding:2px 0;list-style:none}.xssec summary::-webkit-details-marker{display:none}.xssec summary::after{content:'›';float:right;color:var(--mute);transition:transform .2s}.xssec[open] summary::after{transform:rotate(90deg)}
+.xsexp{border-top:1px solid var(--line,#eee);padding:10px 0}.xsrc{width:100%;max-height:200px;object-fit:contain;background:#f4f4f4;border-radius:10px;margin-top:8px;cursor:pointer}
+.xsjob{border-top:1px solid var(--line,#eee);padding:10px 0}.xshist{border-top:1px solid var(--line,#eee);padding:7px 0;font-size:14px}
+.xssec .bpick{margin-top:8px}.xssec .xsx input{width:22px!important;height:22px;padding:0}.xssec .xsnorow select{flex:2}
 </style>
 </head>
 <body data-tab="week">
@@ -347,6 +356,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     </form>
     </div>
   </section>
+  <section class="card" id="depCard" hidden></section>
   <section class="card" id="finishCard">
     <h2 id="finTitle">What time can I finish?</h2>
     <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
@@ -445,7 +455,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 45</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 46</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1702,7 +1712,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 45;
+const APP_VER = 46;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -1920,6 +1930,11 @@ const ACCT = (() => {
         if (v.kind === 'bank') {   // the boss corrected the bank balance
           if (!(next.bankAdded || []).some(a => a.id === d.id)) (next.bankAdded = next.bankAdded || []).push({ id: d.id, date: v.date, minutes: v.minutes, note: v.note || '' });
           notes.push({ at: Date.now(), by: v.byName || '', date: v.date, text: L(`bank ${v.minutes > 0 ? '+' : '−'}${Math.abs(v.minutes) / 60}h (now ${TS.bank(next).balance / 60}h)`, `banque ${v.minutes > 0 ? '+' : '−'}${Math.abs(v.minutes) / 60}h (maintenant ${TS.bank(next).balance / 60}h)`) + (v.note ? ' · ' + v.note : '') });
+          continue;
+        }
+        if (v.kind === 'expense') {   // the boss approved or refused an expense
+          const x = (next.expenses || []).find(y => y.id === v.expId); if (x) { x.status = v.status; x.decided = v.kindName || ''; }
+          notes.push({ at: Date.now(), by: v.byName || '', date: v.date, text: v.text || '' });
           continue;
         }
         let e = null; try { e = JSON.parse(v.entry); } catch (x) { continue; }
@@ -2256,9 +2271,8 @@ const ACCT = (() => {
     $a('#acctCard').innerHTML = u ? `
       <div class="arow"><span>${L('Name', 'Nom')}</span>${S.editName ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><input id="aName" value="${esc2(m && m.name || '')}" style="width:150px"><button class="btn small vest" type="button" id="aNameSave">${L('Save', 'OK')}</button></span>` : `<b>${esc2(m && m.name || u.displayName || '—')} ${inC ? `<button class="linkbtn" type="button" id="aNameEdit">${L('Change', 'Modifier')}</button>` : ''}</b>`}</div>
       <div class="arow"><span>${L('Signed in with', 'Connecté avec')}</span><b class="ell">${esc2(u.email || '')}</b></div>
-      <div class="arow"><span>${L('Crew', 'Équipe')}</span><b>${inC ? esc2(COMPANY_NAME) : L('None — just me', 'Aucune — juste moi')}</b></div>
-      ${inC ? `<div class="arow"><span>${L('My employer', 'Mon employeur')}</span>${S.editEmp ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><select id="aEmp" style="width:170px">${[...new Set([COMPANY_NAME, ...S.emps, m.employer || COMPANY_NAME])].map(n => `<option ${n === (m.employer || COMPANY_NAME) ? 'selected' : ''}>${esc2(n)}</option>`).join('')}</select><button class="btn small vest" type="button" id="aEmpSave">${L('Save', 'OK')}</button></span>` : `<b>${esc2(m.employer || COMPANY_NAME)} <button class="linkbtn" type="button" id="aEmpEdit">${L('Change', 'Modifier')}</button></b>`}</div>
-      <div class="arow"><span>${L('Role', 'Rôle')}</span><b>${role}</b></div>` : ''}
+      <div class="arow"><span>${L('Company', 'Compagnie')}</span>${!inC ? `<b>${L('None — just me', 'Aucune — juste moi')}</b>` : S.editEmp ? `<span class="bar" style="margin:0;flex-wrap:nowrap"><select id="aEmp" style="width:170px">${[...new Set([COMPANY_NAME, ...S.emps, m.employer || COMPANY_NAME])].map(n => `<option ${n === (m.employer || COMPANY_NAME) ? 'selected' : ''}>${esc2(n)}</option>`).join('')}</select><button class="btn small vest" type="button" id="aEmpSave">${L('Save', 'OK')}</button></span>` : `<b style="text-align:right">${esc2(m.employer || COMPANY_NAME)}${(m.employer || COMPANY_NAME) !== COMPANY_NAME ? `<br><span class="hint" style="font-weight:400">${L('Subcontractor · ' + COMPANY_NAME + ' crew', 'Sous-traitant · équipe ' + COMPANY_NAME)}</span>` : ''} <button class="linkbtn" type="button" id="aEmpEdit">${L('Change', 'Modifier')}</button></b>`}</div>
+      ${inC ? `<div class="arow"><span>${L('Role', 'Rôle')}</span><b>${role}</b></div>` : ''}
       <div class="bar" style="margin:8px 0 0">${inC ? (isBoss ? '' : `<button class="btn small ghost" type="button" id="aLeave">${L('Leave company', 'Quitter la compagnie')}</button>`) : `<button class="btn small vest" type="button" id="aJoin">${L('Join a company', 'Rejoindre une compagnie')}</button>`}<button class="btn small ghost" type="button" id="aOut">${L('Sign out', 'Déconnexion')}</button></div>
       ${S.askLeave ? `<div class="bconf"><b>${L('Leave ' + COMPANY_NAME + '?', 'Quitter ' + COMPANY_NAME + ' ?')}</b><p class="hint" style="margin:4px 0 8px">${L('You keep all your hours and can keep using the app on your own. Your boss keeps a copy of the weeks you already worked and stops seeing anything new.', 'Vous gardez toutes vos heures et pouvez continuer à utiliser l’app seul. Votre boss garde une copie des semaines déjà travaillées et ne voit plus rien de nouveau.')}</p><div class="bar" style="margin:0"><button class="btn small danger" type="button" id="aLeaveYes">${L('Yes, leave', 'Oui, quitter')}</button><button class="btn small ghost" type="button" id="aLeaveNo">${L('Cancel', 'Annuler')}</button></div></div>` : ''}
       ${isBoss ? `<p class="hint" style="margin:6px 0 0">${L('To leave, hand over the boss role first.', 'Pour quitter, passez d’abord le rôle de boss.')}</p>` : ''}` : '';
@@ -2601,7 +2615,7 @@ function dayHTML(d) {
     if (extra2) body += `<div class="blk"><span class="hint">${esc(extra2)}</span></div>`;
     if (k && k.missing != null) body += `<div class="flag">${k.missing ? `No km set for ${esc(k.missing)} — add it under Settings › Jobsites.` : 'No jobsite on this day, so no km — pick one under Edit › More options.'}</div>`;
     if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
-    body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button><button data-act="ln-type">Enter lunch times</button></div>` : ''}</div>`).join('');
+    body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button></div>` : ''}</div>`).join('');
   }
   if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
   return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
@@ -3312,9 +3326,27 @@ const BOSS = (() => {
   const lastLocked = () => { let s = TS.weekStart(today); while (!lockOf(s)) s = TS.addDays(s, -7); return s; };
   const dblAll = () => (st.settings.dbl = st.settings.dbl || {});
   const dblOf = (uid, date) => ((st.settings.dbl || {})[uid] || {})[date] || 0;   // minutes paid double that day, -1 = whole day
-  function setDbl(uid, date, min) { const a = dblAll(); a[uid] = a[uid] || {}; if (min) a[uid][date] = min; else delete a[uid][date]; persist(); }
+  // Double time also changes the worker's bank: the app sends him the difference as a bank correction, so his own app shows the same bank.
+  function setDbl(uid, date, min) {
+    const p = crew().find(x => x.uid === uid), sun = TS.weekStart(date), fixOf = () => { const i = weekInfo(p, sun); return i.overRaw - i.over; };
+    const before = p ? fixOf() : 0;
+    const a = dblAll(); a[uid] = a[uid] || {}; if (min) a[uid][date] = min; else delete a[uid][date];
+    const sent = (st.settings.dblSent = st.settings.dblSent || {}); sent[uid] = sent[uid] || {}; const wasSent = !!sent[uid][sun]; sent[uid][sun] = true;
+    if (p && !p.demo) {
+      const after = fixOf();
+      const minutes = wasSent ? -(after - before) : -after;
+      if (minutes) {
+        const id = 'bank-' + Date.now(), note = L(`Double time, week of ${TS.enDate(sun)}`, `Temps double, semaine du ${TS.frDate(sun)}`);
+        if (p.me) (st.bankAdded = st.bankAdded || []).push({ id, date: today, minutes, note });
+        else { B.bankFixes[uid] = [...(B.bankFixes[uid] || []), { id, date: today, minutes, note }];
+          FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', uid, 'fixes', id), { kind: 'bank', date: today, minutes, note, byName: (ACCT.state.member || {}).name || '', at: Date.now() }).catch(() => {}); }
+        if (typeof XS !== 'undefined') XS.log(L(`${p.name}: double time ${TS.enDate(date)} → bank ${minutes > 0 ? '+' : '−'}${Math.abs(minutes) / 60}h`, `${p.name} : temps double ${TS.frDate(date)} → banque ${minutes > 0 ? '+' : '−'}${Math.abs(minutes) / 60}h`));
+      }
+    }
+    persist();
+  }
   // Bank balance after double time: hours paid x2 come out of what would have gone to the bank.
-  function bankFix(p) { let fix = 0; const days = (st.settings.dbl || {})[p.uid] || {}; for (const sun of new Set(Object.keys(days).map(TS.weekStart))) { const i = weekInfo(p, sun); fix += i.overRaw - i.over; } return fix; }
+  function bankFix(p) { let fix = 0; const days = (st.settings.dbl || {})[p.uid] || {}, sent = ((st.settings.dblSent || {})[p.uid]) || {}; for (const sun of new Set(Object.keys(days).map(TS.weekStart))) { if (sent[sun]) continue; const i = weekInfo(p, sun); fix += i.overRaw - i.over; } return fix; }   // weeks already sent as bank corrections are in the worker's own bank
   function weekInfo(p, sun) {
     const w = TS.calcWeek(p.st, sun), used = TS.weekBankUse(p.st, sun) || 0;
     const sites = TS.weekSites(p.st, sun);
@@ -3555,7 +3587,8 @@ const BOSS = (() => {
     // Clean layout: the name, the jobsite under it if it was the same all week, one line per day, the total, then a blank line before the next person.
     for (const p of payCrew()) {
       const bw = bookWeek(p, sun), i = bw.i;
-      if (!i.w.days.some(d => d.entry) && !i.used) continue;   // nothing logged that week
+      const money = typeof XS !== 'undefined' ? XS.payNotes(sun, p.uid) : [];   // approved expenses to add to (or take off) this pay
+      if (!i.w.days.some(d => d.entry) && !i.used && !money.length) continue;   // nothing logged that week
       const used = [...new Set(bw.days.flatMap(x => x.lines.map(l => l.site)).filter(Boolean))];
       const one = used.length <= 1 ? used[0] || '' : '';   // one jobsite all week: say it once, under the name
       out.push(p.name, ...(one ? [one] : []));
@@ -3564,7 +3597,7 @@ const BOSS = (() => {
         if (!lines.length) { out.push(`${JOURS[k]} : ${e && e.kind === 'rain' ? 'pluie' : d.ferie ? 'férié' : d.vac ? 'vacances' : e ? 'off' : 'pas entré'}`); continue; }
         lines.forEach((ln, li) => out.push(`${li === 0 ? JOURS[k] + ' : ' : '   + '}${ln.t.replace(/ (\d+h\d* à)/g, ', $1')} (${hh(ln.min)})${ln.site && !one ? ' ' + ln.site : ''}${ln.x2 ? ' — temps double' : ''}`));
       }
-      out.push(`Total : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), '');
+      out.push(`Total : ${hh(bw.reg)}`, ...(bw.x2 ? [`Temps double : ${hh(bw.x2)}`] : []), ...money, '');
     }
     out.push('Merci');
     return out.join('\n').replace(/\n{3,}/g, '\n\n');
@@ -3860,7 +3893,7 @@ const BOSS = (() => {
         if (!diff) { B.bankEdit = null; render(); return; }
         const note = $b('#bkNote').value.trim() || L('Adjusted by the boss', 'Ajusté par le boss'), id = 'bank-' + Date.now();
         B.bankFixes[p.uid] = [...(B.bankFixes[p.uid] || []), { id, date: today, minutes: diff, note }];
-        const done = () => { B.bankEdit = null; refresh(); toast(L(`Bank set to ${hs(now + diff)}.`, `Banque mise à ${hs(now + diff)}.`), false); };
+        const done = () => { B.bankEdit = null; refresh(); if (typeof XS !== 'undefined') XS.log(`${p.name} : ${L('bank set to', 'banque mise à')} ${hs(now + diff)}`); toast(L(`Bank set to ${hs(now + diff)}.`, `Banque mise à ${hs(now + diff)}.`), false); };
         if (p.demo) return done();
         t.disabled = true;
         FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid, 'fixes', id), { kind: 'bank', date: today, minutes: diff, note, byName: (ACCT.state.member || {}).name || '', at: Date.now() })
@@ -3871,7 +3904,7 @@ const BOSS = (() => {
         const p = crew().find(x => x.uid === B.sel), date = t.dataset.bedok, pr = fixParse(p, date, $b('#bedIn').value);
         if (pr.error) return;
         t.disabled = true;
-        saveFix(p, date, pr.entry).then(() => { B.edit = null; refresh(); toast(p.demo ? L('Changed.', 'Modifié.') : L(`Changed. ${p.name.split(' ')[0]} will see it in his app.`, `Modifié. ${p.name.split(' ')[0]} va le voir dans son app.`), false); })
+        saveFix(p, date, pr.entry).then(() => { B.edit = null; refresh(); if (typeof XS !== 'undefined' && !p.demo) XS.log(`${p.name} : ${dayLbl(date)} ${L('changed to', 'changé pour')} « ${fixSummary(pr.entry, p, date)} »`); toast(p.demo ? L('Changed.', 'Modifié.') : L(`Changed. ${p.name.split(' ')[0]} will see it in his app.`, `Modifié. ${p.name.split(' ')[0]} va le voir dans son app.`), false); })
           .catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
       }
       else if (t.dataset.bx2) { setDbl(B.sel, t.dataset.bx2, dblOf(B.sel, t.dataset.bx2) ? 0 : -1); render(); renderPay(); }
@@ -3964,6 +3997,9 @@ const XS = (() => {
     if (X.on || !A().db) return; X.on = true;
     const { onSnapshot } = F();
     X.unsub.push(onSnapshot(jobsRef(), d => { X.jobs = (d.exists() && d.data().jobs) || {}; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(billRef(), d => { X.bill = (d.exists() && d.data()) || { fact: {}, inv: {} }; X.bill.fact = X.bill.fact || {}; X.bill.inv = X.bill.inv || {}; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(expCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.exp = o; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => d.data()).sort((a, b) => b.at - a.at); draw(); }, () => {}));
     X.unsub.push(onSnapshot(col(), q => { X.sheets = q.docs.map(d => ({ id: d.id, ...d.data() })); draw(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }, () => {}));
   }
   function stop() { X.unsub.forEach(u => { try { u(); } catch (e) {} }); X.unsub = []; X.on = false; X.sheets = []; X.jobs = {}; }
@@ -4009,7 +4045,7 @@ const XS = (() => {
     if (dupNo(s.no, s.id)) { toast(L(`Number ${pad(s.no)} is already used.`, `Le numéro ${pad(s.no)} est déjà utilisé.`), false); return false; }
     const id = s.id || newId(); s.id = id;
     const data = { ...s }; delete data.id; data.no = +s.no; data.updatedAt = Date.now(); data.updatedBy = u.name; if (!data.createdAt) data.createdAt = Date.now();
-    try { await setDoc(doc(col(), id), JSON.parse(JSON.stringify(data))); if (msg) toast(msg, false); return true; }
+    try { await setDoc(doc(col(), id), JSON.parse(JSON.stringify(data))); if (msg) { toast(msg, false); log(`${msg} ${s.site || ''} — ${money(totals(s).total)}`); } return true; }
     catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); return false; }
   }
   async function remove(s) { try { await F().deleteDoc(F().doc(col(), s.id)); } catch (e) {} }
@@ -4141,10 +4177,12 @@ function extraSheetSVG(d){
   function panel() { let v = document.getElementById('xsView'); if (!v) { v = document.createElement('div'); v.id = 'xsView'; v.className = 'xlv xsv'; v.setAttribute('data-noi18n', ''); document.body.appendChild(v); v.addEventListener('click', onClick); v.addEventListener('input', onInput); v.addEventListener('change', onChange); } return v; }
   function drawTab() {
     const el = document.getElementById('factPanel'); if (!el) return;
-    const n = waiting().length + X.sheets.filter(x => x.status === 'pending').length + X.sheets.filter(unread).length, b = document.getElementById('factBadge');
+    const n = waiting().length + X.sheets.filter(x => x.status === 'pending').length + X.sheets.filter(unread).length + expPending().length, b = document.getElementById('factBadge');
     if (b) { b.textContent = n; b.hidden = !n; }
-    if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('click', onClick); el.addEventListener('change', onChange); }
-    el.innerHTML = `<div class="grp">${L('Extra sheets', 'Feuilles d’extra')} · <span class="hint">${L('next number', 'prochain numéro')}</span> <span class="xsno">${pad(nextNo())}</span></div>` + listBody();
+    if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('click', onClick); el.addEventListener('click', onTab); el.addEventListener('change', onChange); el.addEventListener('change', onTabChange); el.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset && d.dataset.sec) X.sec[d.dataset.sec] = d.open; }, true); }
+    const open = [...el.querySelectorAll('details[data-sec]')].forEach(d => { X.sec[d.dataset.sec] = d.open; });
+    el.innerHTML = `<div class="grp">${L('Extra sheets', 'Feuilles d’extra')} · <span class="hint">${L('next number', 'prochain numéro')}</span> <span class="xsno">${pad(nextNo())}</span></div>` + listBody() + `<div class="grp">${L('More', 'Autres')}</div>` + sectionsHtml();
+    fillRcpts(el);
   }
   function openList() { showTab('fact', true); }
   function close() { X.open = null; X.ed = null; const v = document.getElementById('xsView'); if (v) v.classList.remove('on'); document.body.classList.remove('noscroll'); drawTab(); }
@@ -4281,13 +4319,224 @@ function extraSheetSVG(d){
   }
   const confirmLeave = () => true;
 
+
+  /* ===================== History (who changed what) ===================== */
+  const histCol = () => F().collection(A().db, 'companies', COMPANY, 'office', 'history', 'items');
+  function log(what) { if (!A().db || (A().member || {}).role !== 'boss') return; const u = me(); try { F().setDoc(F().doc(histCol(), newId()), { at: Date.now(), by: u.name, what }).catch(() => {}); } catch (e) {} }
+
+  /* ===================== Billing checkboxes: Facturé (job × week) and subcontractor invoices ===================== */
+  const billRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'billing');
+  X.bill = { fact: {}, inv: {} }; X.wk = null;
+  async function toggleBill(kind, key, label) {
+    const cur = X.bill[kind] || {}, on = !cur[key], u = me();
+    const val = on ? { by: u.name, at: Date.now() } : F().deleteField();
+    X.bill = { ...X.bill, [kind]: { ...cur } }; if (on) X.bill[kind][key] = { by: u.name, at: Date.now() }; else delete X.bill[kind][key];
+    try { await F().setDoc(billRef(), { [kind]: { [key]: val } }, { merge: true }); log(`${label} : ${on ? '✓' : L('unchecked', 'décoché')}`); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+    drawTab();
+  }
+  const EMPLOYER = 'NÏVA Construction Inc.';
+  function weekJobs(sun) {   // hours per job and per subcontractor company that week, from the crew's real hours
+    const jobs = {}, cos = {};
+    for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) {
+      const w = TS.calcWeek(p.st, sun);
+      for (const d of w.days) { if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue;
+        const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—';
+        jobs[site] = (jobs[site] || 0) + d.calc.paid;
+        if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set() }; cos[p.employer].min += d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); } }
+    }
+    return { jobs, cos };
+  }
+  const lastSun = () => { const t = TS.weekStart(today); return TS.addDays(t, -7); };
+  function firstSun() {   // the first week anyone in the crew logged hours
+    let f = null; for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) for (const d of Object.keys(p.st.entries || {})) if (!f || d < f) f = d;
+    return f ? TS.weekStart(f) : lastSun();
+  }
+  function notBilled() {   // every week since the start: jobs with hours that aren't checked "Facturé"
+    const out = []; const stop = firstSun();
+    for (let sun = lastSun(); sun >= stop; sun = TS.addDays(sun, -7)) { const { jobs } = weekJobs(sun); for (const [site, min] of Object.entries(jobs)) if (min && site !== '—' && !(X.bill.fact || {})[`${sun}|${site}`]) out.push({ sun, site, min }); }
+    return out;
+  }
+
+
+  /* ===================== Expenses (dépenses) ===================== */
+  const PAY = { client: L('Charge to the client', 'Charger au client'), me: L('Pay back the worker', 'Rembourser à l’employé') };
+  const PAYW = { client: L('Charge to the client (jobsite)', 'Charger au client (chantier)'), me: L('Pay me back (paid out of my pocket)', 'Me rembourser (payé de ma poche)'), perso: L('Take it off my pay (personal purchase)', 'Déduire de ma paie (achat perso)') };
+  const expCol = () => F().collection(A().db, 'companies', COMPANY, 'office', 'expenses', 'items');
+  X.exp = {};   // decisions: { [uid_id]: { status, kind, notes[] } }
+  const rcptRef = (uid, id) => F().doc(A().db, 'companies', COMPANY, 'members', uid, 'receipts', id);
+  function crewExpenses() { const out = []; for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) for (const x of (p.st.expenses || [])) out.push({ key: `${p.uid}_${x.id}`, p, x, d: X.exp[`${p.uid}_${x.id}`] || {} }); return out.sort((a, b) => a.x.date < b.x.date ? 1 : -1); }
+  const expPending = () => crewExpenses().filter(e => !e.d.status);
+  async function decideExp(e, status) {
+    const kind = (X.exp[e.key] || {}).kind || e.x.pay || '';
+    if (status === 'approved' && !kind) { toast(L('Choose what to do with it first.', 'Choisissez d’abord quoi faire avec.'), false); return; }
+    const u = me(), d = { ...(X.exp[e.key] || {}), status, kind, by: u.name, at: Date.now(), payWeek: TS.weekStart(today) };
+    X.exp = { ...X.exp, [e.key]: d };
+    try { await F().setDoc(F().doc(expCol(), e.key), JSON.parse(JSON.stringify(d)));
+      if (!e.p.me) F().setDoc(F().doc(A().db, 'companies', COMPANY, 'members', e.p.uid, 'fixes', 'exp-' + e.x.id), { kind: 'expense', expId: e.x.id, status, kindName: PAY[d.kind], date: e.x.date, byName: u.name, at: Date.now(), text: L(`expense ${money(e.x.amt)} ${status === 'approved' ? 'approved' : 'refused'}${status === 'approved' && d.kind === 'me' ? ' — added to your pay' : ''}`, `dépense de ${money(e.x.amt)} ${status === 'approved' ? 'approuvée' : 'refusée'}${status === 'approved' && d.kind === 'me' ? ' — ajoutée à votre paie' : ''}`) }).catch(() => {});
+      else { const x = (st.expenses || []).find(y => y.id === e.x.id); if (x) { x.status = status; x.decided = PAY[d.kind]; persist(); } }
+      log(`${L('Expense', 'Dépense')} ${money(e.x.amt)} (${[e.p.name, e.x.site].filter(Boolean).join(', ')}) : ${status === 'approved' ? L('approved', 'approuvée') : L('refused', 'refusée')}${d.kind ? ' — ' + PAY[d.kind] : ''}${status === 'approved' && d.kind !== 'client' ? ' · ' + L('added to the accountant email', 'ajoutée au courriel de la comptable') : ''}`); }
+    catch (er) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+    drawTab();
+  }
+  async function saveExp(e, patch, what) { const d = { ...(X.exp[e.key] || {}), ...patch }; X.exp = { ...X.exp, [e.key]: d }; try { await F().setDoc(F().doc(expCol(), e.key), JSON.parse(JSON.stringify(d))); if (what) log(what); } catch (er) {} drawTab(); }
+  const rcptCache = {};
+  async function loadRcpt(uid, id) {
+    if (rcptCache[`${uid}_${id}`] != null) return rcptCache[`${uid}_${id}`];
+    try { const d = await F().getDoc(rcptRef(uid, id)); rcptCache[`${uid}_${id}`] = (d.exists() && d.data().img) || ''; } catch (e) { rcptCache[`${uid}_${id}`] = ''; }
+    return rcptCache[`${uid}_${id}`];
+  }
+  function fillRcpts(el) { el.querySelectorAll('img[data-rc]').forEach(async im => { const [uid, id] = im.dataset.rc.split('|'); const src = await loadRcpt(uid, id); if (src) im.src = src; else im.replaceWith(Object.assign(document.createElement('span'), { className: 'hint', textContent: L('No photo', 'Pas de photo') })); }); }
+
+  /* ---------- worker side: the Dépenses card on the Log tab ---------- */
+  let wForm = null;
+  function renderWorker() {
+    const el = document.getElementById('depCard'); if (!el) return;
+    const m = A().member || {}, inCrew = (m.role === 'worker' || m.role === 'boss') && !st.settings.solo;
+    el.hidden = !inCrew; if (!inCrew) return;
+    const sun = typeof viewSun !== 'undefined' ? viewSun : TS.weekStart(today);
+    const list = (st.expenses || []).filter(x => TS.weekStart(x.date) === sun).sort((a, b) => a.date < b.date ? -1 : 1);
+    const sites = TS.knownSites(st);
+    el.innerHTML = `<h2>${L('Expenses', 'Dépenses')}</h2>
+      ${list.length ? list.map(x => `<div class="ex exc"><div class="exh"><span class="exw">${dTxt(x.date)} · ${esc(x.site || '')}</span><span class="t">${money(x.amt)}</span></div><div class="exd">${esc(x.desc || '')}<br>${x.decided ? `<span class="hint">${esc(x.decided)}</span> ` : ''}${x.status === 'approved' ? `<span class="xsb ok">${L('Approved', 'Approuvée')}</span>` : x.status === 'refused' ? `<span class="xsb no">${L('Refused', 'Refusée')}</span>` : `<span class="xsb wait">${L('Waiting for the boss', 'En attente du boss')}</span>`}</div>${!x.status && !wForm ? `<div class="exf"><button class="linkbtn" data-depdel="${esc(x.id)}">${L('Delete', 'Supprimer')}</button></div>` : ''}</div>`).join('') : `<p class="hint" style="margin:0">${L('No expenses this week.', 'Aucune dépense cette semaine.')}</p>`}
+      ${wForm ? `<div class="depform">
+        <div class="xsnorow"><label class="stack-l">${L('Date', 'Date')}<input type="date" data-dp="date" value="${esc(wForm.date)}" max="${today}"></label><label class="stack-l">${L('Amount ($)', 'Montant ($)')}<input data-dp="amt" inputmode="decimal" value="${esc(wForm.amt)}" placeholder="0,00"></label></div>
+        <label class="stack-l">${L('Jobsite', 'Chantier')}<select data-dp="site">${sites.map(x => `<option ${x === wForm.site ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="" ${!wForm.site ? 'selected' : ''}>${L('Office / no jobsite', 'Bureau / aucun chantier')}</option></select></label>
+        <label class="stack-l">${L('What was bought', 'Description')}<input data-dp="desc" value="${esc(wForm.desc)}" placeholder="${L('ex. parking, Canac screws', 'ex. stationnement, vis Canac')}"></label>
+        <div class="stack-l">${L('Receipt (required)', 'Reçu (obligatoire)')}</div>
+        <div class="deprc">${wForm.img ? `<img src="${esc(wForm.img)}" alt=""><button type="button" class="linkbtn" data-dprc="1">${L('Change', 'Changer')}</button>` : `<button type="button" class="btn ghost" data-dprc="1">📷 ${L('Photo of the receipt', 'Photo du reçu')}</button>`}</div>
+        <div class="bar" style="margin:10px 0 0"><button type="button" class="btn ghost" data-dpx="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="btn vest" data-dpok="1" style="flex:1">${L('Add the expense', 'Ajouter la dépense')}</button></div></div>`
+      : `<div class="bar"><button class="btn small ghost" type="button" data-dpnew="1">+ ${L('Add expense', 'Ajouter une dépense')}</button></div>`}`;
+  }
+  function wireWorker() {
+    const el = document.getElementById('depCard'); if (!el || el.dataset.w) return; el.dataset.w = 1;
+    el.addEventListener('input', ev => { const k = ev.target.dataset.dp; if (k && wForm) wForm[k] = ev.target.value; });
+    el.addEventListener('change', ev => { const k = ev.target.dataset.dp; if (k && wForm) wForm[k] = ev.target.value; });
+    el.addEventListener('click', async ev => {
+      const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
+      if (d.dpnew) { const sun = typeof viewSun !== 'undefined' ? viewSun : TS.weekStart(today), dd = today >= sun && today <= TS.addDays(sun, 6) ? today : sun; wForm = { date: dd, amt: '', site: TS.siteAt(st, dd) || TS.knownSites(st)[0] || '', desc: '', img: '' }; renderWorker(); }
+      else if (d.dpx) { wForm = null; renderWorker(); }
+      else if (d.dpay) { wForm.pay = d.dpay; renderWorker(); }
+      else if (d.dprc) { let i = document.getElementById('dpFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'dpFile'; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', async e2 => { const f = e2.target.files && e2.target.files[0]; if (!f || !wForm) return; wForm.img = await shrinkTo(f, 1100, 0.6); renderWorker(); }); } i.value = ''; i.click(); }
+      else if (d.dpok) {
+        const amt = num(wForm.amt);
+        if (!(amt > 0)) { toast(L('Enter the amount.', 'Entrez le montant.'), false); return; }
+        if (!String(wForm.desc || '').trim()) { toast(L('Say what was bought.', 'Écrivez ce qui a été acheté.'), false); return; }
+        if (!wForm.img) { toast(L('Take a photo of the receipt.', 'Prenez une photo du reçu.'), false); return; }
+        const id = newId(), u = A().user;
+        try { await F().setDoc(rcptRef(u.uid, id), { img: wForm.img, at: Date.now() }); } catch (e) { toast(L('Couldn’t send the receipt. Check your connection.', 'Impossible d’envoyer le reçu. Vérifiez le réseau.'), false); return; }
+        const next = JSON.parse(JSON.stringify(st)); next.expenses = (next.expenses || []).concat([{ id, date: wForm.date, amt, site: wForm.site, desc: wForm.desc.trim(), rc: 1 }]);
+        wForm = null; commit(next, L('Expense added. Your boss will approve it.', 'Dépense ajoutée. Votre boss va l’approuver.'));
+      }
+      else if (d.depdel) { const next = JSON.parse(JSON.stringify(st)); next.expenses = (next.expenses || []).filter(x => x.id !== d.depdel); commit(next, L('Expense deleted.', 'Dépense supprimée.')); try { F().deleteDoc(rcptRef(A().user.uid, d.depdel)); } catch (e) {} }
+    });
+  }
+  function shrinkTo(file, max, q) { return new Promise(ok => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = () => ok(''); im.src = r.result; }; r.onerror = () => ok(''); r.readAsDataURL(file); }); }
+
+  /* ---------- boss side: the other sections of the Facturation tab ---------- */
+  X.sec = X.sec || {};
+  const sec = (k, title, badgeN, body) => `<details class="card xssec" data-sec="${k}" ${X.sec[k] ? 'open' : ''}><summary><b>${title}</b>${badgeN ? `<span class="xsbad"> · ${badgeN}</span>` : ''}</summary>${body}</details>`;
+  function expHtml() {
+    const all = crewExpenses(), pend = all.filter(e => !e.d.status), done = all.filter(e => e.d.status).slice(0, 15);
+    const row = e => `<div class="xsexp"><div class="xsexph"><b>${money(e.x.amt)}</b> · ${esc(e.p.name)} · ${dTxt(e.x.date)}${e.d.status ? ` ${e.d.status === 'approved' ? `<span class="xsb ok">${L('Approved', 'Approuvée')}</span>` : `<span class="xsb no">${L('Refused', 'Refusée')}</span>`}` : ''}</div>
+      <div class="hint">${esc(e.x.site || L('Office', 'Bureau'))} — ${esc(e.x.desc || '')}</div>
+      ${e.x.rc ? `<img class="xsrc" data-rc="${esc(e.p.uid)}|${esc(e.x.id)}" alt="${L('Receipt', 'Reçu')}" data-rcbig="1">` : ''}
+      <label class="stack-l">${L('What to do', 'Quoi faire')}<select data-expk="${esc(e.key)}"><option value="" ${!(e.d.kind || e.x.pay) ? 'selected' : ''} disabled>${L('— choose —', '— choisir —')}</option>${Object.entries(PAY).map(([k, n]) => `<option value="${k}" ${(e.d.kind || e.x.pay) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${(e.d.notes || []).map(n => `<div class="xsnote"><i>${esc(n.name)} · ${new Date(n.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</i>${esc(n.t)}</div>`).join('')}
+      <div class="xsnadd"><input data-expn="${esc(e.key)}" placeholder="${L('Note for the other boss…', 'Note pour l’autre boss…')}"><button type="button" class="btn ghost" data-expnote="${esc(e.key)}">${L('Add', 'Ajouter')}</button></div>
+      ${e.d.status ? '' : `<div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-expno="${esc(e.key)}" style="flex:1">${L('Refuse', 'Refuser')}</button><button type="button" class="abig vestb" data-expok="${esc(e.key)}" style="flex:1">${L('Approve', 'Approuver')}</button></div>`}</div>`;
+    return (pend.length ? pend.map(row).join('') : `<p class="hint">${L('Nothing to approve.', 'Rien à approuver.')}</p>`) + (done.length ? `<div class="grp">${L('Recent', 'Récentes')}</div>` + done.map(row).join('') : '');
+  }
+  function billHtml() {
+    const sun = X.wk || lastSun(), { jobs, cos } = weekJobs(sun), nb = notBilled();
+    const wk = `<div class="bpick"><button type="button" class="bnav" data-xswk="-1">‹</button><span>${esc(TS.frWeekTitle ? TS.frWeekTitle(sun) : sun)}</span><button type="button" class="bnav" data-xswk="1" ${sun >= lastSun() ? 'disabled' : ''}>›</button></div>`;
+    const jl = Object.entries(jobs).filter(([s, m]) => m && s !== '—').sort((a, b) => a[0].localeCompare(b[0]));
+    const cl = Object.entries(cos);
+    return wk + `<div class="grp">${L('Billed to the client', 'Facturé au client')}</div>` + (jl.length ? jl.map(([site, min]) => { const k = `${sun}|${site}`, v = (X.bill.fact || {})[k]; return `<label class="xsx"><input type="checkbox" data-xsbf="${esc(k)}" data-lbl="${esc(site)}" ${v ? 'checked' : ''}><span><b>${esc(site)}</b> · ${hh(min)}${v ? `<br><span class="hint">${esc(v.by)} · ${new Date(v.at).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })}</span>` : ''}</span></label>`; }).join('') : `<p class="hint">${L('No hours this week.', 'Aucune heure cette semaine.')}</p>`)
+      + `<div class="grp">${L('Subcontractor invoices received', 'Factures des sous-traitants reçues')}</div>` + (cl.length ? cl.map(([co, v]) => { const k = `${sun}|${co}`, x = (X.bill.inv || {})[k]; return `<label class="xsx"><input type="checkbox" data-xsbi="${esc(k)}" data-lbl="${esc(co)}" ${x ? 'checked' : ''}><span><b>${esc(co)}</b> · ${hh(v.min)} · ${esc([...v.people].join(', '))}${x ? `<br><span class="hint">${esc(x.by)} · ${new Date(x.at).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })}</span>` : `<br><span class="hint xsbad">${L('Not received yet', 'Pas encore reçue')}</span>`}</span></label>`; }).join('') : `<p class="hint">${L('No subcontractor hours this week.', 'Aucune heure de sous-traitant cette semaine.')}</p>`)
+      + (nb.length ? `<div class="bmiss" style="margin-top:12px"><b>${L('Not billed yet (since the start)', 'Pas encore facturé (depuis le début)')}</b>${Object.entries(nb.reduce((a, x) => { (a[x.site] = a[x.site] || []).push(x); return a; }, {})).map(([site, l]) => `<details class="xsnb"><summary><b>${esc(site)}</b> · ${l.length} ${l.length > 1 ? L('weeks', 'semaines') : L('week', 'semaine')} · ${hh(l.reduce((a, x) => a + x.min, 0))}</summary>${l.map(x => `<div><button type="button" class="linkbtn" data-xsgo="${esc(x.sun)}">${L('Week of', 'Semaine du')} ${esc(dTxt(x.sun))} ${x.sun.slice(0, 4)}</button> · ${hh(x.min)}</div>`).join('')}</details>`).join('')}</div>` : '');
+  }
+  function jobsHtml() {
+    const sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st)])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    return sites.map(site => { const j = jobOf(site); return `<div class="xsjob"><b>${esc(site)}</b>
+      <div class="xsnorow"><label class="stack-l">${L('Project number', 'Numéro de projet')}<input data-jno="${esc(site)}" value="${esc(j.no || '')}"></label><label class="stack-l">${L('Rate ($/h)', 'Taux ($/h)')}<input data-jrate="${esc(site)}" inputmode="decimal" value="${esc(j.rate || 100)}"></label></div>
+      <div class="hint" style="margin-top:6px">${(j.clients || []).length ? (j.clients || []).map(c => esc(c.name) + (c.attention ? ' — ' + esc(c.attention) : '')).join('<br>') : L('No client yet. Add it from an extra sheet.', 'Aucun client. Ajoutez-le à partir d’une feuille d’extra.')}</div></div>`; }).join('') || `<p class="hint">${L('No jobsites.', 'Aucun chantier.')}</p>`;
+  }
+  X.hist = [];
+  function histHtml() { return X.hist.length ? X.hist.slice(0, 60).map(h => `<div class="xshist"><span class="hint">${new Date(h.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(h.by)}</span><div>${esc(h.what)}</div></div>`).join('') : `<p class="hint">${L('Nothing yet.', 'Rien pour l’instant.')}</p>`; }
+
+
+  // Lines for the accountant email: approved expenses to pay back (or take off), in the pay week they were approved.
+  function payNotes(sun, uid) {
+    const out = [];
+    for (const e of crewExpenses()) { if (e.p.uid !== uid || e.d.status !== 'approved' || e.d.payWeek !== sun) continue;
+      if (e.d.kind === 'me') out.push(`Rembourser : ${money(e.x.amt)} (${e.x.desc || 'dépense'}${e.x.site ? ', ' + e.x.site : ''})`);
+    }
+    return out;
+  }
+  /* ----- the "Chantiers" Excel ----- */
+  function fileChantiers(a, b) {
+    if (b < a) [a, b] = [b, a]; const end = b, suns = []; for (let s0 = a; s0 <= b; s0 = TS.addDays(s0, 7)) suns.push(s0);
+    const stamp = `Généré par l’app Heures le ${new Date().toLocaleString('fr-CA')} — corrigez dans l’app, pas ici.`;
+    const per = suns.map(s => weekJobs(s)), sites = [...new Set(per.flatMap(p => Object.keys(p.jobs)))].filter(s => s !== '—').sort((a, b) => a.localeCompare(b));
+    const r1 = [['Chantier', 'No projet', ...suns.map(s => dTxt(s) + ' ' + s.slice(2, 4)), 'Total (h)']];
+    for (const site of sites) { const hs = per.map(p => Math.round((p.jobs[site] || 0) / 60 * 100) / 100); r1.push([site, jobOf(site).no || '', ...hs, { v: Math.round(hs.reduce((a, b) => a + b, 0) * 100) / 100, b: true }]); }
+    r1.push([], [stamp]);
+    const r2 = [['Semaine', 'Chantier', 'Employé', 'Compagnie', 'Heures', 'Facturé']];
+    for (const s of suns) for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) { const w = TS.calcWeek(p.st, s), bySite = {}; for (const d of w.days) if (d.entry && d.entry.kind === 'work' && d.calc) { const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—'; bySite[site] = (bySite[site] || 0) + d.calc.paid; }
+      for (const [site, m] of Object.entries(bySite)) r2.push([dTxt(s), site, p.name, p.employer || EMPLOYER, Math.round(m / 60 * 100) / 100, (X.bill.fact || {})[`${s}|${site}`] ? 'X' : '']); }
+    const from = suns[0], to = TS.addDays(end, 6);
+    const r3 = [['Date', 'Employé', 'Chantier', 'Description', 'Montant', 'Quoi faire', 'Statut', 'Notes']];
+    for (const e of crewExpenses().filter(e => e.x.date >= from && e.x.date <= to)) r3.push([e.x.date, e.p.name, e.x.site || 'Bureau', e.x.desc || '', money(e.x.amt), PAY[e.d.kind || e.x.pay] || '', e.d.status === 'approved' ? 'Approuvée' : e.d.status === 'refused' ? 'Refusée' : 'En attente', (e.d.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
+    const r4 = [['No', 'Date', 'Chantier', 'Client', 'Total', 'Statut', 'Source', 'Notes']];
+    for (const { s, t, client } of rowsFor(suns)) r4.push([pad(s.no), s.date || '', s.site || '', client, money(t.total), s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', s.src === 'import' ? 'Écrit à la main' : 'App', (s.notes || []).map(n => `${n.name} : ${n.t}`).join(' | ')]);
+    const r5 = [['Semaine', 'Compagnie', 'Heures', 'Employés', 'Facture reçue']];
+    suns.forEach((s, i) => { for (const [co, v] of Object.entries(per[i].cos)) r5.push([dTxt(s), co, Math.round(v.min / 60 * 100) / 100, [...v.people].join(', '), (X.bill.inv || {})[`${s}|${co}`] ? 'X' : '']); });
+    const r6 = [['Quand', 'Qui', 'Changement']]; X.hist.forEach(h => r6.push([new Date(h.at).toLocaleString('fr-CA'), h.by, h.what]));
+    return { name: `NIVA_Chantiers_${from}_au_${to}.xlsx`, sheets: [
+      { name: 'Résumé par chantier', widths: [26, 11, ...suns.map(() => 10), 11], rows: r1 }, { name: 'Heures par chantier', widths: [12, 26, 24, 22, 9, 9], rows: r2 },
+      { name: 'Dépenses', widths: [12, 22, 22, 40, 12, 24, 12, 50], rows: r3 }, { name: 'Feuilles d’extra', widths: [9, 12, 22, 22, 12, 12, 14, 50], rows: r4 },
+      { name: 'Factures sous-traitants', widths: [12, 22, 9, 30, 14], rows: r5 }, { name: 'Historique', widths: [22, 20, 80], rows: r6 }] };
+  }
+  function shareX(f) { let bin = ''; const u = TS.xlsx(f.sheets); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); if (NATIVE && nativePost('shareFile', { filename: f.name, base64: btoa(bin) })) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+
+  function sectionsHtml() {
+    const pe = expPending().length, nb = notBilled().length;
+    return sec('exp', L('Expenses', 'Dépenses'), pe ? `${pe} ${L('to approve', 'à approuver')}` : '', expHtml())
+      + sec('bill', L('Billed and invoices', 'Facturé et factures reçues'), nb ? `${nb} ${L('not billed', 'pas facturé')}` : '', billHtml())
+      + sec('jobs', L('Jobsites and clients', 'Chantiers et clients'), '', jobsHtml())
+      + sec('xl', L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), '', `<p class="hint">${L('Hours per jobsite, expenses, extra sheets, subcontractor invoices and history.', 'Heures par chantier, dépenses, feuilles d’extra, factures des sous-traitants et historique.')}</p><div class="xsnorow"><label class="stack-l">${L('From', 'Du')}<input type="date" id="xsXlFrom" value="${esc(X.xlFrom || firstSun())}" max="${today}"></label><label class="stack-l">${L('To', 'Au')}<input type="date" id="xsXlTo" value="${esc(X.xlTo || TS.addDays(lastSun(), 6))}" max="${today}"></label></div>
+      <div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-xsxlall="1" style="flex:1">${L('Since the start', 'Depuis le début')}</button><button type="button" class="abig vestb" data-xsxl="1" style="flex:1">Excel</button></div>
+      <p class="hint" style="margin:6px 0 0">${L('Nothing expires: any period since the start can be made again.', 'Rien n’expire : n’importe quelle période depuis le début peut être refaite.')}</p>`)
+      + sec('hist', L('History', 'Historique'), '', histHtml());
+  }
+
+  function onTab(ev) {
+    const t = ev.target.closest('button,img[data-rcbig]'); if (!t) return; const d = t.dataset; const find = k => crewExpenses().find(e => e.key === k);
+    if (d.rcbig && t.src) { const w = window.open(); if (w) w.document.write(`<img src="${t.src}" style="width:100%">`); }
+    else if (d.expok) { const e = find(d.expok); if (e) decideExp(e, 'approved'); }
+    else if (d.expno) { const e = find(d.expno); if (e) decideExp(e, 'refused'); }
+    else if (d.expnote) { const e = find(d.expnote), i = document.querySelector(`[data-expn="${CSS.escape(d.expnote)}"]`), v = (i && i.value || '').trim(); if (!e || !v) return; const u = me(); saveExp(e, { notes: ((X.exp[e.key] || {}).notes || []).concat([{ uid: u.uid, name: u.name, at: Date.now(), t: v }]) }); }
+    else if (d.xsgo) { X.wk = d.xsgo; drawTab(); const b = document.querySelector('details[data-sec=bill]'); if (b) b.scrollIntoView({ block: 'start' }); }
+    else if (d.xswk) { const n = TS.addDays(X.wk || lastSun(), 7 * +d.xswk); if (n <= lastSun()) X.wk = n; drawTab(); }
+    else if (d.xsxlall) { X.xlFrom = firstSun(); X.xlTo = TS.addDays(lastSun(), 6); drawTab(); }
+    else if (d.xsxl) { const f = (document.getElementById('xsXlFrom') || {}).value || firstSun(), t = (document.getElementById('xsXlTo') || {}).value || today; X.xlFrom = f; X.xlTo = t;
+      try { shareX(fileChantiers(TS.weekStart(f), TS.weekStart(t))); } catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); } }
+  }
+  function onTabChange(ev) {
+    const t = ev.target, d = t.dataset;
+    if (d.xsbf) toggleBill('fact', d.xsbf, `${L('Billed', 'Facturé')} ${d.lbl}, ${L('week of', 'semaine du')} ${dTxt(d.xsbf.split('|')[0])}`);
+    else if (d.xsbi) toggleBill('inv', d.xsbi, `${L('Invoice received', 'Facture reçue')} ${d.lbl}, ${L('week of', 'semaine du')} ${dTxt(d.xsbi.split('|')[0])}`);
+    else if (d.expk) { const e = crewExpenses().find(x => x.key === d.expk); if (e) saveExp(e, { kind: t.value }, `${L('Expense', 'Dépense')} ${money(e.x.amt)} (${e.p.name}) → ${PAY[t.value]}`); }
+    else if (d.jno != null) { saveJob(d.jno, { no: t.value.trim() }); log(`${d.jno} : ${L('project number', 'numéro de projet')} ${t.value.trim()}`); }
+    else if (d.jrate != null) { saveJob(d.jrate, { rate: num(t.value) }); log(`${d.jrate} : ${L('rate', 'taux')} ${num(t.value)} $/h`); }
+  }
   /* ----- for the Extras Excel / PDF files ----- */
   function rowsFor(suns) {
     const from = suns[0], to = TS.addDays(suns[suns.length - 1], 6);
     return X.sheets.filter(s => (s.date || '') >= from && (s.date || '') <= to).sort((a, b) => a.no - b.no).map(s => ({ s, t: totals(s), client: clientName(s) }));
   }
   const refOf = ref => { const s = X.sheets.find(x => (x.refs || []).includes(ref)); return s ? pad(s.no) : ''; };
-  return { importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
+  return { payNotes, log, renderWorker, wireWorker, importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
 })();
 
 /* ---------- tabs ---------- */
@@ -4339,7 +4588,7 @@ function render() {
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
   renderProfile(); if (st.settings.bossMode) renderCrew();
-  renderHeader(w); renderExtras(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
 }
 setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
 render();
