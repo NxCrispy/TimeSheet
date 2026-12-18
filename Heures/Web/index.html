@@ -323,6 +323,8 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 .ovadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.ovadd input,.ovadd select{width:auto;flex:1;min-width:110px}.ovcli{background:#f7f5f1;color:#1b1b1b;border-radius:10px;padding:10px;margin-top:8px}.ovcli .hint{color:#666}.ovcl{display:grid;grid-template-columns:minmax(0,1fr) 60px 80px 96px;gap:6px;padding:4px 0;border-bottom:1px solid #ddd;font-size:14px}.ovcl span+span{text-align:right}.ovclt{font-weight:700;border:0}
 .ovinv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}.ovinv:first-child{border-top:0}.ovinv .xsx{flex:1;min-width:220px}.ovrate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.ovrate input{width:auto;flex:1;min-width:110px}.ovexp{flex-wrap:wrap}
 @media (max-width:640px){.ovln{grid-template-columns:1fr 1fr}.ovln b{grid-column:1/-1}.ovcl{grid-template-columns:minmax(0,1fr) 52px 70px 84px;font-size:13px}}
+.bedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}.bedbar .abig{flex:1 1 140px}.bedbar .btn{flex:0 0 auto}
+.bedk{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bedb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}.bedb .stack-l:nth-child(3){grid-column:1/-1}.bedb input,.bedb select{font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}.bedit .chk{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:700}.bedit .chk input{width:22px;height:22px}.bedclr{width:100%;margin-top:10px;color:#e5484d;border-color:#e5484d}
 .ovtool .ovback{font-size:15px;margin:4px 0}.ovth{font-size:20px;margin:6px 0 10px}
 .xssec .bpick{margin-top:8px}.xssec .xsx input{width:22px!important;height:22px;padding:0}.xssec .xsnorow select{flex:2}
 </style>
@@ -473,7 +475,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 57</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 58</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1732,7 +1734,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 57;
+const APP_VER = 58;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -3330,6 +3332,34 @@ const BOSS = (() => {
     const r = TS.apply(base, it, c); if (r.error) return { error: r.error };
     return { entry: r.state.entries[date] || null };
   }
+  // structured day editor (same fields as the Log): blocks of Started/Finished/Jobsite, no lunch, no morning break
+  const tIn = m => TS.fr(m).replace(/^(\d+)(\d\d)$/, (x, h, mm) => mm === '00' ? h + 'h' : h + 'h' + mm);
+  function edFrom(p, date) { const e = p.st.entries[date], site0 = TS.siteAt(p.st, date) || TS.knownSites(p.st)[0] || '';
+    if (!e) return { kind: 'work', blocks: [{ s: '', e: '', site: site0 }], nolunch: false, nobreak: false, empty: true };
+    if (e.kind !== 'work') return { kind: e.kind === 'rain' ? 'rain' : 'off', blocks: [{ s: '', e: '', site: site0 }], nolunch: false, nobreak: false };
+    return { kind: 'work', blocks: e.blocks.slice().sort((a, b) => a.start - b.start).map(b => ({ s: tIn(b.start), e: tIn(b.end), site: b.site || site0 })), nolunch: !!(e.lunch && e.lunch.mode === 'none'), nobreak: !!e.noAmBreak }; }
+  const tNorm = v => String(v || '').trim().toLowerCase().replace(/[h:.\s]/g, '');
+  function edParse(p, date, ed) {
+    if (ed.kind === 'off') return fixParse(p, date, 'congé'); if (ed.kind === 'rain') return fixParse(p, date, 'pluie');
+    const bl = ed.blocks.filter(b => tNorm(b.s) || tNorm(b.e)); if (!bl.length) return { entry: null };
+    if (bl.some(b => !tNorm(b.s) || !tNorm(b.e))) return { error: L('Enter the start and finish times.', 'Entrez l’heure de début et de fin.') };
+    const pr = fixParse(p, date, bl.map(b => `${tNorm(b.s)}-${tNorm(b.e)}${b.site ? ' ' + b.site : ''}`).join(', ')); if (pr.error || !pr.entry) return pr;
+    const e = { ...pr.entry }; if (ed.nolunch) e.lunch = { ...(e.lunch || {}), mode: 'none' }; if (ed.nobreak) e.noAmBreak = true; else delete e.noAmBreak; return { entry: e }; }
+  function edHtml(p, date) {
+    const ed = B.ed, pr = edParse(p, date, ed), sites = TS.knownSites(p.st), work = ed.kind === 'work', more = !!B.edMore || ed.blocks.length > 1 || ed.nolunch || ed.nobreak;
+    const orig = ((B.fixOrig || {})[p.uid] || {})[date], first = e2(p.name.split(' ')[0]);
+    return `<div class="bedit"><b>${e2(dayLbl(date))}</b>
+      ${work ? ed.blocks.map((b, i) => `<div class="bedb"><label class="stack-l">${L('Started', 'Début')}<input data-bes="${i}" value="${e2(b.s)}" placeholder="6h30" autocomplete="off"></label><label class="stack-l">${L('Finished', 'Fin')}<input data-bee="${i}" value="${e2(b.e)}" placeholder="15h15" autocomplete="off"></label>
+        ${more ? `<label class="stack-l">${L('Jobsite', 'Chantier')}<select data-besite="${i}">${[...new Set([b.site, ...sites])].filter(Boolean).map(x => `<option ${x === b.site ? 'selected' : ''}>${e2(x)}</option>`).join('')}</select></label>${ed.blocks.length > 1 ? `<button type="button" class="linkbtn" data-berm="${i}">${L('Remove this block', 'Retirer ce bloc')}</button>` : ''}` : ''}</div>`).join('')
+        + (more ? `<label class="chk"><input type="checkbox" data-benl="1" ${ed.nolunch ? 'checked' : ''}> ${L('No lunch taken', 'Pas de dîner')}</label><label class="chk"><input type="checkbox" data-benb="1" ${ed.nobreak ? 'checked' : ''}> ${L('No morning break (+15 min)', 'Pas de pause du matin (+15 min)')}</label><div class="bar" style="margin:6px 0"><button type="button" class="btn ghost small" data-beadd="1">+ ${L('Add a block (split day)', 'Ajouter un bloc (journée séparée)')}</button></div>
+          <div class="bedk"><button type="button" class="bx2" data-bek="off">${L('Day off', 'Congé')}</button><button type="button" class="bx2" data-bek="rain">${L('Rain', 'Pluie')}</button></div>` : '')
+        : `<div class="hint" style="margin:6px 0">${ed.kind === 'rain' ? L('Rain day', 'Journée de pluie') : L('Day off', 'Congé')}</div><button type="button" class="btn ghost small" data-bek="work">${L('Change to a work day', 'Changer pour une journée de travail')}</button>`}
+      <div class="bedpv ${pr.error ? 'err' : ''}" id="bedPv">${pr.error ? e2(pr.error) : e2(fixSummary(pr.entry, p, date))}</div>
+      <div class="bar bedbar"><button type="button" class="abig vestb" data-bedok="${date}" ${pr.error ? 'disabled' : ''}>${L('Save', 'Enregistrer')}</button><button type="button" class="btn ghost" data-bedx="1">${L('Cancel', 'Annuler')}</button>${work ? `<button type="button" class="btn ghost" data-besame="1">${L('Same as the day before', 'Comme la veille')}</button><button type="button" class="linkbtn" data-bemore="1">${more ? L('Fewer options', 'Moins d’options') : L('More options', 'Plus d’options')}</button>` : ''}</div>
+      ${orig !== undefined ? `<button type="button" class="btn ghost" data-bereset="1" style="width:100%;margin-top:8px">↺ ${L(`Reset to what ${first} entered`, `Revenir à ce que ${first} a entré`)}</button>` : ''}
+      <div class="hint" style="margin-top:6px">${L(`${first} is told when you save.`, `${first} est avisé quand vous enregistrez.`)}</div>
+      <button type="button" class="btn ghost bedclr" data-beclr="1">${L('Clear this day', 'Effacer cette journée')}</button></div>`;
+  }
   function fixSummary(e, p, date) {
     if (!e) return L('Not logged', 'Pas entré');
     if (e.kind === 'rain') return L('Rain day', 'Journée de pluie'); if (e.kind !== 'work') return L('Day off', 'Congé');
@@ -3337,10 +3367,12 @@ const BOSS = (() => {
     return e.blocks.map(b => `${hm(b.start)}–${hm(b.end)}${(b.site || site0) ? ' ' + (b.site || site0) : ''}`).join(', ') + ` · ${hh(c.paid)}`;
   }
   async function saveFix(p, date, entry) {
+    B.fixOrig = B.fixOrig || {}; B.fixOrig[p.uid] = B.fixOrig[p.uid] || {};
+    if (B.fixOrig[p.uid][date] === undefined) { const raw = ((B.real[p.uid] || {}).entries || {})[date]; B.fixOrig[p.uid][date] = JSON.stringify(raw === undefined ? null : raw); }   // what the worker entered, kept for "Reset"
     B.fixes[p.uid] = B.fixes[p.uid] || {}; B.fixes[p.uid][date] = entry;
     if (p.demo) return;
     const me = ACCT.state.member || {};
-    await FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid, 'fixes', date), { date, entry: JSON.stringify(entry), byName: me.name || L('Your boss', 'Votre boss'), at: Date.now() });
+    await FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', p.uid, 'fixes', date), { date, entry: JSON.stringify(entry), orig: B.fixOrig[p.uid][date], byName: me.name || L('Your boss', 'Votre boss'), at: Date.now() });
   }
   function crew() {
     const me = ACCT.state.user, m = ACCT.state.member || {};
@@ -3441,12 +3473,8 @@ const BOSS = (() => {
           x2 = `<div class="bx2row"><button type="button" class="bx2 ${on ? 'on' : ''}" data-bx2="${d.date}" aria-pressed="${on}">${on ? '✓ ' : ''}${L('Double time', 'Temps double')}</button>${on ? `<label class="hint">${L('hours', 'heures')} <input data-bx2h="${d.date}" inputmode="decimal" value="${h2(m)}"></label>` : ''}</div>`;
         }
         if (B.edit === d.date) {
-          const v = B.editVal != null ? B.editVal : dayToText(p, d.date), pr = fixParse(p, d.date, v);
-          h += `<div class="bedit"><b>${e2(dayLbl(d.date))}</b>
-            <input id="bedIn" value="${e2(v)}" placeholder="630-315 NCH" autocapitalize="off" autocomplete="off">
-            <div class="hint">${L('Like the Log: 630-315 NCH · 7-1130 NCH, 12-4 La Fourmilière · pluie · congé · empty = not logged', 'Comme dans Heures : 630-315 NCH · 7-1130 NCH, 12-4 La Fourmilière · pluie · congé · vide = pas entré')}</div>
-            <div class="bedpv ${pr.error ? 'err' : ''}" id="bedPv">${pr.error ? e2(pr.error) : e2(fixSummary(pr.entry, p, d.date))}</div>
-            <div class="bar" style="margin:0"><button type="button" class="btn ghost" data-bedx="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-bedok="${d.date}" style="flex:1" ${pr.error ? 'disabled' : ''}>${L('Save and tell', 'Enregistrer et aviser')} ${e2(p.name.split(' ')[0])}</button></div></div>`;
+          if (!B.ed || B.edDate !== d.date) { B.ed = edFrom(p, d.date); B.edDate = d.date; }
+          h += edHtml(p, d.date);
           continue;
         }
         const fixed = B.fixes[p.uid] && d.date in B.fixes[p.uid];
@@ -3883,7 +3911,7 @@ const BOSS = (() => {
     for (const x of ACCT.state.crew || []) {
       if (x.role === 'pending' || subs[x.uid] || (ACCT.state.user && x.uid === ACCT.state.user.uid)) continue;
       FB.onSnapshot(FB.collection(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'fixes'), q => {
-        const f = {}, bf = []; q.docs.forEach(d => { const v = d.data(); if (v.kind === 'bank') bf.push({ id: d.id, date: v.date, minutes: v.minutes, note: v.note }); else try { f[d.id] = JSON.parse(v.entry); } catch (e) {} }); B.fixes[x.uid] = f; B.bankFixes[x.uid] = bf; refresh();
+        const f = {}, bf = []; q.docs.forEach(d => { const v = d.data(); if (v.kind === 'bank') bf.push({ id: d.id, date: v.date, minutes: v.minutes, note: v.note }); else if (v.entry) try { f[d.id] = JSON.parse(v.entry); if (v.orig !== undefined) ((B.fixOrig = B.fixOrig || {})[x.uid] = (B.fixOrig[x.uid] || {}))[d.id] = v.orig; } catch (e) {} }); B.fixes[x.uid] = f; B.bankFixes[x.uid] = bf; refresh();
       }, () => {});
       subs[x.uid] = FB.onSnapshot(FB.doc(ACCT.state.db, 'companies', 'niva', 'members', x.uid, 'state', 'current'), s => {
         if (!s.exists()) return; try { B.real[x.uid] = normalize(JSON.parse(s.data().json)); } catch (e) {} refresh();
@@ -3926,7 +3954,7 @@ const BOSS = (() => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
       else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
-      else if (t.dataset.bed) { B.edit = t.dataset.bed; B.editVal = null; render(); setTimeout(() => { const i = $b('#bedIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 50); }
+      else if (t.dataset.bed) { B.edit = t.dataset.bed; B.ed = null; render(); setTimeout(() => { const i = $b('[data-bes="0"]'); if (i) i.focus(); }, 50); }
       else if (t.dataset.bkedit) { B.bankEdit = B.sel; render(); setTimeout(() => { const i = $b('#bkIn'); if (i) i.focus(); }, 50); }
       else if (t.dataset.bkx) { B.bankEdit = null; render(); }
       else if (t.dataset.bkok) {
@@ -3943,12 +3971,19 @@ const BOSS = (() => {
           .then(done).catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
       }
       else if (t.dataset.bnote) { XS.setNote(B.sel, t.dataset.bnote, $b('#bNote').value, $b('#bNoteMail').checked).then(() => { toast(L('Note saved.', 'Note enregistrée.'), false); render(); renderPay(); }); }
-      else if (t.dataset.bedx) { B.edit = null; render(); }
+      else if (t.dataset.bedx) { B.edit = null; B.ed = null; B.edMore = false; render(); }
+      else if (t.dataset.bemore) { B.edMore = !B.edMore; render(); }
+      else if (t.dataset.bereset) { const p = crew().find(x => x.uid === B.sel), o = ((B.fixOrig || {})[p.uid] || {})[B.edit]; let e0 = null; try { e0 = JSON.parse(o); } catch (er) {} const tmp = { ...p, st: { ...p.st, entries: { ...p.st.entries } } }; if (e0) tmp.st.entries[B.edit] = e0; else delete tmp.st.entries[B.edit]; B.ed = edFrom(tmp, B.edit); render(); toast(L('Back to what the employee entered. Press Save to keep it.', 'Revenu à ce que l’employé a entré. Appuyez sur Enregistrer pour le garder.'), false); }
+      else if (t.dataset.bek) { B.ed.kind = t.dataset.bek; render(); }
+      else if (t.dataset.beadd) { const l = B.ed.blocks[B.ed.blocks.length - 1] || {}; B.ed.blocks.push({ s: l.e || '', e: '', site: l.site || '' }); render(); }
+      else if (t.dataset.berm != null) { B.ed.blocks.splice(+t.dataset.berm, 1); render(); }
+      else if (t.dataset.besame) { const p = crew().find(x => x.uid === B.sel); let d0 = TS.addDays(B.edit, -1); for (let i = 0; i < 7 && !(p.st.entries[d0] && p.st.entries[d0].kind === 'work'); i++) d0 = TS.addDays(d0, -1); if (p.st.entries[d0]) { B.ed = edFrom(p, d0); render(); } else toast(L('No earlier day to copy.', 'Aucune journée à copier.'), false); }
+      else if (t.dataset.beclr) { B.ed = { kind: 'work', blocks: [{ s: '', e: '', site: (B.ed.blocks[0] || {}).site || '' }], nolunch: false, nobreak: false }; render(); }
       else if (t.dataset.bedok) {
-        const p = crew().find(x => x.uid === B.sel), date = t.dataset.bedok, pr = fixParse(p, date, $b('#bedIn').value);
+        const p = crew().find(x => x.uid === B.sel), date = t.dataset.bedok, pr = edParse(p, date, B.ed);
         if (pr.error) return;
         t.disabled = true;
-        saveFix(p, date, pr.entry).then(() => { B.edit = null; refresh(); if (typeof XS !== 'undefined' && !p.demo) XS.log(`${p.name} : ${dayLbl(date)} ${L('changed to', 'changé pour')} « ${fixSummary(pr.entry, p, date)} »`); toast(p.demo ? L('Changed.', 'Modifié.') : L(`Changed. ${p.name.split(' ')[0]} will see it in his app.`, `Modifié. ${p.name.split(' ')[0]} va le voir dans son app.`), false); })
+        saveFix(p, date, pr.entry).then(() => { B.edit = null; B.ed = null; refresh(); if (typeof XS !== 'undefined' && !p.demo) XS.log(`${p.name} : ${dayLbl(date)} ${L('changed to', 'changé pour')} « ${fixSummary(pr.entry, p, date)} »`); toast(p.demo ? L('Changed.', 'Modifié.') : L(`Changed. ${p.name.split(' ')[0]} will see it in his app.`, `Modifié. ${p.name.split(' ')[0]} va le voir dans son app.`), false); })
           .catch(() => { t.disabled = false; toast(L('Could not save. Check your connection.', 'Impossible d’enregistrer. Vérifiez votre connexion.'), true); });
       }
       else if (t.dataset.bx2) { setDbl(B.sel, t.dataset.bx2, dblOf(B.sel, t.dataset.bx2) ? 0 : -1); render(); renderPay(); }
@@ -3965,12 +4000,13 @@ const BOSS = (() => {
           .catch(() => toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false));
       }
     });
-    $b('#bossCrew').addEventListener('input', ev => {
-      if (ev.target.id !== 'bedIn') return;
-      const p = crew().find(x => x.uid === B.sel); B.editVal = ev.target.value;
-      const pr = fixParse(p, B.edit, ev.target.value), pv = $b('#bedPv'), ok = $b('[data-bedok]');
-      pv.textContent = pr.error || fixSummary(pr.entry, p, B.edit); pv.classList.toggle('err', !!pr.error); if (ok) ok.disabled = !!pr.error;
-    });
+    const edSync = ev => { const d = ev.target.dataset; if (!B.ed) return false;
+      if (d.bes != null) B.ed.blocks[+d.bes].s = ev.target.value; else if (d.bee != null) B.ed.blocks[+d.bee].e = ev.target.value; else if (d.besite != null) B.ed.blocks[+d.besite].site = ev.target.value;
+      else if (d.benl) B.ed.nolunch = ev.target.checked; else if (d.benb) B.ed.nobreak = ev.target.checked; else return false;
+      const p = crew().find(x => x.uid === B.sel), pr = edParse(p, B.edit, B.ed), pv = $b('#bedPv'), ok = $b('[data-bedok]');
+      if (pv) { pv.textContent = pr.error || fixSummary(pr.entry, p, B.edit); pv.classList.toggle('err', !!pr.error); } if (ok) ok.disabled = !!pr.error; return true; };
+    $b('#bossCrew').addEventListener('input', edSync);
+    $b('#bossCrew').addEventListener('change', edSync);
     $b('#bossCrew').addEventListener('change', ev => {
       const x = ev.target.closest('[data-bx2h]');
       if (x && B.sel) { const v = +x.value.replace(',', '.'); setDbl(B.sel, x.dataset.bx2h, v > 0 ? Math.round(v * 4) * 15 : 0); render(); renderPay(); return; }
