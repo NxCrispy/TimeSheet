@@ -324,6 +324,11 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 .ovn{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--vest);color:#fff;font-size:12px;line-height:18px}.ovban{font:inherit;font-size:14px;font-weight:600;width:100%;text-align:left;background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin:0 0 10px;cursor:pointer}
 .ovlabr{display:flex;justify-content:space-between}.warnt{color:var(--warn)}.ovnm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ovby{flex-basis:100%;font-size:12px;color:var(--mute);margin:-6px 0 8px}.ovrow{flex-wrap:wrap}
 .ovjs{border-top:1px solid var(--line);padding:8px 0}.ovjs summary{cursor:pointer}.ovjs label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin-top:6px}.ovjs input,.ovjs select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+.ovsum{margin:10px 2px 2px;color:var(--mute)}.ovsum b{color:var(--ink)}.ovdef{margin:0 2px 6px;font-size:12px}
+.ovprep{border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;background:var(--field)}.ovln{display:grid;grid-template-columns:minmax(0,1.2fr) 56px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.ovln select,.ovadd input,.ovadd select,.ovrate input{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);min-width:0;width:100%}
+.ovadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.ovadd input,.ovadd select{width:auto;flex:1;min-width:110px}.ovcli{background:#f7f5f1;color:#1b1b1b;border-radius:10px;padding:10px;margin-top:8px}.ovcli .hint{color:#666}.ovcl{display:grid;grid-template-columns:minmax(0,1fr) 60px 80px 96px;gap:6px;padding:4px 0;border-bottom:1px solid #ddd;font-size:14px}.ovcl span+span{text-align:right}.ovclt{font-weight:700;border:0}
+.ovinv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}.ovinv:first-child{border-top:0}.ovinv .xsx{flex:1;min-width:220px}.ovrate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.ovrate input{width:auto;flex:1;min-width:110px}.ovexp{flex-wrap:wrap}
+@media (max-width:640px){.ovln{grid-template-columns:1fr 1fr}.ovln b{grid-column:1/-1}.ovcl{grid-template-columns:minmax(0,1fr) 52px 70px 84px;font-size:13px}}
 .ovtool .ovback{font-size:15px;margin:4px 0}.ovth{font-size:20px;margin:6px 0 10px}
 .xssec .bpick{margin-top:8px}.xssec .xsx input{width:22px!important;height:22px;padding:0}.xssec .xsnorow select{flex:2}
 </style>
@@ -474,7 +479,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 54</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 55</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1734,7 +1739,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 54;
+const APP_VER = 55;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4046,6 +4051,8 @@ const XS = (() => {
     X.unsub.push(onSnapshot(billRef(), d => { X.bill = (d.exists() && d.data()) || { fact: {}, inv: {} }; X.bill.fact = X.bill.fact || {}; X.bill.inv = X.bill.inv || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(expCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.exp = o; draw(); }, () => {}));
     X.unsub.push(onSnapshot(archCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.arch = o; autoLink(); draw(); }, () => {}));
+    X.unsub.push(onSnapshot(tradesRef(), d => { X.trades = (d.exists() && d.data()) || {}; draw(); }, () => {}));
+    X.unsub.push(onSnapshot(prepRef(), d => { X.prep = (d.exists() && d.data()) || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(notesRef(), d => { X.notes = (d.exists() && d.data()) || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(linksRef(), d => { X.links = (d.exists() && d.data()) || {}; X.linksLoaded = !d.metadata || !d.metadata.fromCache || d.exists(); autoLink(); draw(); }, () => {}));
     X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => d.data()).sort((a, b) => b.at - a.at); draw(); }, () => {}));
@@ -4414,7 +4421,7 @@ function extraSheetSVG(d){
   }
   function notBilled() {   // every week since the start: jobs with hours that aren't checked "Facturé"
     const out = []; const stop = firstSun();
-    for (let sun = lastSun(); sun >= stop; sun = TS.addDays(sun, -7)) { const { jobs, arch } = weekJobs(sun); if (arch) continue; for (const [site, min] of Object.entries(jobs)) if (min && site !== '—' && !factOf(sun, site)) out.push({ sun, site, min }); }
+    for (let sun = lastSun(); sun >= stop; sun = TS.addDays(sun, -7)) { const { jobs, arch } = weekJobs(sun); if (arch) continue; for (const [site, min] of Object.entries(jobs)) if (min && site !== '—' && (X.jobs[site] || {}).type !== 'forfait' && !factOf(sun, site)) out.push({ sun, site, min }); }
     return out;
   }
 
@@ -4595,7 +4602,7 @@ function extraSheetSVG(d){
       <p class="hint" style="margin:8px 0 0">${L('Send them an invite (Settings → Invite a worker). When they join with the same name, their old weeks and bank are added automatically.', 'Envoyez-leur une invitation (Réglages → Inviter un employé). Quand ils s’inscrivent avec le même nom, leurs anciennes semaines et leur banque sont ajoutées automatiquement.')}</p></section></details>`;
   }
   /* ===================== Expenses (dépenses) ===================== */
-  const PAY = { client: L('Charge to the client', 'Charger au client'), me: L('Pay back the worker', 'Rembourser à l’employé') };
+  const PAY = { client: L('Charge to the client', 'Charger au client'), me: L('Pay back the worker', 'Rembourser à l’employé'), both: L('Pay back the worker and charge the client', 'Rembourser l’employé et refacturer au client'), none: L('Nothing to pay back or bill', 'Rien à rembourser ni à facturer') };
   const PAYW = { client: L('Charge to the client (jobsite)', 'Charger au client (chantier)'), me: L('Pay me back (paid out of my pocket)', 'Me rembourser (payé de ma poche)'), perso: L('Take it off my pay (personal purchase)', 'Déduire de ma paie (achat perso)') };
   const expCol = () => F().collection(A().db, 'companies', COMPANY, 'office', 'expenses', 'items');
   X.exp = {};   // decisions: { [uid_id]: { status, kind, notes[] } }
@@ -4608,14 +4615,17 @@ function extraSheetSVG(d){
   }
   const expPending = () => crewExpenses().filter(e => !e.d.status);
   async function decideExp(e, status) {
-    const kind = (X.exp[e.key] || {}).kind || e.x.pay || '';
+    const d0 = X.exp[e.key] || {}, nm = { paid: 'emp', alloc: e.x.site ? 'site' : 'niva', billSite: e.x.site || '', ...d0 };
+    if (status === 'approved' && nm.alloc === 'site' && !nm.rebill) { toast(L('Say if it is charged to the client.', 'Indiquez si on la refacture au client.'), false); return; }
+    if (!d0.status) { Object.assign(d0, nm, { kind: expKind(nm) }); X.exp = { ...X.exp, [e.key]: d0 }; }
+    const kind = d0.kind;
     if (status === 'approved' && !kind) { toast(L('Choose what to do with it first.', 'Choisissez d’abord quoi faire avec.'), false); return; }
     const u = me(), d = { ...(X.exp[e.key] || {}), status, kind, by: u.name, at: Date.now(), payWeek: TS.weekStart(today) };
     X.exp = { ...X.exp, [e.key]: d };
     try { await F().setDoc(F().doc(expCol(), e.key), JSON.parse(JSON.stringify(d)));
-      if (!e.p.me) F().setDoc(F().doc(A().db, 'companies', COMPANY, 'members', e.p.uid, 'fixes', 'exp-' + e.x.id), { kind: 'expense', expId: e.x.id, status, kindName: PAY[d.kind], date: e.x.date, byName: u.name, at: Date.now(), text: L(`expense ${money(e.x.amt)} ${status === 'approved' ? 'approved' : 'refused'}${status === 'approved' && d.kind === 'me' ? ' — added to your pay' : ''}`, `dépense de ${money(e.x.amt)} ${status === 'approved' ? 'approuvée' : 'refusée'}${status === 'approved' && d.kind === 'me' ? ' — ajoutée à votre paie' : ''}`) }).catch(() => {});
+      if (!e.p.me) F().setDoc(F().doc(A().db, 'companies', COMPANY, 'members', e.p.uid, 'fixes', 'exp-' + e.x.id), { kind: 'expense', expId: e.x.id, status, kindName: PAY[d.kind], date: e.x.date, byName: u.name, at: Date.now(), text: L(`expense ${money(e.x.amt)} ${status === 'approved' ? 'approved' : 'refused'}${status === 'approved' && (d.kind === 'me' || d.kind === 'both') ? ' — added to your pay' : ''}`, `dépense de ${money(e.x.amt)} ${status === 'approved' ? 'approuvée' : 'refusée'}${status === 'approved' && (d.kind === 'me' || d.kind === 'both') ? ' — ajoutée à votre paie' : ''}`) }).catch(() => {});
       else { const x = (st.expenses || []).find(y => y.id === e.x.id); if (x) { x.status = status; x.decided = PAY[d.kind]; persist(); } }
-      log(`${L('Expense', 'Dépense')} ${money(e.x.amt)} (${[e.p.name, e.x.site].filter(Boolean).join(', ')}) : ${status === 'approved' ? L('approved', 'approuvée') : L('refused', 'refusée')}${d.kind ? ' — ' + PAY[d.kind] : ''}${status === 'approved' && d.kind !== 'client' ? ' · ' + L('added to the accountant email', 'ajoutée au courriel de la comptable') : ''}`); }
+      log(`${L('Expense', 'Dépense')} ${money(e.x.amt)} (${[e.p.name, e.x.site].filter(Boolean).join(', ')}) : ${status === 'approved' ? L('approved', 'approuvée') : L('refused', 'refusée')}${d.kind ? ' — ' + PAY[d.kind] : ''}${status === 'approved' && (d.kind === 'me' || d.kind === 'both') ? ' · ' + L('added to the accountant email', 'ajoutée au courriel de la comptable') : ''}`); }
     catch (er) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
     drawTab();
   }
@@ -4694,10 +4704,10 @@ function extraSheetSVG(d){
       <div class="hint">${esc(e.x.site || L('Office', 'Bureau'))} — ${esc(e.x.desc || '')}</div>
       ${e.x.img ? `<img class="xsrc" src="${esc(e.x.img)}" alt="" data-rcbig="1">` : e.x.rc ? `<img class="xsrc" data-rc="${esc(e.p.uid)}|${esc(e.x.id)}" alt="${L('Receipt', 'Reçu')}" data-rcbig="1">` : ''}
       ${e.d.byBoss ? `<div class="hint">${L('Added by', 'Ajoutée par')} ${esc(e.d.by || '')}</div>` : ''}
-      <label class="stack-l">${L('What to do', 'Quoi faire')}<select data-expk="${esc(e.key)}"><option value="" ${!(e.d.kind || e.x.pay) ? 'selected' : ''} disabled>${L('— choose —', '— choisir —')}</option>${Object.entries(PAY).map(([k, n]) => `<option value="${k}" ${(e.d.kind || e.x.pay) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${expFields(e)}
       ${(e.d.notes || []).map(n => `<div class="xsnote"><i>${esc(n.name)} · ${new Date(n.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</i>${esc(n.t)}</div>`).join('')}
       <div class="xsnadd"><input data-expn="${esc(e.key)}" placeholder="${L('Note for the other boss…', 'Note pour l’autre boss…')}"><button type="button" class="btn ghost" data-expnote="${esc(e.key)}">${L('Add', 'Ajouter')}</button></div>
-      ${e.d.status === 'approved' && e.d.kind === 'client' ? (() => { const sh = X.sheets.find(x => (x.lines || []).some(l => l.exp === e.key)); return sh ? `<div class="hint" style="margin-top:6px">✓ ${L('On extra sheet', 'Sur la feuille d’extra')} ${pad(sh.no)}</div>` : `<button type="button" class="btn ghost" data-expsheet="${esc(e.key)}" style="width:100%;margin-top:8px">${L('Add to an extra sheet', 'Ajouter à une feuille d’extra')}</button>`; })() : ''}
+      ${e.d.status === 'approved' && (e.d.kind === 'client' || e.d.kind === 'both') ? (() => { const sh = X.sheets.find(x => (x.lines || []).some(l => l.exp === e.key)); return sh ? `<div class="hint" style="margin-top:6px">✓ ${L('On extra sheet', 'Sur la feuille d’extra')} ${pad(sh.no)}</div>` : `<button type="button" class="btn ghost" data-expsheet="${esc(e.key)}" style="width:100%;margin-top:8px">${L('Add to an extra sheet', 'Ajouter à une feuille d’extra')}</button>`; })() : ''}
       ${e.d.status ? '' : `<div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-expno="${esc(e.key)}" style="flex:1">${L('Refuse', 'Refuser')}</button><button type="button" class="abig vestb" data-expok="${esc(e.key)}" style="flex:1">${L('Approve', 'Approuver')}</button></div>`}</div>`;
     return bossExpForm() + (pend.length ? pend.map(row).join('') : `<p class="hint">${L('Nothing to approve.', 'Rien à approuver.')}</p>`) + (done.length ? `<div class="grp">${L('Recent', 'Récentes')}</div>` + done.map(row).join('') : '');
   }
@@ -4724,7 +4734,7 @@ function extraSheetSVG(d){
   function payNotes(sun, uid) {
     const out = [];
     for (const e of crewExpenses()) { if (e.p.uid !== uid || e.d.status !== 'approved' || e.d.payWeek !== sun) continue;
-      if (e.d.kind === 'me') out.push(`Rembourser : ${money(e.x.amt)} (${e.x.desc || 'dépense'}${e.x.site ? ', ' + e.x.site : ''})`);
+      if (e.d.kind === 'me' || e.d.kind === 'both') out.push(`Rembourser : ${money(e.x.amt)} (${e.x.desc || 'dépense'}${e.x.site ? ', ' + e.x.site : ''})`);
     }
     return out;
   }
@@ -4732,7 +4742,7 @@ function extraSheetSVG(d){
      Locked sheets. Yellow cells can be changed, then sent back with "Importer les corrections".
      Each editable row has a hidden code (what it is) and a hidden copy of the value when the file was made, so the app
      knows exactly which line changed, and can tell if the app changed it too since the download. */
-  const KIND_TXT = { client: 'Charger au client', me: 'Rembourser à l’employé' };
+  const KIND_TXT = { client: 'Charger au client', me: 'Rembourser à l’employé', both: 'Rembourser + refacturer au client', none: 'Ni remboursé ni refacturé' };
   function fileChantiers(a, b) {
     if (b < a) [a, b] = [b, a]; const suns = []; for (let s0 = a; s0 <= b; s0 = TS.addDays(s0, 7)) suns.push(s0);
     const made = Date.now(), stamp = `Généré par l’app Heures le ${new Date(made).toLocaleString('fr-CA')}. Les cases jaunes peuvent être modifiées, puis renvoyées dans l’app avec « Importer les corrections ».`;
@@ -4912,7 +4922,7 @@ function extraSheetSVG(d){
     const rows = [], ex = [], exp = [], end = TS.addDays(sun, 6); let app = false;
     for (const p of crewL()) {
       const w = TS.calcWeek(p.st, sun);
-      for (const d of w.days) { if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue; app = true; rows.push({ key: p.uid, name: p.name, site: canon(((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—'), min: d.calc.paid }); }
+      for (const d of w.days) { if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue; app = true; rows.push({ key: p.uid, name: p.name, date: d.date, site: canon(((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—'), min: d.calc.paid }); }
       for (const x of TS.extrasForWeek(p.st, sun)) ex.push({ key: p.uid, name: p.name, site: canon(x.site || TS.siteAt(p.st, x.date) || '—'), min: TS.extraTotal(x), desc: x.desc || '' });
     }
     const aw = X.arch[sun];
@@ -4927,7 +4937,7 @@ function extraSheetSVG(d){
   }
   const allSuns = () => { const o = []; for (let s = curSun(), f = firstSun(); s >= f; s = TS.addDays(s, -7)) o.push(s); return o; };
   const tiles = list => `<div class="ovtiles">${list.map(([l, v, warn]) => `<div class="ovtile${warn ? ' warn' : ''}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
-  const factBox = (sun, site, min, arch) => { const k = `${sun}|${site}`, v = factOf(sun, site); if (arch && !v) return `<span class="ovchk hint" title="${L('Not confirmed (old sheet)', 'Non confirmé (ancienne feuille)')}">—</span>`; return `<label class="ovchk" title="${v ? esc(v.by || '') : ''}"><input type="checkbox" data-xsbf="${esc(k)}" data-lbl="${esc(site)}" ${min != null ? `data-h="${min}"` : ''} ${v ? 'checked' : ''} aria-label="${L('Billed', 'Facturé')}"></label>`; };
+  const factBox = (sun, site, min, arch) => { const k = `${sun}|${site}`, v = factOf(sun, site); if ((X.jobs[site] || {}).type === 'forfait') return `<span class="ovchk hint" title="${L('Fixed-price contract', 'Contrat à forfait')}">n/a</span>`; if (arch && !v) return `<span class="ovchk hint" title="${L('Not confirmed (old sheet)', 'Non confirmé (ancienne feuille)')}">—</span>`; return `<label class="ovchk" title="${v ? esc(v.by || '') : ''}"><input type="checkbox" data-xsbf="${esc(k)}" data-lbl="${esc(site)}" ${min != null ? `data-h="${min}"` : ''} ${v ? 'checked' : ''} aria-label="${L('Billed', 'Facturé')}"></label>`; };
   const factBy = (sun, site, min) => { const v = factOf(sun, site); if (!v || !v.by) return ''; return `<div class="ovby">${L('Billed by', 'Facturé par')} ${esc(v.by)}${v.at ? ' · ' + new Date(v.at).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }) : ''}${v.h != null && min != null && v.h !== min ? ` · <span class="xsbad">⚠ ${L('changed after billing', 'modifié après facturation')} (${hh(v.h)} → ${hh(min)})</span>` : ''}</div>`; };
   const realSite = s => s && s !== '—' && s !== 'Bureau';
 
@@ -4947,13 +4957,13 @@ function extraSheetSVG(d){
       const people = [...new Set([...r, ...e, ...m].map(x => x.key))].map(k => { const nm = ([...r, ...e, ...m].find(x => x.key === k) || {}).name; const h = sumBy(r.filter(x => x.key === k), x => x.min);
         return `<div class="ovp"><div class="ovpn"><b class="ovnm" data-ovempgo="${esc(k)}">${esc(nm)}</b><span>${h ? hh(h) : ''}</span></div>${e.filter(x => x.key === k).map(x => `<div class="hint">${L('Extra', 'Extra')} ${hh(x.min)}${x.desc ? ' — ' + esc(x.desc) : ''}</div>`).join('')}${m.filter(x => x.key === k).map(x => `<div class="hint">${L('Expense', 'Dépense')} ${money(x.amt)}${x.desc ? ' — ' + esc(x.desc) : ''}${x.wait ? ` <span class="xsbad">${L('to approve', 'à approuver')}</span>` : ''}</div>`).join('')}</div>`; }).join('');
       const mm = sumBy(r, x => x.min);
-      return `<div class="ovrow"><details><summary class="ovgrid"><b class="ell">${realSite(s) ? `<span class="ovnm" data-ovjobgo="${esc(s)}">${esc(s)}</span>` : esc(s === '—' ? L('No jobsite', 'Sans chantier') : s)}</b><span>${r.length ? hh(sumBy(r, x => x.min)) : '—'}</span><span>${e.length ? hh(sumBy(e, x => x.min)) : '—'}</span><span>${m.length ? money(sumBy(m, x => x.amt)) : '—'}</span></summary>${people}</details>${realSite(s) && r.length ? factBox(sun, s, mm, D.arch) : '<span class="ovchk"></span>'}${realSite(s) && r.length ? factBy(sun, s, mm) : ''}</div>`; };
+      return `<div class="ovrow"><details><summary class="ovgrid"><b class="ell">${realSite(s) ? `<span class="ovnm" data-ovjobgo="${esc(s)}">${esc(s)}</span>` : esc(s === '—' ? L('No jobsite', 'Sans chantier') : s)}</b><span>${r.length ? hh(sumBy(r, x => x.min)) : '—'}</span><span>${e.length ? hh(sumBy(e, x => x.min)) : '—'}</span><span>${m.length ? money(sumBy(m, x => x.amt)) : '—'}</span></summary>${people}${realSite(s) && r.length && !D.arch ? prepHtml(sun, s, D) : ''}</details>${realSite(s) && r.length ? factBox(sun, s, mm, D.arch) : '<span class="ovchk"></span>'}${realSite(s) && r.length ? factBy(sun, s, mm) : ''}</div>`; };
     const cos = Object.entries(weekJobs(sun).cos);
     const billable = sites.filter(x => realSite(x) && D.rows.some(r => r.site === x)), done = billable.filter(x => factOf(sun, x)).length, nb = notBilled(), nbw = new Set(nb.map(x => x.sun)).size;
-    return (nbw && !D.arch ? `<button type="button" class="ovban" data-ovt="nb">${nbw} ${L(nbw > 1 ? 'weeks to bill' : 'week to bill', nbw > 1 ? 'semaines à facturer' : 'semaine à facturer')} ›</button>` : '') + pick + (D.arch ? `<div class="hint" style="margin:4px 2px 0">${L('Old sheet · weekly totals only', 'Ancienne feuille · totaux de la semaine seulement')}</div>` : '')
-      + tiles([[L('Hours', 'Heures'), hh(sumBy(D.rows, x => x.min))], [L('Extras', 'Extras'), hh(sumBy(D.ex, x => x.min))], [L('Expenses', 'Dépenses'), money(sumBy(D.exp, x => x.amt))]])
-      + (sites.length ? `<div class="ovlab ovlabr"><span>${L('Jobsites', 'Chantiers')}</span>${billable.length && !D.arch ? `<span class="${done < billable.length ? 'warnt' : ''}">${done} ${L('of', 'sur')} ${billable.length} ${L('billed', 'facturés')}</span>` : ''}</div><div class="card ovtable"><div class="ovgrid ovhead"><span>${L('Jobsite', 'Chantier')}</span><span>${L('Hours', 'Heures')}</span><span>Extras</span><span>${L('Expenses', 'Dépenses')}</span><span class="ovchkh">${L('Billed', 'Facturé')}</span></div>${sites.map(site).join('')}</div>` : `<p class="hint">${L('Nothing this week.', 'Rien cette semaine.')}</p>`)
-      + (cos.length ? `<div class="ovlab">${L('Subcontractor invoices', 'Factures des sous-traitants')}</div><div class="card ovtable">${cos.map(([co, v]) => { const k = `${sun}|${co}`, x = (X.bill.inv || {})[k]; return `<label class="xsx"><input type="checkbox" data-xsbi="${esc(k)}" data-lbl="${esc(co)}" ${x ? 'checked' : ''}><span><b>${esc(co)}</b> · ${hh(v.min)} · ${esc([...v.people].join(', '))}<br><span class="hint">${x ? L('Invoice received', 'Facture reçue') + ' · ' + esc(x.by) : L('Not received yet', 'Pas encore reçue')}</span></span></label>`; }).join('')}</div>` : '')
+    return (nbw && !D.arch ? `<button type="button" class="ovban" data-ovt="nb">${nbw} ${L(nbw > 1 ? 'recent weeks to bill' : 'recent week to bill', nbw > 1 ? 'semaines à facturer' : 'semaine à facturer')} ›</button>` : '') + pick + (D.arch ? `<div class="hint" style="margin:4px 2px 0">${L('Old sheet · weekly totals only', 'Ancienne feuille · totaux de la semaine seulement')}</div>` : '')
+      + `<div class="ovsum"><b>${hh(sumBy(D.rows, x => x.min))}</b> ${L('worked', 'travaillées')}${D.ex.length ? ` · ${L('incl.', 'dont')} <b>${hh(sumBy(D.ex, x => x.min))}</b> ${L('of extras', 'd’extras')}` : ''} · <b>${money(sumBy(D.exp.filter(x => realSite(x.site)), x => x.amt))}</b> ${L('of jobsite expenses', 'de dépenses de chantier')}</div><div class="hint ovdef">${L('Extras are already in the hours worked (never added twice). Jobsite expenses leave out office and personal ones.', 'Les extras sont déjà inclus dans les heures travaillées (jamais additionnés deux fois). Dépenses de chantier : sans les achats du bureau ni les personnels.')}</div>`
+      + (sites.length ? `<div class="ovlab ovlabr"><span>${L('Jobsites', 'Chantiers')}</span>${billable.length && !D.arch ? `<span class="${done < billable.length ? 'warnt' : ''}">${done} ${L('of', 'sur')} ${billable.length} ${L('billed', 'facturés')}</span>` : ''}</div><div class="card ovtable"><div class="ovgrid ovhead"><span>${L('Jobsite', 'Chantier')}</span><span>${L('Hours', 'Heures')}</span><span>Extras</span><span>${L('Expenses', 'Dépenses')}</span><span class="ovchkh">${L('Billed', 'Facturé')}</span></div>${sites.map(site).join('')}</div><button type="button" class="linkbtn" data-ovt="nb" style="margin:2px 2px 0">${L('Weeks by jobsite (to bill, billed, not confirmed) ›', 'Semaines par chantier (à facturer, facturé, non confirmé) ›')}</button>` : `<p class="hint">${L('Nothing this week.', 'Rien cette semaine.')}</p>`)
+      + (cos.length ? `<div class="ovlab">${L('Subcontractor invoices', 'Factures des sous-traitants')}</div><div class="card ovtable">${cos.map(([co, v]) => { const k = `${sun}|${co}`, x = (X.bill.inv || {})[k]; return `<div class="ovinv"><label class="xsx" style="border:0"><input type="checkbox" data-xsbi="${esc(k)}" data-lbl="${esc(co)}" ${x ? 'checked' : ''}><span><b>${esc(co)}</b> · ${hh(v.min)} · ${esc([...v.people].join(', '))}<br><span class="hint">${x ? L('Received', 'Reçue') + ' · ' + esc(x.by) : L('Not received yet', 'Pas encore reçue')}</span></span></label>${x && x.file ? `<button type="button" class="linkbtn" data-invopen="${esc(x.file.id)}">📄 ${esc(x.file.name)}</button>` : ''}<button type="button" class="btn ghost" data-invatt="${esc(k)}" data-co="${esc(co)}">+ ${x && x.file ? L('Replace', 'Remplacer') : L('Attach', 'Joindre')}</button></div>`; }).join('')}</div>` : '')
       + (D.notes.length || D.bank.some(b => (b.h != null && b.h !== '' && +b.h) || b.t) ? `<div class="ovlab">${L('Notes', 'Notes')}</div><div class="card ovtable">${D.notes.map(n => `<div class="ovp"><b>${esc(n.name)}</b><div class="hint">${esc(n.t)}</div></div>`).join('')}${D.bank.filter(b => (b.h != null && b.h !== '' && +b.h) || b.t).map(b => `<div class="ovp"><b>${esc(b.name)}</b><div class="hint">${L('Bank', 'Banque')} ${b.h != null ? (b.h > 0 ? '+' : '') + String(b.h).replace('.', ',') + ' h' : ''}${b.bal != null ? ' · ' + L('balance', 'solde') + ' ' + String(b.bal).replace('.', ',') + ' h' : ''}${b.t ? ' — ' + esc(b.t) : ''}</div></div>`).join('')}</div>` : '');
   }
   function jobView() {
@@ -4984,10 +4994,6 @@ function extraSheetSVG(d){
       + `<div class="card ovtable"><div class="ovgrid ovhead ovgrid3"><span>${L('Week', 'Semaine')}</span><span>${L('Hours', 'Heures')}</span><span>${L('Bank', 'Banque')}</span><span>${L('Expenses', 'Dépenses')}</span></div>`
       + wl.map(w => `<div class="ovrow"><details><summary class="ovgrid ovgrid3"><b class="ell">${wkS(w.sun)}</b><span>${w.r.length ? hh(sumBy(w.r, x => x.min)) : '—'}</span><span>${w.bk.length && w.bk[0].h != null && w.bk[0].h !== '' ? (w.bk[0].h > 0 ? '+' : '') + String(w.bk[0].h).replace('.', ',') + ' h' : '—'}</span><span>${w.m.length ? money(sumBy(w.m, x => x.amt)) : '—'}</span></summary><div class="ovp">${[...new Set(w.r.map(x => x.site))].map(s => `${esc(s)} ${hh(sumBy(w.r.filter(x => x.site === s), x => x.min))}`).join(' · ')}${w.e.map(x => `<div class="hint">${L('Extra', 'Extra')} ${hh(x.min)} · ${esc(x.site)}${x.desc ? ' — ' + esc(x.desc) : ''}</div>`).join('')}${w.m.map(x => `<div class="hint">${L('Expense', 'Dépense')} ${money(x.amt)}${x.desc ? ' — ' + esc(x.desc) : ''}</div>`).join('')}${w.n.map(x => `<div class="hint">${L('Note', 'Note')} : ${esc(x.t)}</div>`).join('')}${w.bk.filter(b => b.t).map(b => `<div class="hint">${L('Bank', 'Banque')} : ${esc(b.t)}</div>`).join('')}<button type="button" class="linkbtn" data-xsgo="${w.sun}">${L('Open this week', 'Ouvrir cette semaine')} ›</button></div></details></div>`).join('') + `</div>`;
   }
-  function nbHtml() {
-    const nb = notBilled(); if (!nb.length) return `<p class="hint">${L('Everything is billed.', 'Tout est facturé.')}</p>`;
-    return Object.entries(nb.reduce((a, x) => { (a[x.site] = a[x.site] || []).push(x); return a; }, {})).map(([site, l]) => `<div class="card ovtable"><b>${esc(site)}</b> <span class="hint">· ${l.length} ${l.length > 1 ? L('weeks', 'semaines') : L('week', 'semaine')} · ${hh(sumBy(l, x => x.min))}</span>${l.map(x => `<div class="ovrow"><button type="button" class="linkbtn ovgo" data-xsgo="${esc(x.sun)}">${wkLbl(x.sun)} · ${hh(x.min)}</button>${factBox(x.sun, site, x.min)}</div>`).join('')}</div>`).join('');
-  }
   function xlHtml() {
     return `<p class="hint">${L('Hours per jobsite, days, billing, expenses, extra sheets, invoices, old sheet, notes and history.', 'Heures par chantier, journées, facturé, dépenses, feuilles d’extra, factures, ancienne feuille, notes et historique.')}</p><div class="xsnorow"><label class="stack-l">${L('From', 'Du')}<input type="date" id="xsXlFrom" value="${esc(X.xlFrom || firstSun())}" max="${today}"></label><label class="stack-l">${L('To', 'Au')}<input type="date" id="xsXlTo" value="${esc(X.xlTo || TS.addDays(curSun(), 6))}"></label></div>
       <div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-xsxlall="1" style="flex:1">${L('Since the start', 'Depuis le début')}</button></div>
@@ -4997,29 +5003,128 @@ function extraSheetSVG(d){
   }
   const TOOLS = () => [['view', L('View the file', 'Voir le tableau'), '▦'], ['xl', 'Excel', '⤓'], ['xs', L('Extra sheets', 'Feuilles d’extra'), '✎'], ['exp', L('Expenses', 'Dépenses'), '$'], ['jobs', L('Jobsites and clients', 'Chantiers et clients'), '⌂'], ['arch', L('Old sheet', 'Ancienne feuille'), '▤'], ['hist', L('History', 'Historique'), '↺']];
   function toolHtml(k) {
-    const t = { xs: [L('Extra sheets', 'Feuilles d’extra') + ` · <span class="hint">${L('next number', 'prochain numéro')}</span> <span class="xsno">${pad(nextNo())}</span>`, () => listBody()], exp: [L('Expenses', 'Dépenses'), expHtml], nb: [L('Not billed yet (since the start)', 'Pas encore facturé (depuis le début)'), nbHtml],
+    const t = { xs: [L('Extra sheets', 'Feuilles d’extra') + ` · <span class="hint">${L('next number', 'prochain numéro')}</span> <span class="xsno">${pad(nextNo())}</span>`, () => listBody()], exp: [L('Expenses', 'Dépenses'), expHtml], nb: [L('Weeks by jobsite', 'Semaines par chantier'), nbHtml],
 xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], arch: [L('Old sheet (archive)', 'Ancienne feuille (archive)'), archHtml], hist: [L('History', 'Historique'), histHtml] }[k];
     return `<div class="ovtool"><button type="button" class="linkbtn ovback" data-ovback="1">‹ ${L('Back', 'Retour')}</button><h2 class="ovth">${t[0]}</h2>${t[1]()}</div>`;
   }
+  /* ===================== v55: trades, dated rates, client summary, invoice files, expense model ===================== */
+  const tradesRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'trades');
+  const prepRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'prep');
+  const invFileRef = id => F().doc(A().db, 'companies', COMPANY, 'office', 'invfiles', 'items', id);
+  X.trades = X.trades || {}; X.prep = X.prep || {};
+  const BASE_TRADES = ['Contremaître', 'Menuisier', 'Apprenti'];
+  const tradeList = () => [...new Set([...BASE_TRADES, ...((X.trades.__list) || [])])];
+  const jobType = s => (X.jobs[s] || {}).type || 'horaire';
+  const ratesOf = s => (X.jobs[s] || {}).rates || [];
+  const rateAtD = (ser, date) => { let v = null; for (const x of [...ser.h].sort((a, b) => a.from < b.from ? -1 : 1)) if (x.from <= date) v = x.r; return v == null && ser.h.length ? [...ser.h].sort((a, b) => a.from < b.from ? -1 : 1)[0].r : v; };
+  const curRate = ser => rateAtD(ser, today);
+  async function saveTrade(key, t) { try { await F().setDoc(tradesRef(), { [key]: t }, { merge: true }); } catch (e) {} }
+  async function savePrep(k, patch) { const cur = X.prep[k] || { lines: {} }; const nx = { ...cur, ...patch, lines: { ...(cur.lines || {}), ...(patch.lines || {}) } }; X.prep = { ...X.prep, [k]: nx };
+    try { await F().setDoc(prepRef(), { [k]: JSON.parse(JSON.stringify(nx)) }, { merge: true }); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); } drawTab(); }
+  async function saveRates(s, rates) { await saveJob(s, { rates }); }
+  function prevRate(s, key, sun) { const ks = Object.keys(X.prep).filter(k => k.endsWith('|' + s) && k.split('|')[0] < sun).sort().reverse(); for (const k of ks) { const l = (X.prep[k].lines || {})[key]; if (l && l.rate) return l.rate; } return null; }
+  function prepLine(sun, s, key) { const P0 = (X.prep[`${sun}|${s}`] || {}).lines || {}, l = P0[key] || {}, rs = ratesOf(s);
+    const rate = l.rate !== undefined ? l.rate : rs.length === 1 ? rs[0].id : prevRate(s, key, sun);
+    return { trade: l.trade !== undefined ? l.trade : (X.trades[key] || null), rate, once: l.once != null ? l.once : null, name: !!l.name, suggested: l.rate === undefined && rs.length > 1 && !!rate }; }
+  function priced(sun, s, D) {
+    const rows = D.rows.filter(r => r.site === s), names = !!(X.prep[`${sun}|${s}`] || {}).names, flags = [], out = [];
+    for (const r of rows) { const pl = prepLine(sun, s, r.key), ser = ratesOf(s).find(x => x.id === pl.rate);
+      const r0 = pl.once != null ? pl.once : ser ? rateAtD(ser, r.date || sun) : null;
+      if (!r.date && ser && ser.h.some(x => x.from > sun && x.from <= TS.addDays(sun, 6)) && !flags.includes(r.name)) flags.push(r.name);
+      out.push({ key: r.key, trade: pl.trade, r: r0, name: pl.name || names ? r.name : '', min: r.min }); }
+    const g = {}; for (const x of out) { const k = [x.trade || '?', x.r, x.name].join('|'); (g[k] = g[k] || { trade: x.trade, r: x.r, name: x.name, min: 0 }).min += x.min; }
+    const lines = Object.values(g).map(x => ({ ...x, amt: x.r == null || !x.trade ? null : Math.round(x.min / 60 * x.r * 100) / 100 }));
+    const chg = crewExpenses().filter(e => e.d.status === 'approved' && ['client', 'both'].includes(e.d.kind) && canon(e.d.billSite || e.x.site || '') === s && e.x.date >= sun && e.x.date <= TS.addDays(sun, 6));
+    const done = lines.every(x => x.amt != null);
+    return { lines, flags, chg, min: sumBy(lines, x => x.min), amt: done ? Math.round((sumBy(lines, x => x.amt) + sumBy(chg, e => +e.x.amt || 0)) * 100) / 100 : null };
+  }
+  const $h = n => String(n).replace('.', ',') + ' $/h';
+  function prepHtml(sun, s, D) {
+    if (jobType(s) === 'forfait') return `<div class="ovprep"><b>${L('Fixed-price contract', 'Contrat à forfait')}</b><div class="hint">${L('Hours are included in the contract. Only approved extras are billed (extra sheets).', 'Les heures sont incluses au contrat. Seuls les extras approuvés se facturent (feuilles d’extra).')}</div></div>`;
+    const rs = ratesOf(s), k = `${sun}|${s}`, keys = [...new Set(D.rows.filter(r => r.site === s).map(r => r.key))], P = priced(sun, s, D);
+    const ropt = (pl) => `${pl.rate == null && pl.once == null ? `<option value="">${rs.length ? L('Choose a rate', 'Choisir un taux') : L('Enter the rate', 'Entrer le taux')}</option>` : ''}${rs.map(x => `<option value="${x.id}" ${pl.once == null && pl.rate === x.id ? 'selected' : ''}>${$h(rateAtD(x, sun))}${pl.suggested && pl.rate === x.id ? ' · ' + L('previous choice', 'choix précédent') : ''}</option>`).join('')}${pl.once != null ? `<option value="once" selected>${$h(pl.once)} · ${L('this time only', 'cette fois seulement')}</option>` : ''}<option value="+">+ ${L('Add a rate…', 'Ajouter un taux…')}</option>`;
+    let h = `<div class="ovprep"><b>${L('Prepare billing', 'Préparer la facturation')}</b> <span class="hint">· ${L('internal detail, names hidden from the client', 'détail interne, noms masqués pour le client')}</span>`;
+    for (const key of keys) { const pl = prepLine(sun, s, key), nm = (D.rows.find(r => r.key === key) || {}).name, m = sumBy(D.rows.filter(r => r.site === s && r.key === key), r => r.min);
+      h += `<div class="ovln"><b class="ell">${esc(nm)}</b><span>${hh(m)}</span><select data-ptr="${esc(key)}" data-pk="${esc(k)}"><option value="">${L('Choose a trade', 'Choisir un métier')}</option>${tradeList().map(t => `<option ${pl.trade === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="+">+ ${L('Add a trade…', 'Ajouter un métier…')}</option></select><select data-prt="${esc(key)}" data-pk="${esc(k)}">${ropt(pl)}</select><button type="button" class="linkbtn" data-pnm="${esc(key)}" data-pk="${esc(k)}">${pl.name ? '− ' + L('Name', 'Nom') : '+ ' + L('Name', 'Nom')}</button></div>`;
+      if (X.addRate === k + '|' + key) h += `<div class="ovadd"><input id="ovNr" inputmode="decimal" placeholder="${L('Rate $/h', 'Taux $/h')}"><button type="button" class="btn ghost" data-prnew="once" data-pk="${esc(k)}" data-pkey="${esc(key)}">${L('This time only', 'Cette fois seulement')}</button><button type="button" class="btn ghost" data-prnew="save" data-pk="${esc(k)}" data-pkey="${esc(key)}">${L('Save for this jobsite', 'Enregistrer pour ce chantier')}</button></div>`; }
+    if (rs.length) h += `<div class="ovadd"><select id="ovAll-${esc(s)}">${rs.map(x => `<option value="${x.id}">${$h(rateAtD(x, sun))}</option>`).join('')}</select><button type="button" class="btn ghost" data-pall="${esc(k)}" data-ps="${esc(s)}">${L('Apply to all', 'Appliquer à tous')}</button><span class="hint">${L('keeps “this time only” exceptions', 'garde les exceptions « cette fois »')}</span></div>`;
+    for (const f of P.flags) h += `<div class="xsbad" style="margin-top:6px">⚠ ${esc(f)} : ${L('weekly total without dates, the rate changes this week · check it', 'total de semaine sans dates, le taux change pendant la semaine · à revoir')}</div>`;
+    h += `<label class="xsx" style="border:0"><input type="checkbox" data-pnames="${esc(k)}" ${(X.prep[k] || {}).names ? 'checked' : ''}><span>${L('Show names on the client document', 'Afficher les noms sur le document client')}</span></label>`;
+    h += `<div class="ovcli"><b>${L('Client preview', 'Aperçu client')}</b>${P.lines.map(x => `<div class="ovcl"><span>${esc(x.trade || L('Trade to choose', 'Métier à choisir'))}${x.name ? ' · ' + esc(x.name) : ''}</span><span>${hh(x.min)}</span><span>${x.r == null ? L('rate ?', 'taux ?') : $h(x.r)}</span><span>${x.amt == null ? '—' : money(x.amt)}</span></div>`).join('')}${P.chg.map(e => `<div class="ovcl"><span>${L('Materials', 'Matériaux')} · ${esc(e.x.desc || '')}</span><span></span><span></span><span>${money(+e.x.amt || 0)}</span></div>`).join('')}
+      <div class="ovcl ovclt"><span>${L('Subtotal before taxes', 'Sous-total avant taxes')}</span><span>${hh(P.min)}</span><span></span><span>${P.amt == null ? L('to complete', 'à compléter') : money(P.amt)}</span></div>
+      <div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-pview="${esc(k)}" ${P.amt == null ? 'disabled' : ''}>${L('View / Excel for the client', 'Voir / Excel pour le client')}</button></div><div class="hint">${L('Identical lines (trade + rate) are grouped. Nothing is sent or marked billed automatically.', 'Lignes identiques (métier + taux) regroupées. Rien n’est envoyé ni marqué facturé automatiquement.')}</div></div></div>`;
+    return h;
+  }
+  function clientFile(sun, s) { const D = weekData(sun), P = priced(sun, s, D), j = jobOf(s), shown = P.lines.some(x => x.name);
+    const rows = [[`Chantier : ${s}`], [`Projet : ${j.no || ''}`], [`Semaine du ${wkLbl(sun)}`], [], shown ? ['Métier', 'Nom', 'Heures', 'Taux ($/h)', 'Montant'] : ['Métier', 'Heures', 'Taux ($/h)', 'Montant']];
+    for (const x of P.lines) rows.push(shown ? [x.trade, x.name, x.min / 60, x.r, x.amt] : [x.trade, x.min / 60, x.r, x.amt]);
+    for (const e of P.chg) rows.push(shown ? ['Matériaux', e.x.desc || '', '', '', +e.x.amt || 0] : ['Matériaux · ' + (e.x.desc || ''), '', '', +e.x.amt || 0]);
+    const sub = P.amt, tps = Math.round(sub * 5) / 100, tvq = Math.round(sub * 9.975) / 100;
+    const pad0 = shown ? ['', '', '', ''] : ['', '', ''];
+    rows.push([], [{ v: 'Sous-total', b: true }, ...pad0.slice(1), { v: sub, b: true }], ['TPS 5 %', ...pad0.slice(1), tps], ['TVQ 9,975 %', ...pad0.slice(1), tvq], [{ v: 'Total', b: true }, ...pad0.slice(1), { v: Math.round((sub + tps + tvq) * 100) / 100, b: true }]);
+    return { name: `NIVA_${s.replace(/[^A-Za-z0-9À-ÿ]+/g, '_')}_${sun}.xlsx`, title: `${s} · ${L('client', 'client')}`, sub: wkLbl(sun), sheets: [{ name: 'Facturation', rows, widths: shown ? [26, 22, 10, 12, 14] : [34, 10, 12, 14] }] };
+  }
+  /* subcontractor invoice files (stored in Firestore, boss only) */
+  function pickInvFile(k, co) { let i = document.getElementById('invFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,image/*'; i.id = 'invFile'; i.hidden = true; document.body.appendChild(i); }
+    i.onchange = async ev => { const f = ev.target.files && ev.target.files[0]; if (f) await saveInvFile(k, co, f); }; i.value = ''; i.click(); }
+  async function saveInvFile(k, co, f) {
+    let data; if (/^image\//.test(f.type)) data = await shrinkTo(f, 1600, 0.7);
+    else { if (f.size > 700000) { toast(L('PDF too big (max 700 KB). Take a photo instead.', 'PDF trop gros (max 700 Ko). Prenez plutôt une photo.'), false); return; } data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); }); }
+    const dup = Object.values(X.bill.inv || {}).find(v => v && v.file && v.file.name === f.name && v.file.size === f.size), id = dup ? dup.file.id : newId(), u = me();
+    try { if (!dup) await F().setDoc(invFileRef(id), { data, name: f.name, type: f.type, size: f.size, co, at: Date.now(), by: u.name });
+      const val = { by: u.name, at: Date.now(), file: { id, name: f.name, size: f.size } };
+      await F().setDoc(billRef(), { inv: { [k]: val } }, { merge: true }); X.bill = { ...X.bill, inv: { ...(X.bill.inv || {}), [k]: val } };
+      log(`${L('Invoice received', 'Facture reçue')} ${co} · ${f.name}`); toast(L('Invoice saved and marked received.', 'Facture enregistrée et marquée reçue.'), false); }
+    catch (e) { toast(L('Couldn’t save the file. Check your connection.', 'Impossible d’enregistrer le fichier. Vérifiez le réseau.'), false); }
+    drawTab();
+  }
+  async function openInvFile(id) { try { const d = await F().getDoc(invFileRef(id)); if (!d.exists()) return; const v = d.data(), b = await (await fetch(v.data)).blob();
+      if (typeof BOSS !== 'undefined' && /pdf/.test(v.type)) { const w = window.open(URL.createObjectURL(b)); if (!w) toast(L('Allow pop-ups to open the file.', 'Autorisez les fenêtres pour ouvrir le fichier.'), false); } else window.open(URL.createObjectURL(b)); } catch (e) { toast(L('Couldn’t open the file.', 'Impossible d’ouvrir le fichier.'), false); } }
+  /* expense model: paid by / for what / charge the client */
+  const expKind = d => { const reimb = d.paid === 'emp' && d.alloc !== 'perso', charge = d.alloc === 'site' && d.rebill === 'yes'; return reimb && charge ? 'both' : reimb ? 'me' : charge ? 'client' : 'none'; };
+  function expFields(e) { const d = { paid: 'emp', alloc: e.x.site ? 'site' : 'niva', billSite: e.x.site || '', ...e.d }, sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st)])].filter(x => realSite(x) && jobType(x) !== 'forfait').sort();
+    if (e.d.status && !e.d.paid) return `<div class="hint">${esc(PAY[e.d.kind] || '')}</div>`;
+    const dis = e.d.status ? 'disabled' : '';
+    return `<div class="xsnorow ovexp"><label class="stack-l">${L('Paid by', 'Payé par')}<select data-expf="paid" data-key="${esc(e.key)}" ${dis}><option value="emp" ${d.paid === 'emp' ? 'selected' : ''}>${L('Employee', 'Employé')}</option><option value="niva" ${d.paid === 'niva' ? 'selected' : ''}>NÏVA</option></select></label>
+      <label class="stack-l">${L('For', 'Affectation')}<select data-expf="alloc" data-key="${esc(e.key)}" ${dis}><option value="site" ${d.alloc === 'site' ? 'selected' : ''}>${L('Jobsite', 'Chantier')}</option><option value="niva" ${d.alloc === 'niva' ? 'selected' : ''}>NÏVA</option><option value="perso" ${d.alloc === 'perso' ? 'selected' : ''}>${L('Personal', 'Personnel')}</option></select></label>
+      ${d.alloc === 'site' ? `<label class="stack-l">${L('Charge the client?', 'Refacturer au client ?')}<select data-expf="rebill" data-key="${esc(e.key)}" ${dis}><option value="" ${!d.rebill ? 'selected' : ''} disabled>${L('— choose —', '— choisir —')}</option><option value="yes" ${d.rebill === 'yes' ? 'selected' : ''}>${L('Yes', 'Oui')}</option><option value="no" ${d.rebill === 'no' ? 'selected' : ''}>${L('No', 'Non')}</option></select></label>` : ''}
+      ${d.alloc === 'site' && d.rebill === 'yes' ? `<label class="stack-l">${L('Bill to', 'Facturer à')}<select data-expf="billSite" data-key="${esc(e.key)}" ${dis}>${sites.map(x => `<option ${x === canon(d.billSite) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}</div>
+      <div class="hint">${L('After approval', 'Après approbation')} : ${(() => { const k = expKind(d), o = []; if (k === 'me' || k === 'both') o.push(`${money(e.x.amt)} ${L('to pay back (accountant email)', 'à rembourser (courriel de la comptable)')}`); if (k === 'client' || k === 'both') o.push(`${money(e.x.amt)} ${L('to bill the client', 'à facturer au client')}`); return o.join(' · ') || L('nothing to pay back or bill', 'rien à rembourser ni à facturer'); })()}</div>`;
+  }
+  function todoChips() {
+    const w = waiting().length, sp = X.sheets.filter(s => s.status === 'pending' || unread(s)).length, pe = expPending().length;
+    const miss = allSuns().filter(sn => sn <= lastSun() && !weekData(sn).arch).flatMap(sn => Object.keys(weekJobs(sn).cos).filter(co => !(X.bill.inv || {})[`${sn}|${co}`]).map(co => sn));
+    const c = [w && [`${w} ${L(w > 1 ? 'extras to prepare' : 'extra to prepare', w > 1 ? 'extras à préparer' : 'extra à préparer')}`, 'xs'], sp && [`${sp} ${L(sp > 1 ? 'sheets to approve' : 'sheet to approve', sp > 1 ? 'feuilles à approuver' : 'feuille à approuver')}`, 'xs'],
+      pe && [`${pe} ${L(pe > 1 ? 'expenses to approve' : 'expense to approve', pe > 1 ? 'dépenses à approuver' : 'dépense à approuver')}`, 'exp'], miss.length && [`${miss.length} ${L(miss.length > 1 ? 'invoices to receive' : 'invoice to receive', miss.length > 1 ? 'factures de sous-traitants à recevoir' : 'facture de sous-traitant à recevoir')}`, 'inv:' + miss[0]]].filter(Boolean);
+    return c.length ? `<div class="ovlab">${L('To do · all weeks', 'À traiter · toutes les semaines')}</div><div class="ovchips">${c.map(([t, k]) => `<button type="button" class="ovchip warn" data-ovgo="${k}">${t} ›</button>`).join('')}</div>` : '';
+  }
+  function statusOf(sun, s) { if (jobType(s) === 'forfait') return 'na'; if (factOf(sun, s)) return 'ok'; if (weekData(sun).arch) return 'unk'; return 'todo'; }
+  function nbHtml() {
+    const f = X.nbf || 'todo', lab = { todo: L('To bill', 'À facturer'), ok: L('Billed', 'Facturé'), unk: L('Not confirmed', 'Non confirmé'), na: L('Not applicable', 'Non applicable') }, g = {};
+    for (const sn of allSuns()) { if (sn > lastSun()) continue; const { jobs } = weekJobs(sn); for (const [s, m] of Object.entries(jobs)) { if (!m || !realSite(s) || statusOf(sn, s) !== f) continue; (g[s] = g[s] || []).push({ sun: sn, min: m }); } }
+    return `<div class="bseg ovseg">${Object.entries(lab).map(([k, n]) => `<button type="button" class="${f === k ? 'on' : ''}" data-nbf="${k}">${n}</button>`).join('')}</div>` + (Object.keys(g).length ? Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([s, l]) => `<div class="card ovtable"><b>${esc(s)}</b> <span class="hint">· ${l.length} ${l.length > 1 ? L('weeks', 'semaines') : L('week', 'semaine')} · ${hh(sumBy(l, x => x.min))}</span>${l.map(x => `<div class="ovrow"><button type="button" class="linkbtn ovgo" data-xsgo="${esc(x.sun)}">${wkLbl(x.sun)} · ${hh(x.min)}</button>${f === 'na' ? '' : factBox(x.sun, s, x.min, f === 'unk')}</div>`).join('')}</div>`).join('') : `<p class="hint">${L('Nothing here.', 'Rien ici.')}</p>`);
+  }
+
   function overviewHtml() {
     wdCache = null;
-    const nx = waiting().length + X.sheets.filter(x => x.status === 'pending' || unread(x)).length, ne = expPending().length;
-    const bar = `<div class="ovbar"><button type="button" data-ovt="view">${L('View', 'Voir')}</button><button type="button" data-ovt="xl">Excel</button><div class="ovmw"><button type="button" data-ovmenu="1" aria-label="${L('More', 'Plus')}">•••</button>${X.menu ? `<div class="ovmenu"><button type="button" data-ovt="hist">${L('Change log', 'Journal des modifications')}</button><button type="button" data-ovt="arch">${L('Old sheet (import)', 'Ancienne feuille (importer)')}</button><button type="button" data-xsimpc="1">${L('Import corrections', 'Importer les corrections')}</button></div>` : ''}</div></div>`;
-    const tabs = `<div class="bseg ovseg">${[['wk', L('Week', 'Semaine'), 0], ['xs', L('Extra sheets', 'Feuilles d’extra'), nx], ['exp', L('Expenses', 'Dépenses'), ne]].map(([k, n, c]) => `<button type="button" class="${(X.tab || 'wk') === k ? 'on' : ''}" data-ovtab="${k}">${n}${c ? `<span class="ovn">${c}</span>` : ''}</button>`).join('')}</div>`;
+    const bar = `<div class="ovbar"><div class="ovmw"><button type="button" data-ovmenu="x">Excel ▾</button>${X.menu === 'x' ? `<div class="ovmenu"><button type="button" data-ovt="view">${L('View the file', 'Voir le tableau')}</button><button type="button" data-ovt="xl">${L('Download / choose dates', 'Télécharger / choisir la période')}</button></div>` : ''}</div><div class="ovmw"><button type="button" data-ovmenu="m" aria-label="${L('More', 'Plus')}">•••</button>${X.menu === 'm' ? `<div class="ovmenu"><button type="button" data-xsimpc="1">${L('Import corrections', 'Importer les corrections')}</button><button type="button" data-ovt="arch">${L('Old sheet (archive)', 'Ancienne feuille (archive)')}</button><button type="button" data-ovt="hist">${L('Change log', 'Journal des modifications')}</button></div>` : ''}</div></div>`;
+    const tabs = `<div class="bseg ovseg">${[['wk', L('Week', 'Semaine')], ['xs', L('Extra sheets', 'Feuilles d’extra')], ['exp', L('Expenses', 'Dépenses')]].map(([k, n]) => `<button type="button" class="${(X.tab || 'wk') === k ? 'on' : ''}" data-ovtab="${k}">${n}</button>`).join('')}</div>`;
     let body;
     if (X.tool) body = toolHtml(X.tool);
     else if (X.tab === 'xs') body = `<div class="xsbody0">${listBody()}</div>`;
     else if (X.tab === 'exp') body = expHtml();
     else if (X.view === 'job' || X.view === 'emp') body = `<button type="button" class="linkbtn ovback" data-ovv="wk">‹ ${L('Back to the week', 'Retour à la semaine')}</button>` + (X.view === 'job' ? jobView() : empView());
     else body = weekView();
-    return bar + tabs + `<div class="ovbody">${body}</div>`;
+    return bar + todoChips() + tabs + `<div class="ovbody">${body}</div>`;
   }
   function jobsSettingsHtml() {   // Réglages › Jobsite list (boss): billing details and regrouping duplicate names
     const sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st), ...allSuns().flatMap(sn => { const D = weekData(sn); return D.rows.map(r => r.site); })])].filter(x => realSite(x)).sort((a, b) => a.localeCompare(b));
     const raw = [...new Set([...sites, ...Object.keys(X.alias || {})])].sort((a, b) => a.localeCompare(b));
     return `<div class="grp" style="margin:14px 0 4px">${L('Billing details', 'Infos de facturation')}</div><p class="hint" style="margin:0 0 6px">${L('Used on extra sheets. Also editable from a sheet.', 'Utilisées sur les feuilles d’extra. Aussi modifiables à partir d’une feuille.')}</p>`
       + sites.map(x => { const j = jobOf(x), al = Object.entries(X.alias || {}).filter(([, b]) => canon(b) === x).map(([a]) => a); return `<details class="ovjs"><summary><b>${esc(x)}</b> <span class="hint">${[j.no, String(j.rate || 100).replace('.', ',') + ' $/h', (j.clients || []).map(c => c.name).join(', ')].filter(Boolean).join(' · ')}</span></summary>
-        <div class="two"><label>${L('Project number', 'Numéro de projet')}<input data-jno="${esc(x)}" value="${esc(j.no || '')}"></label><label>${L('Rate ($/h)', 'Taux ($/h)')}<input data-jrate="${esc(x)}" inputmode="decimal" value="${esc(j.rate || 100)}"></label></div>
+        <div class="two"><label>${L('Project number', 'Numéro de projet')}<input data-jno="${esc(x)}" value="${esc(j.no || '')}"></label><label>${L('Extra-sheet rate ($/h)', 'Taux des feuilles d’extra ($/h)')}<input data-jrate="${esc(x)}" inputmode="decimal" value="${esc(j.rate || 100)}"></label></div>
+        <label style="margin-top:6px">${L('Contract', 'Contrat')}<select data-jtype="${esc(x)}"><option value="horaire" ${jobType(x) === 'horaire' ? 'selected' : ''}>${L('Hourly', 'À l’heure')}</option><option value="forfait" ${jobType(x) === 'forfait' ? 'selected' : ''}>${L('Fixed price (hours not billed)', 'Forfait (heures non facturées)')}</option><option value="mixte" ${jobType(x) === 'mixte' ? 'selected' : ''}>${L('Mixed', 'Mixte')}</option></select></label>
+        <div class="hint" style="margin-top:8px">${L('Hourly rates for billing (chosen on each line)', 'Taux horaires de facturation (choisis sur chaque ligne)')} :</div>${ratesOf(x).map(r0 => `<div class="ovrate"><b>${$h(curRate(r0))}</b> <span class="hint">${[...r0.h].sort((a, b) => a.from < b.from ? -1 : 1).map((y, i) => i ? `→ ${$h(y.r)} ${L('from', 'dès le')} ${y.from}` : '').join(' ')}</span><input type="number" step="0.01" placeholder="${L('New rate', 'Nouveau taux')}" data-rnv="${esc(r0.id)}"><input type="date" data-rnd="${esc(r0.id)}"><button type="button" class="linkbtn" data-rchg="${esc(r0.id)}" data-site="${esc(x)}">${L('Change from this date', 'Changer à cette date')}</button></div>`).join('') || `<div class="hint">${L('None yet: “Enter the rate” on the first billing.', 'Aucun : « Entrer le taux » à la première facturation.')}</div>`}
         <div class="hint">${L('Clients', 'Clients')} : ${(j.clients || []).length ? (j.clients || []).map(c => esc(c.name)).join(', ') : L('added from an extra sheet', 'ajoutés à partir d’une feuille d’extra')}</div>
         ${al.length ? `<div class="hint" style="margin-top:6px">${L('Also called', 'Aussi appelé')} : ${al.map(a => `${esc(a)} <button type="button" class="linkbtn" data-unalias="${esc(a)}">${L('Separate', 'Séparer')}</button>`).join(', ')}</div>` : ''}
         <label style="margin-top:8px">${L('Same jobsite as…', 'Même chantier que…')}<select data-alias="${esc(x)}"><option value="">—</option>${raw.filter(y => y !== x && canon(y) !== x).map(y => `<option>${esc(y)}</option>`).join('')}</select></label></details>`; }).join('');
@@ -5029,6 +5134,9 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   function onJobsSettings(ev) {
     const t = ev.target, d = t.dataset;
     if (ev.type === 'click' && d.unalias) { unAlias(d.unalias); return true; }
+    if (ev.type === 'click' && d.rchg) { const box = t.closest('.ovrate'), v = num(box.querySelector('[data-rnv]').value), dt = box.querySelector('[data-rnd]').value; if (!(v > 0) || !dt) { toast(L('Enter the new rate and the date.', 'Entrez le nouveau taux et la date.'), false); return true; }
+      const rs = ratesOf(d.site).map(r0 => r0.id === d.rchg ? { ...r0, h: [...r0.h.filter(y => y.from !== dt), { r: v, from: dt }] } : r0); saveRates(d.site, rs); log(`${d.site} : ${L('rate', 'taux')} ${$h(v)} ${L('from', 'dès le')} ${dt}`); return true; }
+    if (ev.type === 'change' && d.jtype != null) { saveJob(d.jtype, { type: t.value }); log(`${d.jtype} : ${t.value}`); return true; }
     if (ev.type !== 'change') return false;
     if (d.jno != null) { saveJob(d.jno, { no: t.value.trim() }); log(`${d.jno} : ${L('project number', 'numéro de projet')} ${t.value.trim()}`); return true; }
     if (d.jrate != null) { saveJob(d.jrate, { rate: num(t.value), rateSet: true }); log(`${d.jrate} : ${L('rate', 'taux')} ${num(t.value)} $/h`); return true; }
@@ -5056,7 +5164,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   }
 
   function onTabInput(ev) { const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
-  function onTab(ev) {
+  async function onTab(ev) {
     const g = ev.target.closest('[data-ovjobgo],[data-ovempgo]');
     if (g) { ev.preventDefault(); if (g.dataset.ovjobgo) { X.view = 'job'; X.job = g.dataset.ovjobgo; } else { X.view = 'emp'; X.emp = g.dataset.ovempgo; } X.tool = null; drawTab(); window.scrollTo(0, 0); return; }
     if (X.menu && !ev.target.closest('[data-ovmenu]')) { X.menu = false; }
@@ -5069,8 +5177,19 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     else if (d.xswk) { const n = TS.addDays(X.wk || lastSun(), 7 * +d.xswk); if (n <= curSun() && n >= firstSun()) X.wk = n; drawTab(); }
     else if (d.ovv) { X.view = d.ovv; drawTab(); }
     else if (d.ovtab) { X.tab = d.ovtab; X.tool = null; X.view = 'wk'; drawTab(); }
-    else if (d.ovmenu) { X.menu = !X.menu; drawTab(); }
-    else if (d.expsheet) { const e = find(d.expsheet); if (!e) return; const site = canon(e.x.site || '') || TS.knownSites(st)[0] || ''; edit({ id: null, no: nextNo(), status: 'pending', src: 'app', site, clientId: (jobOf(site).clients[0] || {}).id || '', desc: '', date: today, lines: [{ k: 'mat', t: e.x.desc || L('Materials', 'Matériaux'), amt: +e.x.amt || 0, exp: e.key }], total: null, notes: [], refs: [] }); }
+    else if (d.ovmenu) { X.menu = X.menu === d.ovmenu ? null : d.ovmenu; drawTab(); }
+    else if (d.ovgo) { if (d.ovgo.startsWith('inv:')) { X.tab = 'wk'; X.view = 'wk'; X.tool = null; X.wk = d.ovgo.slice(4); } else { X.tab = d.ovgo; X.tool = null; } drawTab(); }
+    else if (d.nbf) { X.nbf = d.nbf; drawTab(); }
+    else if (d.invatt) pickInvFile(d.invatt, d.co);
+    else if (d.invopen) openInvFile(d.invopen);
+    else if (d.pnm) { const pl = prepLine(...d.pk.split('|'), d.pnm); savePrep(d.pk, { lines: { [d.pnm]: { ...((X.prep[d.pk] || {}).lines || {})[d.pnm], name: !pl.name } } }); }
+    else if (d.pall) { const id = (document.getElementById('ovAll-' + d.ps) || {}).value; if (!id) return; const [sn, s0] = d.pall.split('|'), keys = [...new Set(weekData(sn).rows.filter(r => r.site === s0).map(r => r.key))], lines = {}; let kept = 0;
+      for (const k0 of keys) { const cur = ((X.prep[d.pall] || {}).lines || {})[k0] || {}; if (cur.once != null) { kept++; continue; } lines[k0] = { ...cur, rate: id, once: null }; } savePrep(d.pall, { lines }); if (kept) toast(L(`${kept} “this time only” exception(s) kept.`, `${kept} exception(s) « cette fois » conservée(s).`), false); }
+    else if (d.prnew) { const v = num((document.getElementById('ovNr') || {}).value); if (!(v > 0)) { toast(L('Enter a valid rate.', 'Entrez un taux valide.'), false); return; } const s0 = d.pk.split('|')[1], cur = ((X.prep[d.pk] || {}).lines || {})[d.pkey] || {}; X.addRate = null;
+      if (d.prnew === 'once') savePrep(d.pk, { lines: { [d.pkey]: { ...cur, once: v } } });
+      else { const id = newId(), rs = [...ratesOf(s0), { id, h: [{ r: v, from: '2000-01-01' }] }]; await saveRates(s0, rs); log(`${s0} : ${L('rate', 'taux')} ${$h(v)} ${L('saved', 'enregistré')}`); savePrep(d.pk, { lines: { [d.pkey]: { ...cur, rate: id, once: null } } }); } }
+    else if (d.pview) { const [sn, s0] = d.pview.split('|'); BOSS.openView(clientFile(sn, s0), 'client'); }
+    else if (d.expsheet) { const e = find(d.expsheet); if (!e) return; const site = canon(e.d.billSite || e.x.site || '') || TS.knownSites(st)[0] || ''; edit({ id: null, no: nextNo(), status: 'pending', src: 'app', site, clientId: (jobOf(site).clients[0] || {}).id || '', desc: '', date: today, lines: [{ k: 'mat', t: e.x.desc || L('Materials', 'Matériaux'), amt: +e.x.amt || 0, exp: e.key }], total: null, notes: [], refs: [] }); }
     else if (d.ovt) { if (d.ovt === 'view') viewChantiers(); else { X.tool = d.ovt; drawTab(); window.scrollTo(0, 0); } }
     else if (d.ovback) { X.tool = null; drawTab(); }
     else if (d.ovview) { const f = (document.getElementById('xsXlFrom') || {}).value, t2 = (document.getElementById('xsXlTo') || {}).value; if (f) X.xlFrom = f; if (t2) X.xlTo = t2; viewChantiers(); }
@@ -5099,6 +5218,11 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     if (d.ovwk) { X.wk = t.value; drawTab(); return; }
     if (d.ovjob) { X.job = t.value; X.jobEd = false; drawTab(); return; }
     if (d.ovemp) { X.emp = t.value; drawTab(); return; }
+    if (d.ptr != null) { let v = t.value; if (v === '+') { v = (prompt(L('New trade', 'Nouveau métier')) || '').trim(); if (!v) { drawTab(); return; } F().setDoc(tradesRef(), { __list: [...((X.trades.__list) || []), v] }, { merge: true }).catch(() => {}); }
+      if (v && !X.trades[d.ptr]) saveTrade(d.ptr, v); const cur = ((X.prep[d.pk] || {}).lines || {})[d.ptr] || {}; savePrep(d.pk, { lines: { [d.ptr]: { ...cur, trade: v || null } } }); return; }
+    if (d.prt != null) { const cur = ((X.prep[d.pk] || {}).lines || {})[d.prt] || {}; if (t.value === '+') { X.addRate = d.pk + '|' + d.prt; drawTab(); return; } if (t.value === 'once') return; savePrep(d.pk, { lines: { [d.prt]: { ...cur, rate: t.value || null, once: null } } }); return; }
+    if (d.pnames != null) { savePrep(d.pnames, { names: t.checked }); return; }
+    if (d.expf) { const e = crewExpenses().find(x => x.key === d.key); if (!e) return; const base = { paid: 'emp', alloc: e.x.site ? 'site' : 'niva', billSite: e.x.site || '', ...e.d }, nx = { ...base, [d.expf]: t.value }; if (nx.alloc !== 'site') nx.rebill = 'no'; nx.kind = expKind(nx); saveExp(e, nx); return; }
     if (d.xsbf) toggleBill('fact', d.xsbf, `${L('Billed', 'Facturé')} ${d.lbl}, ${L('week of', 'semaine du')} ${dTxt(d.xsbf.split('|')[0])}`, d.h != null ? +d.h : null);
     else if (d.xsbi) toggleBill('inv', d.xsbi, `${L('Invoice received', 'Facture reçue')} ${d.lbl}, ${L('week of', 'semaine du')} ${dTxt(d.xsbi.split('|')[0])}`);
     else if (d.expk) { const e = crewExpenses().find(x => x.key === d.expk); if (e) saveExp(e, { kind: t.value }, `${L('Expense', 'Dépense')} ${money(e.x.amt)} (${e.p.name}) → ${PAY[t.value]}`); }
