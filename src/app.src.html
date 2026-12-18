@@ -52,6 +52,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.small{min-height:36px;padding:0 12px;font-size:15px}
 .btn.vest{background:var(--vest);color:var(--vink)}
 #qform,.bedq{display:flex;gap:8px;margin-top:8px}
+.day.tap{cursor:pointer}.day .chev{color:var(--mute);font-size:20px;padding:0 2px 0 8px}
+.tktags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.tktag{border:0;border-radius:999px;background:#2e211a;color:#ffc699;font:inherit;font-size:13px;padding:4px 10px;cursor:pointer}
+.tksec{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.tkh{font-weight:700;margin-bottom:6px}.tkitem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;background:none;color:inherit;font:inherit;cursor:pointer}.tkrest{cursor:default;opacity:.8}
+.tkweek{width:100%;margin-top:10px}
+#dm>.dx:first-child{flex-wrap:nowrap;align-items:flex-start}#dm>.dx:first-child h2{flex:1}.tkitem>b{white-space:nowrap}
+.lbank{display:flex;align-items:center;gap:12px}.lbank .btn{margin-left:auto;white-space:nowrap}
+#finishCard h2{font-size:17px;margin-bottom:6px}
+.exdep.empty{display:grid;grid-template-columns:1fr 1fr;gap:10px}.exdep.empty>section{margin:0}.exdep.empty h2,.exdep.empty .hint{display:none}.exdep.empty .btn{width:100%}
+#dm .tkdl{font-weight:600;font-size:14px;margin:12px 0 6px}#dm .tkdays{display:flex;gap:5px}#dm .tkdays button{flex:1;padding:9px 0;border-radius:10px;border:1px solid #3a3d43;background:none;color:inherit;font:inherit;font-weight:700;font-size:14px}#dm .tkdays button.on{background:#ff6414;color:#1a1009;border-color:transparent}#dm .tkdays button:disabled{opacity:.3}
 .bstrip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,100,20,.10);border-left:5px solid var(--vest,#ff6414)}.bstrip.ok{background:rgba(60,207,122,.10);border-left-color:#3ccf7a}.bstrip b{flex:1}#q,.bedq input{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
@@ -359,6 +368,13 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   </section>
   <div id="bossNotes"></div>
   <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
+  <section class="card" id="logBank" hidden></section>
+  <section class="card" id="finishCard">
+    <h2 id="finTitle">What time can I finish?</h2>
+    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
+    <div class="fout" id="fOut"></div>
+  </section>
+  <div class="exdep" id="exdep">
   <section class="card" id="extrasCard"><h2>Extras</h2>
     <div id="extras"></div>
     <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button><button class="btn small ghost" id="exSend" type="button" hidden>Send extras</button></div>
@@ -376,12 +392,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     </form>
     </div>
   </section>
-  <section class="card" id="depCard" hidden></section>
-  <section class="card" id="finishCard">
-    <h2 id="finTitle">What time can I finish?</h2>
-    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
-    <div class="fout" id="fOut"></div>
-  </section>
+  <section class="card" id="depCard" hidden></section></div>
  </div>
 
  <div data-panel="bank">
@@ -748,6 +759,7 @@ function lockedChange(a, b) {
 }
 function toast(msg, canUndo) { $('#toastTxt').textContent = msg; $('#undo').hidden = !canUndo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
 function commit(next, msg, opts) {
+  if (typeof TK !== 'undefined') TK.sync(next);
   const tkErr = typeof TK !== 'undefined' && TK.checkDay(next); if (tkErr) { toast(tkErr, false); return false; }
   const lk = !(opts && opts.force) && lockedChange(st, next);
   if (lk) { toast(`${TS.frWeekTitle(lk)} is locked — unlock it first.`, false); return false; }
@@ -901,7 +913,7 @@ function renderFinish(keepInput) {
     $('#finTitle').textContent = 'What time can I finish?'; $('.fin').hidden = true;
     o.innerHTML = `<p class="hint">No workday to plan this week · ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h</p>`; return;
   }
-  $('#finTitle').textContent = `What time can I finish on ${TS.enDate(day)}?`;
+  $('#finTitle').textContent = LANG === 'fr' ? `Heure de fin · ${TS.frDate(day).replace(/^\w/, x => x.toLowerCase())}` : `Finish time · ${TS.enDate(day)}`;
   if (st.entries[day]) {
     $('.fin').hidden = true;
     o.innerHTML = `<p class="hint">${dn(day)} is logged · week total ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.total > w.target ? ` · +${TS.hrs(w.total - w.target)}h to the bank` : ''}</p>`; return;
@@ -942,7 +954,7 @@ function siteOptions(cur) {
 function dayHTML(d) {
   const { date, entry: e, calc: c, ferie, vac } = d; const offTxt = ferie ? 'Férié — ' + esc(ferie) : vac ? esc(vac) + ' (construction)' : '';
   const cls = ['day', e ? '' : 'empty', ferie || vac ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
-  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}</div>`;
+  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}${e && e.kind === 'work' && c && typeof TK !== 'undefined' ? TK.section(date, c.paid) : ''}</div>`;
   let head = '', body = '';
   const locked = isLockedWeek(TS.weekStart(date));
   const sm = !e && !locked && sameFor(date);
@@ -950,8 +962,9 @@ function dayHTML(d) {
   else if (e.kind !== 'work') head = `<span class="dsite">${offTxt}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
   else {
     const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
-    head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
-    body = c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
+    const one = c.blocks.length === 1;
+    head = `<span class="dsite">${esc(sites)}${one ? ` · ${TS.h24(c.blocks[0].start)}–${TS.h24(c.blocks[0].end)}` : ''}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
+    body = one ? '' : c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
     const l = e.lunch || {}; const lt = l.mode === 'none' ? 'No lunch' : l.mode === 'times' ? `Lunch ${TS.h24(l.start)}–${TS.h24(l.end)}` : l.mode === 'minutes' ? `Lunch ${l.minutes} min` : '';
     const extra = [lt, e.noAmBreak ? 'No morning break (+15 min)' : '', e.pmBreak === 'yes' ? 'pm break added' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
     const kmOn = st.settings.km && st.settings.km.on; const k = kmOn && TS.dayKm(st, e);
@@ -961,9 +974,10 @@ function dayHTML(d) {
     if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
     body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button></div>` : ''}</div>`).join('');
   }
-  if (e && e.kind === 'work' && c && !locked && typeof TK !== 'undefined') body += TK.row(date, c.paid, (e.blocks[0] || {}).site || TS.siteAt(st, date) || '');
+  if (e && e.kind === 'work' && c && typeof TK !== 'undefined') body = TK.tags(date) + body;
   if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
-  return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
+  const tap = e && !locked;   // a logged day opens when you tap it
+  return `<div class="${cls}${tap ? ' tap' : ''}" data-date="${date}" ${tap ? 'data-act="edit"' : ''}><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : e ? '<span class="chev" aria-hidden="true">›</span>' : `<button class="linkbtn" data-act="edit">Add</button>`}</div>${body}</div>`;
 }
 function editorHTML(date, e, saved) {
   const blocks = e && e.kind === 'work' ? e.blocks : [{ start: null, end: null, site: TS.siteAt(st, date) || TS.siteAt(st, today) || '', label: '' }];
@@ -1045,9 +1059,25 @@ $('#days').addEventListener('click', ev => {
     catch (er) { row.querySelector('.edErr').textContent = er.message; }
   }
 });
+/* Log: use banked hours to reach the week's target (only when the week is short and there are hours in the bank) */
+/* Extras and expenses: when the week has none, the two cards shrink to two buttons side by side */
+function updateExdep() {
+  const xd = $('#exdep'), dc = $('#depCard'); if (!xd) return;
+  xd.classList.toggle('empty', !TS.extrasForWeek(st, viewSun).length && $('#exBox').hidden && !!dc && !dc.hidden && !dc.querySelector('.ex, .depform'));
+}
+document.addEventListener('click', ev => { if (ev.target.closest('#exdep')) setTimeout(updateExdep, 0); });
+function renderLogBank() {
+  const box = $('#logBank'); if (!box) return;
+  const f = TS.fillInfo(st, viewSun), fr = LANG === 'fr', take = Math.min(f.missing, Math.max(0, f.balance));
+  box.hidden = isLockedWeek(viewSun) || viewSun > TS.weekStart(today) || !(take > 0);
+  if (box.hidden) return;
+  box.innerHTML = `<div class="lbank"><div><b>${fr ? 'Banque' : 'Bank'} · ${TS.hrs(f.balance)} h</b><div class="hint">${fr ? `Il manque ${TS.hrs(f.missing)} h pour ${TS.hrs(f.target)} h` : `${TS.hrs(f.missing)} h short of ${TS.hrs(f.target)} h`}</div></div><button type="button" class="btn small vest" id="lbTake">${fr ? 'Prendre' : 'Take'} ${TS.hrs(take)} h</button></div>`;
+  $('#lbTake').onclick = () => { const r = TS.useBankForWeek(st, viewSun, take); if (r.error) { toast(r.error, false); return; } commit(r.state, r.msg); };
+}
 function renderDays() {
   const w = TS.calcWeek(st, viewSun);
-  $('#days').innerHTML = w.days.map(dayHTML).join('');
+  $('#days').innerHTML = w.days.map(dayHTML).join('') + (typeof TK !== 'undefined' && !isLockedWeek(viewSun) ? TK.weekBtn(viewSun) : '');
+  renderLogBank();
   const kmOn = st.settings.km && st.settings.km.on; $('#kmWeek').hidden = !kmOn;
   if (kmOn) { const k = TS.weekKm(st, viewSun); $('#kmWeek').textContent = `Km this week (to jobsite and back): ${TS.kmStr(k.km)} km${k.missing.length ? ' · some days missing km' : ''}`; }
   return w;
@@ -1329,6 +1359,8 @@ function renderBank() {
   $('#bankBal').innerHTML = `${TS.hrs(B.balance)}<small>h</small>`;
   $('#bankSub').textContent = `Earned ${TS.hrs(B.earned)}h${B.addedSum ? ` · added ${TS.hrs(B.addedSum)}h` : ''} · used ${TS.hrs(B.spent)}h`;
   if (!$('#buDate').value) $('#buDate').value = today;
+  $('#buAdd').hidden = isEmployee();
+  if (isEmployee()) { $('#buForm').previousElementSibling.textContent = LANG === 'fr' ? 'Utiliser des heures en banque' : 'Use banked hours'; $('#buN').placeholder = LANG === 'fr' ? 'Facultatif' : 'Optional'; }
   $('#bankHist').innerHTML = B.history.length ? [...B.history].reverse().map(h => {
     const yr = h.date.slice(0, 4);
     if (h.type === 'add') { const u = h.add; return `<div class="hist add"><div class="hh"><span class="amt">+${TS.hrs(u.minutes)}h</span><b>Added ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-ba="${esc(u.id)}">Delete</button></div>`; }
@@ -1340,12 +1372,24 @@ function renderBank() {
       <div class="s">${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.holiday ? ' (holiday week)' : ''}${w.complete ? '' : ' · week not finished'}</div></button>`;
   }).join('') : '<p class="hint" style="margin:0">Nothing banked yet.</p>';
 }
+/* Employees in a company: the bank only grows from hours worked over the weekly target (or when the boss adds hours from Crew).
+   They can take hours only to reach the target of a week that is short, never more than what's missing or what's in the bank. */
+const isEmployee = () => { const m = (typeof ACCT !== 'undefined' && ACCT.state.member) || null; return !!(m && m.role === 'worker' && !st.settings.solo); };
 function bankEntry(dir) {
-  const m = parseHours($('#buH').value), d = $('#buDate').value;
+  const m = parseHours($('#buH').value), d = $('#buDate').value, fr = LANG === 'fr', er = (en, f) => { $('#buErr').textContent = fr ? f : en; };
   if (!d) { $('#buErr').textContent = 'Pick a date.'; return; }
   if (!(m > 0)) { $('#buErr').textContent = 'Enter hours, like 8, 7.5 or 7h30.'; return; }
+  if (isEmployee() && dir === 'add') return er('Only your boss can add hours to the bank. Hours over the weekly target are added automatically.', 'Seul le boss peut ajouter des heures en banque. Les heures au-delà de l’objectif de la semaine s’ajoutent automatiquement.');
+  let weekSun = null;
+  if (isEmployee() && dir === 'use') {
+    const sun = TS.weekStart(d), f = TS.fillInfo(st, sun);
+    if (f.missing <= 0) return er(`That week already reached its ${TS.hrs(f.target)} h target.`, `Cette semaine a déjà atteint son objectif de ${TS.hrs(f.target)} h.`);
+    if (m > f.missing) return er(`That week is only missing ${TS.hrs(f.missing)} h.`, `Il manque seulement ${TS.hrs(f.missing)} h cette semaine.`);
+    if (m > f.balance) return er(`Only ${TS.hrs(Math.max(0, f.balance))} h in the bank.`, `Seulement ${TS.hrs(Math.max(0, f.balance))} h en banque.`);
+    weekSun = sun;
+  }
   const s = JSON.parse(JSON.stringify(st)); const key = dir === 'add' ? 'bankAdded' : 'bankUsed'; s[key] = s[key] || [];
-  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim() });
+  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim(), ...(weekSun ? { weekSun } : {}) });
   $('#buErr').textContent = ''; $('#buH').value = ''; $('#buN').value = '';
   commit(s, dir === 'add' ? `${TS.hrs(m)}h added to the bank.` : `${TS.hrs(m)}h taken from the bank.`);
 }
@@ -1619,7 +1663,7 @@ function render() {
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
   renderProfile(); if (st.settings.bossMode) renderCrew();
-  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } updateExdep(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
 }
 setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
 render();

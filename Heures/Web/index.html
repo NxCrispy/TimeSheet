@@ -52,6 +52,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.small{min-height:36px;padding:0 12px;font-size:15px}
 .btn.vest{background:var(--vest);color:var(--vink)}
 #qform,.bedq{display:flex;gap:8px;margin-top:8px}
+.day.tap{cursor:pointer}.day .chev{color:var(--mute);font-size:20px;padding:0 2px 0 8px}
+.tktags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.tktag{border:0;border-radius:999px;background:#2e211a;color:#ffc699;font:inherit;font-size:13px;padding:4px 10px;cursor:pointer}
+.tksec{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.tkh{font-weight:700;margin-bottom:6px}.tkitem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;background:none;color:inherit;font:inherit;cursor:pointer}.tkrest{cursor:default;opacity:.8}
+.tkweek{width:100%;margin-top:10px}
+#dm>.dx:first-child{flex-wrap:nowrap;align-items:flex-start}#dm>.dx:first-child h2{flex:1}.tkitem>b{white-space:nowrap}
+.lbank{display:flex;align-items:center;gap:12px}.lbank .btn{margin-left:auto;white-space:nowrap}
+#finishCard h2{font-size:17px;margin-bottom:6px}
+.exdep.empty{display:grid;grid-template-columns:1fr 1fr;gap:10px}.exdep.empty>section{margin:0}.exdep.empty h2,.exdep.empty .hint{display:none}.exdep.empty .btn{width:100%}
+#dm .tkdl{font-weight:600;font-size:14px;margin:12px 0 6px}#dm .tkdays{display:flex;gap:5px}#dm .tkdays button{flex:1;padding:9px 0;border-radius:10px;border:1px solid #3a3d43;background:none;color:inherit;font:inherit;font-weight:700;font-size:14px}#dm .tkdays button.on{background:#ff6414;color:#1a1009;border-color:transparent}#dm .tkdays button:disabled{opacity:.3}
 .bstrip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,100,20,.10);border-left:5px solid var(--vest,#ff6414)}.bstrip.ok{background:rgba(60,207,122,.10);border-left-color:#3ccf7a}.bstrip b{flex:1}#q,.bedq input{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
@@ -359,6 +368,13 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
   </section>
   <div id="bossNotes"></div>
   <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
+  <section class="card" id="logBank" hidden></section>
+  <section class="card" id="finishCard">
+    <h2 id="finTitle">What time can I finish?</h2>
+    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
+    <div class="fout" id="fOut"></div>
+  </section>
+  <div class="exdep" id="exdep">
   <section class="card" id="extrasCard"><h2>Extras</h2>
     <div id="extras"></div>
     <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button><button class="btn small ghost" id="exSend" type="button" hidden>Send extras</button></div>
@@ -376,12 +392,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     </form>
     </div>
   </section>
-  <section class="card" id="depCard" hidden></section>
-  <section class="card" id="finishCard">
-    <h2 id="finTitle">What time can I finish?</h2>
-    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
-    <div class="fout" id="fOut"></div>
-  </section>
+  <section class="card" id="depCard" hidden></section></div>
  </div>
 
  <div data-panel="bank">
@@ -476,7 +487,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 62</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 63</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1782,7 +1793,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 62;
+const APP_VER = 63;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2480,6 +2491,7 @@ function lockedChange(a, b) {
 }
 function toast(msg, canUndo) { $('#toastTxt').textContent = msg; $('#undo').hidden = !canUndo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
 function commit(next, msg, opts) {
+  if (typeof TK !== 'undefined') TK.sync(next);
   const tkErr = typeof TK !== 'undefined' && TK.checkDay(next); if (tkErr) { toast(tkErr, false); return false; }
   const lk = !(opts && opts.force) && lockedChange(st, next);
   if (lk) { toast(`${TS.frWeekTitle(lk)} is locked — unlock it first.`, false); return false; }
@@ -2633,7 +2645,7 @@ function renderFinish(keepInput) {
     $('#finTitle').textContent = 'What time can I finish?'; $('.fin').hidden = true;
     o.innerHTML = `<p class="hint">No workday to plan this week · ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h</p>`; return;
   }
-  $('#finTitle').textContent = `What time can I finish on ${TS.enDate(day)}?`;
+  $('#finTitle').textContent = LANG === 'fr' ? `Heure de fin · ${TS.frDate(day).replace(/^\w/, x => x.toLowerCase())}` : `Finish time · ${TS.enDate(day)}`;
   if (st.entries[day]) {
     $('.fin').hidden = true;
     o.innerHTML = `<p class="hint">${dn(day)} is logged · week total ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.total > w.target ? ` · +${TS.hrs(w.total - w.target)}h to the bank` : ''}</p>`; return;
@@ -2674,7 +2686,7 @@ function siteOptions(cur) {
 function dayHTML(d) {
   const { date, entry: e, calc: c, ferie, vac } = d; const offTxt = ferie ? 'Férié — ' + esc(ferie) : vac ? esc(vac) + ' (construction)' : '';
   const cls = ['day', e ? '' : 'empty', ferie || vac ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
-  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}</div>`;
+  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}${e && e.kind === 'work' && c && typeof TK !== 'undefined' ? TK.section(date, c.paid) : ''}</div>`;
   let head = '', body = '';
   const locked = isLockedWeek(TS.weekStart(date));
   const sm = !e && !locked && sameFor(date);
@@ -2682,8 +2694,9 @@ function dayHTML(d) {
   else if (e.kind !== 'work') head = `<span class="dsite">${offTxt}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
   else {
     const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
-    head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
-    body = c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
+    const one = c.blocks.length === 1;
+    head = `<span class="dsite">${esc(sites)}${one ? ` · ${TS.h24(c.blocks[0].start)}–${TS.h24(c.blocks[0].end)}` : ''}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
+    body = one ? '' : c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
     const l = e.lunch || {}; const lt = l.mode === 'none' ? 'No lunch' : l.mode === 'times' ? `Lunch ${TS.h24(l.start)}–${TS.h24(l.end)}` : l.mode === 'minutes' ? `Lunch ${l.minutes} min` : '';
     const extra = [lt, e.noAmBreak ? 'No morning break (+15 min)' : '', e.pmBreak === 'yes' ? 'pm break added' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
     const kmOn = st.settings.km && st.settings.km.on; const k = kmOn && TS.dayKm(st, e);
@@ -2693,9 +2706,10 @@ function dayHTML(d) {
     if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
     body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button></div>` : ''}</div>`).join('');
   }
-  if (e && e.kind === 'work' && c && !locked && typeof TK !== 'undefined') body += TK.row(date, c.paid, (e.blocks[0] || {}).site || TS.siteAt(st, date) || '');
+  if (e && e.kind === 'work' && c && typeof TK !== 'undefined') body = TK.tags(date) + body;
   if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
-  return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
+  const tap = e && !locked;   // a logged day opens when you tap it
+  return `<div class="${cls}${tap ? ' tap' : ''}" data-date="${date}" ${tap ? 'data-act="edit"' : ''}><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : e ? '<span class="chev" aria-hidden="true">›</span>' : `<button class="linkbtn" data-act="edit">Add</button>`}</div>${body}</div>`;
 }
 function editorHTML(date, e, saved) {
   const blocks = e && e.kind === 'work' ? e.blocks : [{ start: null, end: null, site: TS.siteAt(st, date) || TS.siteAt(st, today) || '', label: '' }];
@@ -2777,9 +2791,25 @@ $('#days').addEventListener('click', ev => {
     catch (er) { row.querySelector('.edErr').textContent = er.message; }
   }
 });
+/* Log: use banked hours to reach the week's target (only when the week is short and there are hours in the bank) */
+/* Extras and expenses: when the week has none, the two cards shrink to two buttons side by side */
+function updateExdep() {
+  const xd = $('#exdep'), dc = $('#depCard'); if (!xd) return;
+  xd.classList.toggle('empty', !TS.extrasForWeek(st, viewSun).length && $('#exBox').hidden && !!dc && !dc.hidden && !dc.querySelector('.ex, .depform'));
+}
+document.addEventListener('click', ev => { if (ev.target.closest('#exdep')) setTimeout(updateExdep, 0); });
+function renderLogBank() {
+  const box = $('#logBank'); if (!box) return;
+  const f = TS.fillInfo(st, viewSun), fr = LANG === 'fr', take = Math.min(f.missing, Math.max(0, f.balance));
+  box.hidden = isLockedWeek(viewSun) || viewSun > TS.weekStart(today) || !(take > 0);
+  if (box.hidden) return;
+  box.innerHTML = `<div class="lbank"><div><b>${fr ? 'Banque' : 'Bank'} · ${TS.hrs(f.balance)} h</b><div class="hint">${fr ? `Il manque ${TS.hrs(f.missing)} h pour ${TS.hrs(f.target)} h` : `${TS.hrs(f.missing)} h short of ${TS.hrs(f.target)} h`}</div></div><button type="button" class="btn small vest" id="lbTake">${fr ? 'Prendre' : 'Take'} ${TS.hrs(take)} h</button></div>`;
+  $('#lbTake').onclick = () => { const r = TS.useBankForWeek(st, viewSun, take); if (r.error) { toast(r.error, false); return; } commit(r.state, r.msg); };
+}
 function renderDays() {
   const w = TS.calcWeek(st, viewSun);
-  $('#days').innerHTML = w.days.map(dayHTML).join('');
+  $('#days').innerHTML = w.days.map(dayHTML).join('') + (typeof TK !== 'undefined' && !isLockedWeek(viewSun) ? TK.weekBtn(viewSun) : '');
+  renderLogBank();
   const kmOn = st.settings.km && st.settings.km.on; $('#kmWeek').hidden = !kmOn;
   if (kmOn) { const k = TS.weekKm(st, viewSun); $('#kmWeek').textContent = `Km this week (to jobsite and back): ${TS.kmStr(k.km)} km${k.missing.length ? ' · some days missing km' : ''}`; }
   return w;
@@ -3061,6 +3091,8 @@ function renderBank() {
   $('#bankBal').innerHTML = `${TS.hrs(B.balance)}<small>h</small>`;
   $('#bankSub').textContent = `Earned ${TS.hrs(B.earned)}h${B.addedSum ? ` · added ${TS.hrs(B.addedSum)}h` : ''} · used ${TS.hrs(B.spent)}h`;
   if (!$('#buDate').value) $('#buDate').value = today;
+  $('#buAdd').hidden = isEmployee();
+  if (isEmployee()) { $('#buForm').previousElementSibling.textContent = LANG === 'fr' ? 'Utiliser des heures en banque' : 'Use banked hours'; $('#buN').placeholder = LANG === 'fr' ? 'Facultatif' : 'Optional'; }
   $('#bankHist').innerHTML = B.history.length ? [...B.history].reverse().map(h => {
     const yr = h.date.slice(0, 4);
     if (h.type === 'add') { const u = h.add; return `<div class="hist add"><div class="hh"><span class="amt">+${TS.hrs(u.minutes)}h</span><b>Added ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-ba="${esc(u.id)}">Delete</button></div>`; }
@@ -3072,12 +3104,24 @@ function renderBank() {
       <div class="s">${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.holiday ? ' (holiday week)' : ''}${w.complete ? '' : ' · week not finished'}</div></button>`;
   }).join('') : '<p class="hint" style="margin:0">Nothing banked yet.</p>';
 }
+/* Employees in a company: the bank only grows from hours worked over the weekly target (or when the boss adds hours from Crew).
+   They can take hours only to reach the target of a week that is short, never more than what's missing or what's in the bank. */
+const isEmployee = () => { const m = (typeof ACCT !== 'undefined' && ACCT.state.member) || null; return !!(m && m.role === 'worker' && !st.settings.solo); };
 function bankEntry(dir) {
-  const m = parseHours($('#buH').value), d = $('#buDate').value;
+  const m = parseHours($('#buH').value), d = $('#buDate').value, fr = LANG === 'fr', er = (en, f) => { $('#buErr').textContent = fr ? f : en; };
   if (!d) { $('#buErr').textContent = 'Pick a date.'; return; }
   if (!(m > 0)) { $('#buErr').textContent = 'Enter hours, like 8, 7.5 or 7h30.'; return; }
+  if (isEmployee() && dir === 'add') return er('Only your boss can add hours to the bank. Hours over the weekly target are added automatically.', 'Seul le boss peut ajouter des heures en banque. Les heures au-delà de l’objectif de la semaine s’ajoutent automatiquement.');
+  let weekSun = null;
+  if (isEmployee() && dir === 'use') {
+    const sun = TS.weekStart(d), f = TS.fillInfo(st, sun);
+    if (f.missing <= 0) return er(`That week already reached its ${TS.hrs(f.target)} h target.`, `Cette semaine a déjà atteint son objectif de ${TS.hrs(f.target)} h.`);
+    if (m > f.missing) return er(`That week is only missing ${TS.hrs(f.missing)} h.`, `Il manque seulement ${TS.hrs(f.missing)} h cette semaine.`);
+    if (m > f.balance) return er(`Only ${TS.hrs(Math.max(0, f.balance))} h in the bank.`, `Seulement ${TS.hrs(Math.max(0, f.balance))} h en banque.`);
+    weekSun = sun;
+  }
   const s = JSON.parse(JSON.stringify(st)); const key = dir === 'add' ? 'bankAdded' : 'bankUsed'; s[key] = s[key] || [];
-  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim() });
+  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim(), ...(weekSun ? { weekSun } : {}) });
   $('#buErr').textContent = ''; $('#buH').value = ''; $('#buN').value = '';
   commit(s, dir === 'add' ? `${TS.hrs(m)}h added to the bank.` : `${TS.hrs(m)}h taken from the bank.`);
 }
@@ -5619,65 +5663,99 @@ const TK = (() => {
     }
     return '';
   }
+  /* tags under a day in the Log, and the task list inside an open day */
+  function tags(date) {
+    if (!inCrew()) return '';
+    const a = mine(date); if (!a.length) return '';
+    return `<div class="tktags" data-noi18n>${a.map(t => `<button type="button" class="tktag" data-tk="${date}" data-tkid="${t.id}">${esc(t.company)} ${dh(t.min)}</button>`).join('')}</div>`;
+  }
+  function section(date, paid) {
+    if (!inCrew()) return '';
+    const a = mine(date), left = paid - sum(a, t => t.min);
+    return `<div class="tksec" data-noi18n><div class="tkh">${L('Tasks', 'Tâches')}</div>${a.map(t => `<button type="button" class="tkitem" data-tk="${date}" data-tkid="${t.id}"><span><b>${esc(t.company)}</b><br><span class="hint">${t.allDay ? L('All day', 'Toute la journée') + ' · ' : t.begin != null ? clock(t.begin) + '–' + clock(t.finish) + ' · ' : ''}${esc(t.desc)}</span></span><b>${dh(t.min)} ›</b></button>`).join('')}${a.length ? `<div class="tkitem tkrest"><span><b>${NIVA}</b></span><b>${dh(Math.max(0, left))}</b></div>` : ''}<button type="button" class="linkbtn" data-tk="${date}">＋ ${L('Add a task', 'Ajouter une tâche')}</button></div>`;
+  }
+  const weekBtn = sun => inCrew() ? `<button type="button" class="btn small ghost tkweek" data-tkweek="${sun}">＋ ${L('Task (one or several days)', 'Tâche (un ou plusieurs jours)')}</button>` : '';
+  /* a "toute la journée" task follows its day when the hours change */
+  function sync(next) {
+    for (const t of next.tasks || []) {
+      if (!t.allDay) continue;
+      const day = TS.calcWeek(next, TS.weekStart(t.date)).days.find(d => d.date === t.date);
+      if (!day || !day.calc || !day.entry || day.entry.kind !== 'work') continue;
+      t.min = Math.max(0, day.calc.paid - sum((next.tasks || []).filter(x => x.date === t.date && x !== t), x => x.min));
+    }
+    return next;
+  }
+  const dayName = d => LANG === 'fr' ? TS.frDate(d).replace(/^\w/, c => c.toLowerCase()) : TS.enDate(d);
   function edit(date, id) {
-    const tasks = st.tasks || [], t = tasks.find(x => x.id === id), entry = st.entries[date];
-    const calc = TS.calcWeek(st, TS.weekStart(date)).days.find(d => d.date === date).calc, site = (entry.blocks[0] || {}).site || TS.siteAt(st, date) || '';
-    const others = mine(date).filter(x => x !== t), available = calc.paid - sum(others, x => x.min);
-    const known = ((A().coClients || {})[site] || []), companies = [...new Set([...known, ...tasks.filter(x => x.site === site && !x.newCo).map(x => x.company)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr'));
-    let timed = !!t && t.begin != null;
-    panel(t ? L('Edit task', 'Modifier la tâche') : L('Add a task', 'Ajouter une tâche'), `<p class="dd">${esc(site)} · ${esc(LANG === 'fr' ? TS.frDate(date) : TS.enDate(date))} · ${dh(calc.paid)}</p>
+    const tasks = st.tasks || [], t = tasks.find(x => x.id === id), sun = TS.weekStart(date), W = TS.calcWeek(st, sun);
+    const work = W.days.filter(d => d.entry && d.entry.kind === 'work' && d.calc).map(d => ({ date: d.date, calc: d.calc, entry: d.entry, site: (d.entry.blocks[0] || {}).site || TS.siteAt(st, d.date) || '' }));
+    if (!work.length) return toast(L('Log your hours first.', 'Entrez d’abord vos heures.'), false);
+    const group = t && t.group ? tasks.filter(x => x.group === t.group) : t ? [t] : [];
+    if (!work.some(w => w.date === date)) date = (work.find(w => w.date === today) || work[0]).date;
+    const site0 = (work.find(w => w.date === date) || work[0]).site;
+    const known = ((A().coClients || {})[site0] || []), companies = [...new Set([...known, ...tasks.filter(x => x.site === site0 && !x.newCo).map(x => x.company)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr'));
+    let mode = t ? (t.allDay ? 'all' : t.begin != null ? 'time' : 'dur') : 'dur';
+    let sel = new Set(t ? group.map(x => x.date) : [date]);
+    const D = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'], DE = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    panel(t ? L('Edit task', 'Modifier la tâche') : L('Add a task', 'Ajouter une tâche'), `
+      ${group.length > 1 ? `<label>${L('Change', 'Modifier')}<select id="scope"><option value="all">${L(`All linked days (${group.length})`, `Tous les jours liés (${group.length})`)}</option><option value="one">${L('This day only', 'Ce jour seulement')} · ${esc(dayName(t.date))}</option></select></label>` : ''}
       <label>${L('For whom?', 'Pour qui?')}<select id="dco"><option value="" disabled selected>${L('Choose a company', 'Choisir une entreprise')}</option>${opts(companies, t && t.company)}<option value="@new">＋ ${L('Add a company', 'Ajouter une entreprise')}</option></select></label>
       <div id="coNew" hidden>${field(L('Company name', 'Nom de l’entreprise'), 'coName', t && t.newCo ? t.company : '', 'maxlength="90"')}</div>
-      <div class="bseg" id="dmode"><button type="button" id="byH">${L('Duration', 'Durée')}</button><button type="button" id="byT">${L('Start and finish', 'Début et fin')}</button></div>
-      <div id="manual">${field(L('Duration (hours)', 'Durée (heures)'), 'dtime', t ? String(+(t.min / 60).toFixed(4)).replace('.', ',') : '', 'inputmode="decimal"')}</div>
-      <div class="dx" id="byclock">${field(L('Start', 'Début'), 'fromT', timed ? clock(t.begin) : '', 'inputmode="decimal" autocomplete="off"')}${field(L('Finish', 'Fin'), 'toT', timed ? clock(t.finish) : '', 'inputmode="decimal" autocomplete="off"')}</div>
-      <div class="dx"><div id="dlive" class="dd" aria-live="polite"></div><button type="button" class="dlink" id="drest">${L('All the time left', 'Tout le temps restant')}</button></div>
+      <div class="tkdl">${L('Days', 'Jours')}</div><div class="tkdays" id="tkdays">${TS.weekDates(sun).map((d, i) => `<button type="button" data-day="${d}" ${work.some(w => w.date === d) ? '' : 'disabled'}>${(LANG === 'fr' ? D : DE)[i]}</button>`).join('')}</div>
+      <div class="bseg tkmode"><button type="button" data-mode="all">${L('All day', 'Toute la journée')}</button><button type="button" data-mode="dur">${L('Duration', 'Durée')}</button><button type="button" data-mode="time">${L('Start and finish', 'Début et fin')}</button></div>
+      <div id="manual">${field(L('Duration (hours)', 'Durée (heures)'), 'dtime', t && mode === 'dur' ? String(+(t.min / 60).toFixed(4)).replace('.', ',') : '', 'inputmode="decimal"')}</div>
+      <div class="dx" id="byclock">${field(L('Start', 'Début'), 'fromT', t && mode === 'time' ? clock(t.begin) : '', 'inputmode="decimal" autocomplete="off"')}${field(L('Finish', 'Fin'), 'toT', t && mode === 'time' ? clock(t.finish) : '', 'inputmode="decimal" autocomplete="off"')}</div>
+      <div class="dbox" id="dlive" aria-live="polite"></div>
       ${field('Description', 'ddesc', t ? t.desc : '', 'maxlength="280"')}
       <label>${L('Note for the boss', 'Note pour le boss')} <span class="dd">· ${L('Optional', 'Facultatif')}</span><textarea rows="2" maxlength="800" id="dnote">${esc(t && t.note || '')}</textarea></label>
-      <button type="button" class="dk" id="dsave">${L('Save', 'Enregistrer')}</button>${t ? `<button type="button" class="dlink" id="ddel">${L('Delete this task', 'Supprimer cette tâche')}</button>` : ''}`);
+      <button type="button" class="dk" id="dsave">${L('Save', 'Enregistrer')}</button>${t ? `<button type="button" class="dlink" id="ddel">${L('Delete', 'Supprimer')}</button>` : ''}`);
     if (t) $d('dco').value = t.newCo ? '@new' : t.company;
-    const inShift = v => { const x = TS.clockMin(v); if (x == null) return null; const c = [x, x < 720 ? x + 720 : null].filter(y => y != null); const f = c.find(y => y >= calc.first && y <= calc.last); return f == null ? x : f; };
-    let m = 0, begin = null, finish = null, company = '', novel = false;
+    const scope = () => $d('scope') ? $d('scope').value : 'all';
+    const mineGroup = () => scope() === 'one' ? [t] : group;   // the tasks this save replaces
+    let plan = [], company = '', novel = false;
+    function dayPlan(w) {   // minutes for one day, or an error
+      const others = (st.tasks || []).filter(x => x.date === w.date && !mineGroup().includes(x)), avail = w.calc.paid - sum(others, x => x.min), dn0 = dayName(w.date);
+      if (mode === 'all') return others.length ? { error: L(`${dn0} already has other tasks.`, `Le ${dn0} a déjà d’autres tâches.`) } : { m: w.calc.paid, begin: null, finish: null };
+      if (mode === 'dur') { const raw = $d('dtime').value.trim(), m = Math.round(dn(raw) * 60); if (!raw) return { m: 0 }; if (!/^\d*[.,]?\d+$/.test(raw) || !(m > 0)) return { error: L('Invalid duration.', 'Durée invalide.') }; return m > avail ? { error: L(`Only ${dh(avail)} left on ${dn0}.`, `Il reste seulement ${dh(avail)} le ${dn0}.`) } : { m, begin: null, finish: null }; }
+      const c = w.calc, inShift = v => { const x = TS.clockMin(v); if (x == null) return null; const k = [x, x < 720 ? x + 720 : null].filter(y => y != null); const f = k.find(y => y >= c.first && y <= c.last); return f == null ? x : f; };
+      const fv = $d('fromT').value.trim(), tv = $d('toT').value.trim(); if (!fv || !tv) return { m: 0 };
+      const b = inShift(fv), f = inShift(tv);
+      if (b == null) return { error: L('Invalid start time.', 'Heure de début invalide.') }; if (f == null) return { error: L('Invalid finish time.', 'Heure de fin invalide.') };
+      if (f <= b) return { error: L('Finish must be after start.', 'La fin doit être après le début.') };
+      if (!c.blocks.some(x => b >= x.start && f <= x.end)) return { error: L(`Outside the shift on ${dn0}.`, `Hors du quart de travail le ${dn0}.`) };
+      if (others.some(o => o.begin != null && b < o.finish && f > o.begin)) return { error: L(`Another task already uses that time on ${dn0}.`, `Une autre tâche occupe déjà cette plage le ${dn0}.`) };
+      const ls = w.entry.lunch && w.entry.lunch.mode === 'times' ? w.entry.lunch.start : 720, lunch = Math.max(0, Math.min(f, ls + c.lunchMin) - Math.max(b, ls)), m = f - b - lunch + (f === c.last ? c.pm : 0);
+      if (m <= 0) return { error: L('No work time in that range.', 'Cette plage ne contient aucune heure de travail.') };
+      return m > avail ? { error: L(`Only ${dh(avail)} left on ${dn0}.`, `Il reste seulement ${dh(avail)} le ${dn0}.`) } : { m, begin: b, finish: f };
+    }
     function update() {
+      if (scope() === 'one') sel = new Set([t.date]);
       novel = $d('dco').value === '@new'; $d('coNew').hidden = !novel;
       company = novel ? $d('coName').value.trim().replace(/\s+/g, ' ') : $d('dco').value;
-      $d('byH').classList.toggle('on', !timed); $d('byT').classList.toggle('on', timed);
-      $d('manual').hidden = timed; $d('byclock').hidden = !timed; $d('drest').hidden = timed || available <= 0;
-      let error = ''; begin = finish = null; m = 0;
-      if (timed) {
-        const typed = $d('fromT').value.trim() && $d('toT').value.trim();
-        begin = inShift($d('fromT').value); finish = inShift($d('toT').value);
-        if (typed && begin == null) error = L('Invalid start time.', 'Heure de début invalide.');
-        else if (typed && finish == null) error = L('Invalid finish time.', 'Heure de fin invalide.');
-        else if (begin != null && finish != null) {
-          if (finish <= begin) error = L('Finish must be after start.', 'La fin doit être après le début.');
-          else if (!calc.blocks.some(b => begin >= b.start && finish <= b.end)) error = L('Outside the shift.', 'Hors du quart de travail.');
-          else if (others.some(o => o.begin != null && begin < o.finish && finish > o.begin)) error = L('Another task already uses that time.', 'Une autre tâche occupe déjà cette plage horaire.');
-          else { // dîner et pause de la journée comptés une seule fois
-            const ls = entry.lunch && entry.lunch.mode === 'times' ? entry.lunch.start : 720;
-            const lunch = Math.max(0, Math.min(finish, ls + calc.lunchMin) - Math.max(begin, ls)), pm = finish === calc.last ? calc.pm : 0;
-            m = finish - begin - lunch + pm; if (m <= 0) error = L('No work time in that range.', 'Cette plage ne contient aucune heure de travail.');
-          }
-        }
-      } else {
-        const raw = $d('dtime').value.trim(); m = Math.round(dn(raw) * 60);
-        if (raw && (!/^\d*[.,]?\d+$/.test(raw) || !(m > 0))) error = L('Invalid duration.', 'Durée invalide.');
+      dm.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+      dm.querySelectorAll('[data-day]').forEach(b => { b.classList.toggle('on', sel.has(b.dataset.day)); b.disabled = !work.some(w => w.date === b.dataset.day) || scope() === 'one'; });
+      $d('manual').hidden = mode !== 'dur'; $d('byclock').hidden = mode !== 'time';
+      plan = [...sel].sort().map(d => ({ w: work.find(w => w.date === d), ...dayPlan(work.find(w => w.date === d)) }));
+      const err = (plan.find(p => p.error) || {}).error, tot = sum(plan, p => p.m || 0), ready = plan.length && plan.every(p => p.m > 0);
+      let txt = err || '';
+      if (!err && ready) {
+        if (plan.length === 1) { const w = plan[0].w; txt = `${dh(plan[0].m)} · ${L('left', 'reste')} ${dh(w.calc.paid - sum((st.tasks || []).filter(x => x.date === w.date && !mineGroup().includes(x)), x => x.min) - plan[0].m)} ${L('for', 'à')} ${NIVA}`; }
+        else txt = `${plan.length} ${L('days', 'jours')} · ${dh(tot)}${mode === 'all' ? ' · 0 h ' + L('for', 'à') + ' ' + NIVA : ''}`;
       }
-      if (!error && m > available) error = L(`Only ${dh(available)} left.`, `Il reste seulement ${dh(available)}.`);
-      $d('dlive').textContent = error || (m > 0 ? `${dh(m)} · ${L('left', 'reste')} ${dh(available - m)} ${L('for', 'à')} ${NIVA}` : `${L('Left', 'Reste')} ${dh(available)} ${L('for', 'à')} ${NIVA}`);
-      $d('dlive').className = error ? 'derr' : 'dd';
-      $d('dsave').disabled = !!error || !(m > 0) || !norm(company) || !$d('ddesc').value.trim();
+      $d('dlive').textContent = txt || (plan.length ? '' : L('Pick at least one day.', 'Choisissez au moins un jour.')); $d('dlive').className = err ? 'dbox derr' : 'dbox'; $d('dlive').hidden = !$d('dlive').textContent;
+      $d('dsave').disabled = !!err || !ready || !norm(company) || !$d('ddesc').value.trim();
+      $d('dsave').textContent = L('Save', 'Enregistrer') + (plan.length > 1 ? ` · ${plan.length} ${L('days', 'jours')}` : '');
     }
-    $d('byT').onclick = () => { timed = true; update(); };
-    $d('byH').onclick = () => { if (timed && m > 0) $d('dtime').value = String(+(m / 60).toFixed(4)).replace('.', ','); timed = false; update(); };
-    $d('drest').onclick = () => { $d('dtime').value = String(+(available / 60).toFixed(4)).replace('.', ','); update(); };
+    dm.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { mode = b.dataset.mode; update(); }; });
+    dm.querySelectorAll('[data-day]').forEach(b => { b.onclick = () => { const d = b.dataset.day; sel.has(d) ? sel.delete(d) : sel.add(d); update(); }; });
     dm.querySelectorAll('input,select,textarea').forEach(e => { e.oninput = update; e.onchange = update; }); update();
     const put = list => { const s = JSON.parse(JSON.stringify(st)); s.tasks = list; st = s; persist(); render(); UI.close(); refresh(); };
-    if (t) $d('ddel').onclick = () => { put(tasks.filter(x => x !== t)); toast(L('Task deleted.', 'Tâche supprimée.'), false); };
+    if (t) $d('ddel').onclick = () => { const gone = mineGroup(); put(tasks.filter(x => !gone.includes(x))); toast(gone.length > 1 ? L(`${gone.length} tasks deleted.`, `${gone.length} tâches supprimées.`) : L('Task deleted.', 'Tâche supprimée.'), false); };
     $d('dsave').onclick = () => {
       update(); if ($d('dsave').disabled) return;
-      const x = { id: t ? t.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date, site, company, newCo: novel, desc: $d('ddesc').value.trim(), note: $d('dnote').value.trim(), min: m, begin, finish, at: Date.now() };
-      put(t ? tasks.map(y => y === t ? x : y) : [...tasks, x]); toast(L('Task sent to the boss.', 'Tâche envoyée au boss.'), false);
+      const old = mineGroup(), gid = plan.length > 1 ? ((t && t.group && scope() === 'all') ? t.group : 'g' + Date.now().toString(36)) : null, at = Date.now();
+      const made = plan.map(p => { const prev = old.find(x => x.date === p.w.date); return { id: prev ? prev.id : at.toString(36) + Math.random().toString(36).slice(2, 6), group: gid, date: p.w.date, site: p.w.site, company, newCo: novel, desc: $d('ddesc').value.trim(), note: $d('dnote').value.trim(), min: p.m, begin: p.begin, finish: p.finish, allDay: mode === 'all', at }; });
+      put([...tasks.filter(x => !old.includes(x)), ...made]); toast(made.length > 1 ? L(`${made.length} tasks sent to the boss.`, `${made.length} tâches envoyées au boss.`) : L('Task sent to the boss.', 'Tâche envoyée au boss.'), false);
     };
   }
 
@@ -5789,11 +5867,11 @@ const TK = (() => {
 
   /* clics : Journal (employé) et Facturation (boss) */
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-tk],[data-tkrev],[data-tkled],[data-tkbill],[data-tkrates],[data-tkdoc]'); if (!b) return;
+    const b = ev.target.closest('[data-tk],[data-tkweek],[data-tkrev],[data-tkled],[data-tkbill],[data-tkrates],[data-tkdoc]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation(); const d = b.dataset;
-    if (d.tk) edit(d.tk, d.tkid); else if (d.tkrev) review(d.tkrev); else if (d.tkled) ledger(); else if (d.tkbill) bill(d.tkbill); else if (d.tkrates) rates(d.tkrates); else if (d.tkdoc) doc(d.tkdoc);
+    if (d.tkweek) edit(d.tkweek >= TS.weekStart(today) ? today : d.tkweek, null); else if (d.tk) edit(d.tk, d.tkid); else if (d.tkrev) review(d.tkrev); else if (d.tkled) ledger(); else if (d.tkbill) bill(d.tkbill); else if (d.tkrates) rates(d.tkrates); else if (d.tkdoc) doc(d.tkdoc);
   }, true);
-  return { row, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
+  return { row, tags, section, weekBtn, sync, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
 })();
 
 /* ---------- tabs ---------- */
@@ -5845,7 +5923,7 @@ function render() {
   for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
   const w = renderDays();
   renderProfile(); if (st.settings.bossMode) renderCrew();
-  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } updateExdep(); renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
 }
 setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
 render();
