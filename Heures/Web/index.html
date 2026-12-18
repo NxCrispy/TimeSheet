@@ -473,7 +473,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 55</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 56</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1732,7 +1732,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 55;
+const APP_VER = 56;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2355,7 +2355,7 @@ const ACCT = (() => {
         makeInvite().then(code => {
           t.disabled = false; if (!code) return;
           const co = COMPANY_NAME.replace(/\.$/, '');
-          const txt = `👷 Bienvenue chez ${co}!\n\nPour entrer tes heures, on utilise l’app Heures :\n\n1. Installe l’app (iPhone) :\n${APP_LINK}\n   ou utilise la version web : ${WEB_LINK}\n\n2. Connecte-toi, puis entre ton code d’invitation :\n${code}\n\nCe code est juste pour toi et fonctionne une seule fois.`;
+          const txt = `👷 Bienvenue chez ${co}!\n\nPour entrer tes heures, on utilise l’app Heures :\n\n1. Ouvre l’app :\n${WEB_LINK}\n\n2. Connecte-toi, puis entre ton code d’invitation :\n${code}\n\nCe code est juste pour toi et fonctionne une seule fois.`;
           if (!nativePost('shareExtras', { text: txt, photos: [] })) { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else copyText(txt); }
           S.lastInvite = code;
         });
