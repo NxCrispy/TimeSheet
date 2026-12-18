@@ -61,6 +61,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #finishCard h2{font-size:17px;margin-bottom:6px}
 .exdep.empty{display:grid;grid-template-columns:1fr 1fr;gap:10px}.exdep.empty>section{margin:0}.exdep.empty h2,.exdep.empty .hint{display:none}.exdep.empty .btn{width:100%}
 #dm .tkdl{font-weight:600;font-size:14px;margin:12px 0 6px}#dm .tkdays{display:flex;gap:5px}#dm .tkdays button{flex:1;padding:9px 0;border-radius:10px;border:1px solid #3a3d43;background:none;color:inherit;font:inherit;font-weight:700;font-size:14px}#dm .tkdays button.on{background:#ff6414;color:#1a1009;border-color:transparent}#dm .tkdays button:disabled{opacity:.3}
+.hgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin:4px 0 6px}.hbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.hbox h3{margin:0 0 6px;font-size:16px;text-transform:none;letter-spacing:0}
+.hli{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.hli:last-of-type{border-bottom:0}.hg{flex:1;min-width:0}.hg small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hic{width:22px;text-align:center}
+.hact{background:var(--vest,#ff6414);color:#1a1009;border:0;border-radius:8px;padding:7px 11px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.hfil{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.hfil input{flex:1 1 220px;min-width:0;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field,#1d1f23);color:var(--ink)}.hfil select{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+.hchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.hchips>*{flex:none}
+.hchip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;background:var(--card);color:var(--ink);cursor:pointer}.hchip.on{background:var(--vest,#ff6414);color:#1a1009;border-color:transparent;font-weight:700}
+.htab{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.hrow{display:grid;grid-template-columns:26px 62px 1.4fr 1.4fr .9fr 90px 104px 120px;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}.hrow:last-child{border-bottom:0}.hrow .r{text-align:right;white-space:nowrap}.hrow .hd{white-space:nowrap}.hhead{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}.hrow[hidden]{display:none}.ha{text-align:right}
+.hst{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.hs-todo{background:#3a2516;color:#ff995d}.hs-ok{background:#163222;color:#5fe39a}.hs-bill{background:#1d2a3d;color:#8fb8ff}.hs-pay{background:#33284a;color:#c6a7ff}.hs-no{background:#3a1c1c;color:#ff8f8f}.hs-wait{background:#2a2c31;color:#bbb}
+@media(max-width:760px){.hfil{flex-direction:column;align-items:stretch}.hfil input{flex:none}.hchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hgrid{grid-template-columns:1fr}.hhead{display:none}.hrow{grid-template-columns:24px 1fr auto;grid-template-areas:"i w a" "i t st" "i s amt";row-gap:3px}.hrow .hic{grid-area:i;align-self:start}.hrow .hd{display:none}.hrow .hw{grid-area:w}.hrow>.hint{grid-area:t}.hrow>span:nth-child(5){grid-area:s;color:var(--mute);font-size:13px}.hrow .r{grid-area:amt}.hrow>span:nth-child(7){grid-area:st;text-align:right}.hrow .ha{grid-area:a}}
 .bstrip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,100,20,.10);border-left:5px solid var(--vest,#ff6414)}.bstrip.ok{background:rgba(60,207,122,.10);border-left-color:#3ccf7a}.bstrip b{flex:1}#q,.bedq input{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
@@ -489,7 +498,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 64</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 65</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1795,7 +1804,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 64;
+const APP_VER = 65;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4412,7 +4421,7 @@ function extraSheetSVG(d){
     if (b) { b.textContent = n; b.hidden = !n; }
     if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('click', onClick); el.addEventListener('click', onTab); el.addEventListener('change', onChange); el.addEventListener('change', onTabChange); el.addEventListener('input', onTabInput); el.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset && d.dataset.sec) X.sec[d.dataset.sec] = d.open; if (d.classList && d.classList.contains('ovjob')) X.jobEd = d.open; }, true); }
     const open = [...el.querySelectorAll('details[data-sec]')].forEach(d => { X.sec[d.dataset.sec] = d.open; });
-    el.innerHTML = overviewHtml();
+    el.innerHTML = overviewHtml(); if (X.hq) homeFilter();
     fillRcpts(el);
   }
   function openList() { showTab('fact', true); }
@@ -5480,17 +5489,79 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     UI.dm.querySelector('#repNo').onclick = () => UI.close();
     UI.dm.querySelector('#repGo').onclick = () => { UI.close(); pickInvFile(k, co); };
   }
+  /* ===== Billing home: what's left to do, what to bill and pay back, and every document in one searchable list ===== */
+  function homeDocs() {
+    const out = [], sheetOf = key => X.sheets.find(x => (x.lines || []).some(l => l.exp === key));
+    for (const e of crewExpenses()) {
+      const d = e.d, photo = !!d.photo, byBoss = !!d.byBoss;
+      let st0, act;
+      if (!d.status) { st0 = ['todo', L('To approve', 'À approuver')]; act = `<button type="button" class="hact" data-hgo="exp:${esc(e.key)}">${L('Check', 'Vérifier')}</button>`; }
+      else if (d.status === 'refused') { st0 = ['no', L('Refused', 'Refusée')]; }
+      else if ((d.kind === 'client' || d.kind === 'both') && !sheetOf(e.key)) { st0 = ['bill', L('To bill', 'À refacturer')]; act = `<button type="button" class="linkbtn" data-expsheet="${esc(e.key)}">${L('Add to a sheet', 'Ajouter à une feuille')}</button>`; }
+      else if (d.kind === 'me' || d.kind === 'both') st0 = ['pay', L('To pay back', 'À rembourser')];
+      else st0 = ['ok', L('Filed', 'Classée')];
+      out.push({ grp: byBoss && photo ? 'buy' : 'emp', date: e.x.date, icon: photo ? '📷' : '🧾', who: byBoss ? (e.x.desc || '') : `${e.p.name} · ${e.x.desc || ''}`, what: photo ? [typeLabel(d), d.cat].filter(Boolean).join(' · ') : [L('Employee expense', 'Dépense d’employé'), d.cat].filter(Boolean).join(' · '), site: e.x.site || '—', amt: e.x.amt, st: st0, act: act || `<button type="button" class="linkbtn" data-hgo="exp:${esc(e.key)}">${L('Open', 'Ouvrir')}</button>`, todo: st0[0] === 'todo' });
+    }
+    const suns = allSuns().filter(sn => sn <= TS.weekStart(today) && !weekData(sn).arch);
+    for (const sn of suns) for (const [co, v] of Object.entries(weekJobs(sn).cos)) {
+      const k = `${sn}|${co}`, x = (X.bill.inv || {})[k], sites = [...new Set((v.sites ? [...v.sites] : []))].join(', ');
+      if (x && x.file) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['ok', L('Received', 'Reçue')], act: `<button type="button" class="linkbtn" data-invopen="${esc(x.file.id)}">${L('Open', 'Ouvrir')}</button>` });
+      else if (!x && sn <= lastSun()) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['todo', L('To attach', 'À joindre')], act: `<button type="button" class="hact" data-invatt="${esc(k)}" data-co="${esc(co)}">${L('Attach', 'Joindre')}</button>`, todo: true });
+      else if (!x) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['wait', L('This week', 'Semaine en cours')], act: `<button type="button" class="linkbtn" data-invatt="${esc(k)}" data-co="${esc(co)}">${L('Attach', 'Joindre')}</button>` });
+      else if (x) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['ok', L('Received', 'Reçue')], act: '' });
+    }
+    if (typeof TK !== 'undefined') for (const g of TK.groupsInfo()) out.push({ grp: 'task', date: g.date, icon: '👷', who: `${g.n} ${g.n > 1 ? L('tasks', 'tâches') : L('task', 'tâche')} · ${g.company}`, what: L('Tasks', 'Tâches') + ' · ' + hh(g.min) + (g.changed ? ' · ' + L('changed', 'modifiée') : ''), site: g.site, amt: null, st: ['todo', L('To confirm', 'À confirmer')], act: `<button type="button" class="hact" data-tkrev="${esc(g.key)}">${L('Confirm', 'Confirmer')}</button>`, todo: true });
+    for (const s of X.sheets) out.push({ grp: 'sheet', date: s.date || '', icon: '✎', who: `${L('Extra sheet', 'Feuille d’extra')} ${pad(s.no)}${clientName(s) ? ' · ' + clientName(s) : ''}`, what: (s.desc || '').slice(0, 60), site: s.site || '—', amt: totals(s).total, st: s.status === 'approved' ? ['ok', L('Approved', 'Approuvée')] : s.status === 'refused' ? ['no', L('Refused', 'Refusée')] : ['todo', L('To approve', 'À approuver')], act: `<button type="button" class="linkbtn" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`, todo: s.status === 'pending' });
+    return out.sort((a, b) => (b.todo - a.todo) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+  const wkShortT = sn => { const e = TS.addDays(sn, 6), m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
+  const dShortT = d => d ? new Date(d + 'T12:00').toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { day: 'numeric', month: 'short' }) : '';
+  function homeHtml() {
+    const tk = typeof TK !== 'undefined' ? TK.groupsInfo() : [], ep = expPending(), w = waiting().length, sp = X.sheets.filter(s => s.status === 'pending').length;
+    const miss = allSuns().filter(sn => sn <= lastSun() && !weekData(sn).arch).flatMap(sn => Object.keys(weekJobs(sn).cos).filter(co => !(X.bill.inv || {})[`${sn}|${co}`]).map(co => ({ sn, co })));
+    const nbw = new Set(notBilled().map(x => x.sun)).size;
+    const todo = [
+      tk.length && ['👷', `${sum0(tk, g => g.n)} ${L('tasks to confirm', 'tâches à confirmer')}`, tk.map(g => `${g.company} · ${g.site}`).join(', '), `<button type="button" class="hact" data-tkrev="${esc(tk[0].key)}">${L('Confirm', 'Confirmer')}</button>`],
+      miss.length && ['📄', `${miss.length} ${L(miss.length > 1 ? 'subcontractor invoices to receive' : 'subcontractor invoice to receive', miss.length > 1 ? 'factures de sous-traitants à recevoir' : 'facture de sous-traitant à recevoir')}`, [...new Set(miss.map(m => m.co))].join(', '), `<button type="button" class="hact" data-invatt="${esc(miss[0].sn + '|' + miss[0].co)}" data-co="${esc(miss[0].co)}">${L('Attach', 'Joindre')}</button>`],
+      ep.length && ['🧾', `${ep.length} ${L(ep.length > 1 ? 'employee expenses to approve' : 'employee expense to approve', ep.length > 1 ? 'dépenses d’employés à approuver' : 'dépense d’employé à approuver')}`, ep.slice(0, 3).map(e => `${e.p.name} · ${money(e.x.amt)}`).join(', '), `<button type="button" class="hact" data-hgo="exp:${esc(ep[0].key)}">${L('Check', 'Vérifier')}</button>`],
+      sp && ['✎', `${sp} ${L(sp > 1 ? 'extra sheets to approve' : 'extra sheet to approve', sp > 1 ? 'feuilles d’extra à approuver' : 'feuille d’extra à approuver')}`, '', `<button type="button" class="hact" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`],
+      w && ['✎', `${w} ${L(w > 1 ? 'extras to put on a sheet' : 'extra to put on a sheet', w > 1 ? 'extras à mettre sur une feuille' : 'extra à mettre sur une feuille')}`, '', `<button type="button" class="linkbtn" data-ovgo="xs">${L('Prepare', 'Préparer')}</button>`],
+      nbw && ['📅', `${nbw} ${L(nbw > 1 ? 'weeks to bill' : 'week to bill', nbw > 1 ? 'semaines à facturer' : 'semaine à facturer')}`, L('Hourly jobsites not checked “Billed”', 'Chantiers à l’heure pas cochés « Facturé »'), `<button type="button" class="linkbtn" data-ovt="nb">${L('See', 'Voir')}</button>`],
+    ].filter(Boolean);
+    /* to bill: confirmed tasks + approved purchases charged to a client and not yet on a sheet (before taxes) */
+    const bill = {}; const addB = (c, site, amt) => { if (!(amt > 0)) return; const b = bill[c] = bill[c] || { amt: 0, sites: new Set() }; b.amt += amt; if (site) b.sites.add(site); };
+    if (typeof TK !== 'undefined') for (const b of TK.toBill()) addB(b.client, [...b.sites].join(', '), b.amt);
+    for (const e of crewExpenses()) if (e.d.status === 'approved' && (e.d.kind === 'client' || e.d.kind === 'both') && !X.sheets.some(x => (x.lines || []).some(l => l.exp === e.key))) addB(e.d.billClient || (jobOf(canon(e.d.billSite || e.x.site || '')).clients[0] || {}).name || (e.d.billSite || e.x.site || L('Client to choose', 'Client à choisir')), e.d.billSite || e.x.site, preOf(e));
+    const since = TS.addDays(TS.weekStart(today), -28), pay = {};
+    for (const e of crewExpenses()) if (e.d.status === 'approved' && (e.d.kind === 'me' || e.d.kind === 'both') && (e.d.payWeek || TS.weekStart(e.x.date)) >= since) { const n = e.d.byBoss ? (e.d.empName || e.p.name) : e.p.name; const p = pay[n] = pay[n] || { amt: 0, n: 0 }; p.amt += +e.x.amt || 0; p.n++; }
+    const docs = homeDocs(), f = X.hf || 'all', site = X.hsite || '', per = X.hper || '3m', from = per === 'all' ? '' : TS.addDays(today, per === '1m' ? -31 : -92);
+    const sites = [...new Set(docs.map(d => d.site).filter(x => x && x !== '—'))].sort((a, b) => a.localeCompare(b));
+    const shown = docs.filter(d => (f === 'all' || (f === 'todo' ? d.todo : d.grp === f)) && (!site || String(d.site).split(', ').includes(site)) && (d.todo || !from || !d.date || d.date >= from));
+    const chip = (k, n) => `<button type="button" class="hchip ${f === k ? 'on' : ''}" data-hf="${k}">${n}</button>`;
+    return `<div class="hgrid"><section class="hbox"><h3>${L('To do', 'À faire')}</h3>${todo.length ? todo.map(([i, t, s0, b]) => `<div class="hli"><span class="hic">${i}</span><span class="hg"><b>${esc(t)}</b>${s0 ? `<small>${esc(s0)}</small>` : ''}</span>${b}</div>`).join('') : `<p class="hint">${L('Nothing to do. 👍', 'Rien à faire. 👍')}</p>`}</section>
+      <section class="hbox"><h3>${L('To bill clients', 'À facturer aux clients')}</h3>${Object.keys(bill).length ? Object.entries(bill).sort((a, b) => b[1].amt - a[1].amt).map(([c, b]) => `<div class="hli"><span class="hg"><b>${esc(c)}</b><small>${esc([...b.sites].join(', '))} · ${L('before taxes', 'avant taxes')}</small></span><b>${money(b.amt)}</b></div>`).join('') + `<button type="button" class="linkbtn" data-tkled="1">${L('Work by client', 'Travaux par client')} ›</button>` : `<p class="hint">${L('Nothing waiting.', 'Rien en attente.')}</p>`}
+        <h3 style="margin-top:14px">${L('To pay back to employees', 'À rembourser aux employés')} <span class="hint">· ${L('last 4 weeks', '4 dernières semaines')}</span></h3>${Object.keys(pay).length ? Object.entries(pay).sort((a, b) => b[1].amt - a[1].amt).map(([n, p]) => `<div class="hli"><span class="hg"><b>${esc(n)}</b><small>${p.n} ${p.n > 1 ? L('receipts', 'reçus') : L('receipt', 'reçu')} · ${L('accountant email', 'courriel à la comptable')}</small></span><b>${money(p.amt)}</b></div>`).join('') : `<p class="hint">${L('Nothing to pay back.', 'Rien à rembourser.')}</p>`}</section></div>
+      <div class="ovlab">${L('All documents · invoices, receipts, sheets', 'Toutes les pièces · factures, reçus, feuilles')}</div>
+      <div class="hfil"><input type="search" id="hq" value="${esc(X.hq || '')}" placeholder="${L('Search: supplier, jobsite, amount, employee…', 'Rechercher : fournisseur, chantier, montant, employé…')}"><div class="hchips">${chip('all', L('All', 'Tout'))}${chip('todo', L('To do', 'À traiter'))}${chip('buy', L('Purchases', 'Achats'))}${chip('sub', L('Subcontractors', 'Sous-traitants'))}${chip('emp', L('Employee expenses', 'Dépenses d’employés'))}${chip('sheet', L('Extra sheets', 'Feuilles d’extra'))}${chip('task', L('Tasks', 'Tâches'))}
+        <select data-hsite="1"><option value="">${L('All jobsites', 'Tous les chantiers')}</option>${sites.map(x => `<option ${x === site ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><select data-hper="1">${[['1m', L('Last month', 'Dernier mois')], ['3m', L('Last 3 months', '3 derniers mois')], ['all', L('Everything', 'Tout')]].map(([k, n]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+      <div class="htab"><div class="hrow hhead"><span></span><span>${L('Date', 'Date')}</span><span>${L('Supplier / what', 'Fournisseur / quoi')}</span><span>${L('Type · category', 'Type · catégorie')}</span><span>${L('Jobsite', 'Chantier')}</span><span class="r">${L('Amount', 'Montant')}</span><span>${L('Status', 'Statut')}</span><span></span></div>
+      ${shown.map(d => `<div class="hrow" data-hs="${esc([d.who, d.what, d.site, d.amt != null ? money(d.amt) : '', d.st[1], dShortT(d.date)].join(' ').toLowerCase())}"><span class="hic">${d.icon}</span><span class="hd">${esc(dShortT(d.date))}</span><span class="hw"><b>${esc(d.who)}</b></span><span class="hint">${esc(d.what)}</span><span>${esc(d.site)}</span><span class="r">${d.amt != null && d.amt !== '' ? money(d.amt) : '—'}</span><span><span class="hst hs-${d.st[0]}">${esc(d.st[1])}</span></span><span class="ha">${d.act || ''}</span></div>`).join('') || `<p class="hint" style="padding:12px">${L('Nothing here.', 'Rien ici.')}</p>`}</div>`;
+  }
+  const sum0 = (a, f) => a.reduce((v, x) => v + f(x), 0);
+  function homeFilter() { const q = String(X.hq || '').toLowerCase().trim(); document.querySelectorAll('#factPanel .hrow[data-hs]').forEach(r => { r.hidden = !!q && !q.split(/\s+/).every(w => r.dataset.hs.includes(w)); }); }
   function overviewHtml() {
     wdCache = null;
     const bar = `<div class="ovbar"><button type="button" data-photoadd><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>${L('Add an invoice', 'Ajouter une facture')}</button><div class="ovmw"><button type="button" data-ovmenu="x">Excel ▾</button>${X.menu === 'x' ? `<div class="ovmenu"><button type="button" data-ovt="view">${L('View the file', 'Voir le tableau')}</button><button type="button" data-ovt="xl">${L('Download / choose dates', 'Télécharger / choisir la période')}</button></div>` : ''}</div><div class="ovmw"><button type="button" data-ovmenu="m" aria-label="${L('More', 'Plus')}">•••</button>${X.menu === 'm' ? `<div class="ovmenu"><button type="button" data-xsimpc="1">${L('Import corrections', 'Importer les corrections')}</button><button type="button" data-ovt="arch">${L('Old sheet (archive)', 'Ancienne feuille (archive)')}</button><button type="button" data-ovt="hist">${L('Change log', 'Journal des modifications')}</button></div>` : ''}</div></div>`;
-    const tabs = `<div class="bseg ovseg">${[['wk', L('Week', 'Semaine')], ['xs', L('Extra sheets', 'Feuilles d’extra')], ['exp', L('Expenses', 'Dépenses')]].map(([k, n]) => `<button type="button" class="${(X.tab || 'wk') === k ? 'on' : ''}" data-ovtab="${k}">${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="bseg ovseg">${[['home', L('Home', 'Accueil')], ['wk', L('Weeks', 'Semaines')], ['xs', L('Extra sheets', 'Feuilles d’extra')], ['exp', L('Expenses', 'Dépenses')]].map(([k, n]) => `<button type="button" class="${(X.tab || 'home') === k ? 'on' : ''}" data-ovtab="${k}">${n}</button>`).join('')}</div>`;
     let body;
     if (X.tool) body = toolHtml(X.tool);
     else if (X.tab === 'xs') body = `<div class="xsbody0">${listBody()}</div>`;
     else if (X.tab === 'exp') body = expHtml();
+    else if (!X.tab || X.tab === 'home') body = homeHtml();
     else if (X.view === 'job' || X.view === 'emp') body = `<button type="button" class="linkbtn ovback" data-ovv="wk">‹ ${L('Back to the week', 'Retour à la semaine')}</button>` + (X.view === 'job' ? jobView() : empView());
     else body = weekView();
-    return bar + (X.tab === 'exp' || X.tab === 'xs' || X.tool || typeof TK === 'undefined' ? '' : TK.card()) + todoChips() + tabs + `<div class="ovbody">${body}</div>`;
+    const home = !X.tool && (!X.tab || X.tab === 'home');
+    return bar + (home || X.tab === 'exp' || X.tab === 'xs' || X.tool || typeof TK === 'undefined' ? '' : TK.card()) + (home ? '' : todoChips()) + tabs + `<div class="ovbody">${body}</div>`;
   }
   function jobsSettingsHtml() {   // Réglages › Jobsite list (boss): billing details and regrouping duplicate names
     const sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st), ...allSuns().flatMap(sn => { const D = weekData(sn); return D.rows.map(r => r.site); })])].filter(x => realSite(x)).sort((a, b) => a.localeCompare(b));
@@ -5538,9 +5609,11 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       + sec('hist', L('History', 'Historique'), '', histHtml());
   }
 
-  function onTabInput(ev) { const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
+  function onTabInput(ev) { if (ev.target.id === 'hq') { X.hq = ev.target.value; homeFilter(); return; } const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
   async function onTab(ev) {
     if (ev.target.closest('[data-photoadd]')) return addPhoto();
+    { const hf = ev.target.closest('[data-hf]'); if (hf) { X.hf = hf.dataset.hf; drawTab(); return; } }
+    { const hg = ev.target.closest('[data-hgo]'); if (hg) { const key = hg.dataset.hgo.slice(4); X.tab = 'exp'; X.tool = null; drawTab(); flash(`[data-expkey="${key}"]`); return; } }
     { const pf = ev.target.closest('[data-picfix]'); if (pf) return addPhoto(pf.dataset.picfix); }
     const g = ev.target.closest('[data-ovjobgo],[data-ovempgo]');
     if (g) { ev.preventDefault(); if (g.dataset.ovjobgo) { X.view = 'job'; X.job = g.dataset.ovjobgo; } else { X.view = 'emp'; X.emp = g.dataset.ovempgo; } X.tool = null; drawTab(); window.scrollTo(0, 0); return; }
@@ -5591,6 +5664,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   }
   function onTabChange(ev) {
     const t = ev.target, d = t.dataset;
+    if (d.hsite) { X.hsite = t.value; drawTab(); return; } if (d.hper) { X.hper = t.value; drawTab(); return; }
     if (d.bx && X.bexp) { X.bexp[d.bx] = t.value; return; }
     if (d.ovwk) { X.wk = t.value; drawTab(); return; }
     if (d.ovjob) { X.job = t.value; X.jobEd = false; drawTab(); return; }
@@ -5888,7 +5962,10 @@ const TK = (() => {
     ev.preventDefault(); ev.stopPropagation(); const d = b.dataset;
     if (d.tkweek) edit(d.tkweek >= TS.weekStart(today) ? today : d.tkweek, null); else if (d.tk) edit(d.tk, d.tkid); else if (d.tkrev) review(d.tkrev); else if (d.tkled) ledger(); else if (d.tkbill) bill(d.tkbill); else if (d.tkrates) rates(d.tkrates); else if (d.tkdoc) doc(d.tkdoc);
   }, true);
-  return { row, tags, section, weekBtn, sync, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
+  /* for the Billing home: groups waiting for the boss, and amounts ready to bill per client */
+  const groupsInfo = () => groups().map(([k, a]) => ({ key: k, company: a[0].company, site: a[0].site, n: a.length, min: sum(a, t => t.min), date: a.map(t => t.date).sort().pop(), changed: a.some(changed) }));
+  const toBill = () => { const m = {}; for (const t of billable()) { const k = t.client; (m[k] = m[k] || { client: k, sites: new Set(), amt: 0 }).amt += cents(t.rate * t.min / 60); m[k].sites.add(t.site); } return Object.values(m); };
+  return { groupsInfo, toBill, row, tags, section, weekBtn, sync, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
 })();
 
 /* ---------- tabs ---------- */
