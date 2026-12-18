@@ -317,6 +317,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 .xsph{width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line,#ddd)}
 
 .depform{border-top:1px solid var(--line,#eee);margin-top:10px;padding-top:6px}.depform input,.depform select,.xssec input,.xssec select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.depform input,.depform select{box-sizing:border-box;width:100%;min-height:44px}.depform input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:1.2}.depform input[type=date]::-webkit-date-and-time-value{text-align:left}.depform .xsnorow{align-items:flex-end}
 .depform .stack-l,.xssec .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute,#666);margin-top:8px}
 .depseg{display:flex;flex-direction:column;gap:6px;margin-top:6px}.depseg button{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;cursor:pointer}.depseg button.on{border-color:var(--vest);background:rgba(255,106,19,.1);font-weight:700}
 .deprc{margin-top:6px;display:flex;align-items:center;gap:12px}.deprc img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#ddd)}
@@ -393,6 +394,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
       <div class="two"><label>Workers<input id="exW" class="big-in" inputmode="numeric" placeholder="2"></label><div class="lbl">Total<output id="exT" class="num">—</output></div></div>
       <label>Description<input id="exD" placeholder="Short description"></label>
       <div class="fixrow" id="exFixRow" hidden><button type="button" class="btn small ghost" id="exFix">Fix spelling &amp; simplify</button><div id="exFixOut" class="hint"></div></div>
+      <div class="phrow" id="exPhRow"></div>
       <div class="err" id="exErr"></div>
       <div class="bar" style="margin:0"><button class="btn vest" id="exSubmit">Add extra</button><button type="button" class="btn ghost" id="exCancel">Cancel</button></div>
     </form>
@@ -493,7 +495,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 63</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 64</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1800,7 +1802,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 63;
+const APP_VER = 64;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -2857,27 +2859,41 @@ $('#exForm').addEventListener('focusout', ev => {
   if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
   else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
 });
-$('#exForm').addEventListener('submit', ev => {
+let exPh = [];   // photos picked in the form, saved with the extra
+function renderExPh() {
+  const row = $('#exPhRow'); if (!row) return; if (!NATIVE) { row.innerHTML = ''; return; }
+  const x = exEditing && st.extras.find(y => y.id === exEditing), have = (x && x.photos || []).length;
+  row.innerHTML = exPh.map((p, i) => `<img class="phthumb" src="${p.url}" alt="Photo" data-exphrm="${i}">`).join('') + (have + exPh.length < MAX_PH ? `<button type="button" class="phadd" data-cam="@form" aria-label="Add photo">📷</button>` : '');
+}
+$('#exPhRow').addEventListener('click', ev => {
+  const c = ev.target.closest('[data-cam]'); if (c) { phFor = '@form'; $('#phIn').value = ''; $('#phIn').click(); return; }
+  const r = ev.target.closest('[data-exphrm]'); if (r) { exPh.splice(+r.dataset.exphrm, 1); renderExPh(); }
+});
+$('#exForm').addEventListener('submit', async ev => {
   ev.preventDefault(); const err = t => { $('#exErr').textContent = t; };
   const r = TS.parseTimes($('#exS').value, $('#exE').value); if (r.error) return err(r.error);
   const w = parseInt($('#exW').value, 10); if (!(w >= 1)) return err('How many workers?');
   const item = { id: exEditing || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#exDay').value, site: $('#exSite').value, start: r.start, end: r.end, workers: w, desc: $('#exD').value.trim() };
+  const ids = [];
+  for (const p of exPh) { try { const data = await shrinkAndStamp(p.file, item); const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (nativePost('photo', { id, data })) ids.push(id); } catch (e) {} }
+  if (exPh.length && ids.length < exPh.length) toast('Couldn’t add a photo.', false);
+  exPh = []; renderExPh();
   const s = JSON.parse(JSON.stringify(st));
-  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? (x.photos && x.photos.length ? { ...item, photos: x.photos } : item) : x); else s.extras.push(item);
+  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? { ...item, photos: [...(x.photos || []), ...ids] } : x); else s.extras.push(ids.length ? { ...item, photos: ids } : item);
   const msg = `${exEditing ? 'Extra updated' : 'Extra added'}: ${TS.enDate(item.date)}, ${TS.hrs((item.end - item.start) * w)}h.`;
   exEditing = null; err(''); ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exBox').hidden = true; $('#exOpen').hidden = false;
   commit(s, msg);
 });
-$('#exCancel').onclick = () => { exEditing = null; ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exErr').textContent = ''; $('#exBox').hidden = true; $('#exOpen').hidden = false; renderExForm(); };
-$('#exOpen').onclick = () => { exEditing = null; renderExForm(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exS').focus(); };
+$('#exCancel').onclick = () => { exPh = []; renderExPh(); exEditing = null; ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exErr').textContent = ''; $('#exBox').hidden = true; $('#exOpen').hidden = false; renderExForm(); };
+$('#exOpen').onclick = () => { exEditing = null; exPh = []; renderExForm(); renderExPh(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exS').focus(); };
 let askDel = null;
 $('#extras').addEventListener('click', ev => {
   const ad = ev.target.closest('[data-askdel]'); if (ad) { askDel = askDel === ad.dataset.askdel ? null : ad.dataset.askdel; renderExtras(); return; }
   if (ev.target.closest('[data-nodel]')) { askDel = null; renderExtras(); return; }
   const fx = ev.target.closest('[data-fix]');
-  if (fx) { const x = st.extras.find(y => y.id === fx.dataset.fix); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); fixWording(); return; }
+  if (fx) { const x = st.extras.find(y => y.id === fx.dataset.fix); if (!x) return; exEditing = x.id; renderExForm(x); exPh = []; renderExPh(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); fixWording(); return; }
   const ed = ev.target.closest('[data-edit]');
-  if (ed) { const x = st.extras.find(y => y.id === ed.dataset.edit); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); $('#exS').focus(); return; }
+  if (ed) { const x = st.extras.find(y => y.id === ed.dataset.edit); if (!x) return; exEditing = x.id; renderExForm(x); exPh = []; renderExPh(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); $('#exS').focus(); return; }
   const b = ev.target.closest('[data-id]'); if (!b) return;
   const gone = (st.extras.find(x => x.id === b.dataset.id) || {}).photos || [];
   askDel = null; const s = JSON.parse(JSON.stringify(st)); s.extras = s.extras.filter(x => x.id !== b.dataset.id); if (exEditing === b.dataset.id) exEditing = null;
@@ -2916,6 +2932,7 @@ function shrinkAndStamp(file, x) {
   });
 }
 $('#phIn').addEventListener('change', async ev => {
+  if (phFor === '@form') { const room = MAX_PH - exPh.length; for (const f of [...(ev.target.files || [])].slice(0, room)) exPh.push({ file: f, url: URL.createObjectURL(f) }); renderExPh(); return; }
   const x = st.extras.find(y => y.id === phFor); const files = [...(ev.target.files || [])]; if (!x || !files.length) return;
   const room = MAX_PH - (x.photos || []).length; const ids = [];
   for (const f of files.slice(0, room)) {
@@ -3568,7 +3585,7 @@ const BOSS = (() => {
     const former = list.filter(p => p.former);
     const rows = list.filter(p => !p.former).map(p => {
       const i = weekInfo(p, sun), bal = TS.bank(p.st).balance - bankFix(p); tot += i.worked; totBank += bal;
-      const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [p.employer && p.employer !== NIVA ? `<span class="bemp">${e2(p.employer)}</span>` : '', i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [`<span class="bemp">${e2(p.employer || NIVA)}</span>`, i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       const right = B.mode === 'hours'
         ? `<b>${hs(i.worked)}</b><div class="bbar"><i style="width:${Math.min(100, i.worked / (i.w.target || 2400) * 100)}%"></i></div>`
         : `<b>${hs(bal)}</b><div class="hint">${L('in the bank', 'en banque')}</div>`;

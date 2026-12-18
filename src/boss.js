@@ -216,7 +216,7 @@ const BOSS = (() => {
     const former = list.filter(p => p.former);
     const rows = list.filter(p => !p.former).map(p => {
       const i = weekInfo(p, sun), bal = TS.bank(p.st).balance - bankFix(p); tot += i.worked; totBank += bal;
-      const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [p.employer && p.employer !== NIVA ? `<span class="bemp">${e2(p.employer)}</span>` : '', i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      const note = p.waiting ? L('Hours not received yet', 'Heures pas encore reçues') : [`<span class="bemp">${e2(p.employer || NIVA)}</span>`, i.sites.join(', '), i.missing ? `<span class="bwarn">${i.missing} ${L(i.missing > 1 ? 'days missing' : 'day missing', i.missing > 1 ? 'jours manquants' : 'jour manquant')}</span>` : '', i.ex.length ? `${i.ex.length} extra${i.ex.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       const right = B.mode === 'hours'
         ? `<b>${hs(i.worked)}</b><div class="bbar"><i style="width:${Math.min(100, i.worked / (i.w.target || 2400) * 100)}%"></i></div>`
         : `<b>${hs(bal)}</b><div class="hint">${L('in the bank', 'en banque')}</div>`;
