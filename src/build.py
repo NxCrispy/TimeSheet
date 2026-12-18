@@ -4,7 +4,7 @@ import os
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 rd = lambda f: open(os.path.join(D, f)).read()
 VER = rd('VERSION').strip()   # one number for app + website: bump it after every push
-src = rd('app.src.html').replace('/*VER*/', VER).replace('/*CALC*/', rd('calc.js')).replace('/*I18N*/', rd('i18n.js')).replace('/*ACCT*/', rd('accounts.js')).replace('/*BOSS*/', rd('boss.js')).replace('/*XS*/', rd('sheets.js'))
+src = rd('app.src.html').replace('/*VER*/', VER).replace('/*CALC*/', rd('calc.js')).replace('/*I18N*/', rd('i18n.js')).replace('/*ACCT*/', rd('accounts.js')).replace('/*BOSS*/', rd('boss.js')).replace('/*XS*/', rd('sheets.js')).replace('/*TASKS*/', rd('tasks.js'))
 open(os.path.join(D, 'index.html'), 'w').write(src)   # claude.ai artifact copy (not committed)
 native = src.replace('<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">')
 native = native.replace('<script>', '<script src="fb.js"></script>\n<script>', 1)

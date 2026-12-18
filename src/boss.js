@@ -716,7 +716,7 @@ const BOSS = (() => {
   }
   function openFromSearch(uid, wk) { B.sel = uid; B.selWk = wk || null; showTab('boss', true); render(); }
 
-  function refresh() { if (!B.on) return; watchCrew(); watchSent(); render(); renderPay(); }
+  function refresh() { if (!B.on) return; watchCrew(); watchSent(); render(); renderPay(); if (typeof XS !== 'undefined' && XS.state.on) XS.draw(); }
   function setOn(on) {
     if (on === B.on) { if (on) refresh(); return; }
     B.on = on; document.body.classList.toggle('is-boss', on);

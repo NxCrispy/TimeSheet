@@ -556,6 +556,45 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
  <div id="cPendWrap" hidden><div class="grp">Waiting for approval</div><div id="cPend"></div></div>
  <div class="grp">Crew · <span id="cCount">0</span></div><div id="acList"></div>
 </div></div>
+<style>
+.dbox{margin:10px 0 3px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:12px;font-size:15px;overflow-wrap:anywhere}
+.dbox>div+div{margin-top:6px}
+.dd{font-size:14px;color:var(--mute);line-height:1.45}
+.dlink{background:none;border:0;color:#ff995d;font:inherit;font-weight:650;cursor:pointer;padding:6px 0}
+.dnotice{background:#2e211a;border-color:#754226}
+#dm{width:min(540px,96vw);border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--card);color:var(--ink);max-height:92dvh}
+#dm [hidden]{display:none!important}#picButtons button{flex:1;min-height:46px;padding:8px}#picButtons{margin-top:14px}#picButtons button:first-child{color:var(--vest)}
+#picView{width:100%;height:115px;object-fit:contain;background:#111;border-radius:12px;cursor:zoom-in}#picView.large{height:auto;cursor:zoom-out}#dm #picBody input[type=date]{min-width:0;max-width:100%;appearance:none}
+#dm::backdrop{background:#000a}
+#dm h2{font-size:24px;margin:0;color:var(--ink);text-transform:none;letter-spacing:0}
+#dm label{display:block;font-size:14px;font-weight:600;margin:12px 0}
+#dm input:not([type=checkbox]),#dm select{width:100%;display:block;background:var(--field);border:1px solid #41444a;color:var(--ink);border-radius:9px;padding:10px;font:inherit;font-size:16px;margin-top:5px}
+#dm input[type=checkbox]{accent-color:var(--vest);width:18px;height:18px;vertical-align:middle}
+#dm .dk{width:100%;margin-top:14px;padding:13px}
+#dm .dx label{flex:1;min-width:100px}
+.df:hover,.dbox button:hover{filter:brightness(1.2)}
+#dm button:disabled{opacity:.45}
+#dm textarea{display:block;margin-top:5px;width:100%;background:var(--field);border:1px solid #41444a;border-radius:9px;color:inherit;padding:10px;font:400 16px/1.35 system-ui;resize:vertical}
+#dm .priv{background:#35291f;color:#ffc699;margin-top:8px;padding:9px;border-radius:9px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+#dm #byclock label{margin:0 0 7px}#dm #dlive{overflow-wrap:anywhere}#dm .dline{overflow-wrap:anywhere}
+@media print{#dm .priv,#dm #dnote{display:none!important}}
+#dm .dtot{font-size:22px;font-weight:700;color:var(--ok)}
+#dm .derr{color:#ffac80;font-size:14px}
+#dm .dline{border-bottom:1px solid var(--line);padding:9px 0}
+#dm .dline small{color:var(--mute)}
+#dm .dline label{margin:3px 0}
+@media(max-width:550px){#dm{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;padding:16px 16px 28px}#dbar{font-size:12px}#dbar button{padding:8px}#dbar>span{max-width:81px}}
+@media print{body>*:not(#dm){display:none!important}#dm{position:static;max-height:none;overflow:visible;width:100%;max-width:100%;background:white;color:black}#dm *{color:black!important;background:white!important}#dm button{display:none}}
+
+.ovbar button[data-photoadd]{margin-right:auto;display:flex;align-items:center;gap:6px;min-height:44px;color:#201508;background:var(--vest);padding:7px 9px;font-weight:700;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.df,.dk{border:1px solid var(--line);background:var(--card);font:inherit;color:var(--ink);border-radius:10px;padding:9px 13px;cursor:pointer}.dk{background:#ff6414;color:#17120f;font-weight:700;border-color:transparent}
+.dflash{outline:3px solid var(--vest,#ff6414);outline-offset:3px;border-radius:12px}
+#dm #picPrev img{width:100%;height:150px;object-fit:contain;background:#111;border-radius:12px;cursor:zoom-in}#dm #picPrev img.large{height:auto;cursor:zoom-out}
+#dm .dk{position:sticky;bottom:0}#dm .bseg{display:flex;gap:4px;margin:12px 0}#dm .bseg button{flex:1}
+.tkrow{margin:6px 0 2px}.tkbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:4px}.tkl{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tkcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #754226;background:#2e211a;border-radius:12px;padding:10px 12px;margin:6px 0}
+</style>
+<dialog id="dm" data-noi18n></dialog>
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -581,7 +620,7 @@ function renameSites(r, map) {
   if (r.siteKm) for (const k of Object.keys(r.siteKm)) { const n = fix(k); if (n !== k) { if (r.siteKm[n] == null) r.siteKm[n] = r.siteKm[k]; delete r.siteKm[k]; } }
 }
 function normalize(o) {
-  const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
+  const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.tasks)) r.tasks = []; if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
   if (!o || !Array.isArray(o.siteList)) { r.siteList = []; r.sites.forEach(c => TS.addKnownSite(r, c.site)); Object.values(r.entries).forEach(en => (en.blocks || []).forEach(b => TS.addKnownSite(r, b.site))); }
   // The boss calls the hospital jobsite "NCH": rename "Hôpital" / "hopital" everywhere (logged days, jobsite list, extras).
   renameSites(r, SITE_RENAMES);
@@ -709,6 +748,7 @@ function lockedChange(a, b) {
 }
 function toast(msg, canUndo) { $('#toastTxt').textContent = msg; $('#undo').hidden = !canUndo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
 function commit(next, msg, opts) {
+  const tkErr = typeof TK !== 'undefined' && TK.checkDay(next); if (tkErr) { toast(tkErr, false); return false; }
   const lk = !(opts && opts.force) && lockedChange(st, next);
   if (lk) { toast(`${TS.frWeekTitle(lk)} is locked — unlock it first.`, false); return false; }
   hist.push(st); if (hist.length > 40) hist.shift();
@@ -921,6 +961,7 @@ function dayHTML(d) {
     if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
     body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button></div>` : ''}</div>`).join('');
   }
+  if (e && e.kind === 'work' && c && !locked && typeof TK !== 'undefined') body += TK.row(date, c.paid, (e.blocks[0] || {}).site || TS.siteAt(st, date) || '');
   if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
   return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
 }
@@ -1528,6 +1569,7 @@ $('#langSel').addEventListener('change', ev => { const s = JSON.parse(JSON.strin
 
 /*BOSS*/
 /*XS*/
+/*TASKS*/
 /* ---------- tabs ---------- */
 const TABS = ['week', 'boss', 'bank', 'summary', 'crew', 'search', 'fact', 'pay', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', boss: 'Crew', fact: 'Billing', pay: 'Pay', search: 'Search', setup: 'Settings' };
 function showTab(t, push) {

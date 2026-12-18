@@ -314,7 +314,7 @@ const ACCT = (() => {
     S.unsubs.push(onSnapshot(doc(S.db, 'companies', COMPANY, 'public', 'info'), d => {
       const v = (d.exists() && d.data()) || {};
       S.emps = (v.employers || []).slice().sort((a, b) => a.localeCompare(b)); renderEmpChoices(); renderAcct();
-      S.coSites = Array.isArray(v.sites) ? v.sites : null;
+      S.coSites = Array.isArray(v.sites) ? v.sites : null; S.coClients = v.clients || {};
       syncCoSites();
     }, () => { renderAcct(); }));
   }
