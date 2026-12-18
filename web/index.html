@@ -481,11 +481,11 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 58</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 59</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
-    <label class="rule">Full day: add <span class="ri"><input id="rPm" readonly tabindex="-1"> min</span> for the afternoon break you skip</label>
+    <label class="rule">Afternoon break: add <span class="ri"><input id="rPm" readonly tabindex="-1"> min</span> only if it brings the day to 8 h paid (from Dec 20, 2026)</label>
     <label class="rule">Short day: start to finish (you’re asked about lunch)</label>
     <label class="rule">Morning break skipped: add 15 min</label>
     <div hidden><button class="btn small ghost" id="rReset" type="button">Back to 8h · 30 min · 15 min</button></div>
@@ -570,7 +570,10 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
 (function (root) {
 'use strict';
 const TZ = 'America/Toronto';
-const AM_BREAK = 15;   // morning break skipped
+const AM_BREAK = 15;
+/* Afternoon break rule (NÏVA's own rule, not a CCQ minimum): from this date, the paid pm break is added only when
+   elapsed − lunch is at least 8 h − break, so the day reaches 8 h paid with it. Earlier days keep the old rule. */
+const PM_RULE_FROM = '2026-12-20', PM_TARGET = 8 * 60;   // morning break skipped
 const DEFAULT_RULES = { fullDayMin: 8 * 60, lunch: 30, pmBreak: 15 };   // editable in Settings
 const numOr = (v, d) => (v === '' || v == null || isNaN(+v)) ? d : +v;
 function rulesOf(st) { const r = (st && st.settings && st.settings.rules) || {}; return { fullDayMin: numOr(r.fullDayMin, DEFAULT_RULES.fullDayMin), lunch: numOr(r.lunch, DEFAULT_RULES.lunch), pmBreak: numOr(r.pmBreak, DEFAULT_RULES.pmBreak) }; }
@@ -963,7 +966,8 @@ function calcDay(e, date, prior, target, R) {
   else if (lunch.mode === 'minutes') lunchMin = lunch.minutes;
   else if (lunch.mode === 'times') lunchMin = lunch.end - lunch.start;
   else lunchMin = full ? R.lunch : 0;
-  if (e.pmBreak === 'yes') pm = R.pmBreak; else if (e.pmBreak === 'no') pm = 0; else pm = full ? R.pmBreak : 0;
+  if (e.pmBreak === 'yes') pm = R.pmBreak; else if (e.pmBreak === 'no') pm = 0; else if (date >= PM_RULE_FROM) pm = R.pmBreak && elapsed - lunchMin >= PM_TARGET - R.pmBreak ? R.pmBreak : 0;
+  else pm = full ? R.pmBreak : 0;
   if (full && !given && hasGap) flags.push('gap');
 
   // allocate lunch to blocks
@@ -1032,6 +1036,10 @@ function projectFinish(st, today, start) {
       || { f: Math.max(full, start + R.fullDayMin), r: 'full day' };
     out.alt = { finish: alt.f, rule: alt.r };
   } else { out.finish = full; out.rule = 'full day'; }
+  // Check each suggestion against the real day rules (the pm break threshold can make a finish time a bit short).
+  const lunchFor = r => /no lunch/.test(r) ? { mode: 'none' } : /short day with/.test(r) ? { mode: 'minutes', minutes: R.lunch } : { mode: 'default' };
+  const settle = (f, r) => { for (let x = f; x < f + 240; x++) { const c = calcDay({ kind: 'work', blocks: [{ start, end: x }], lunch: lunchFor(r), pmBreak: 'auto' }, today, 0, Infinity, R); if (c && c.paid >= need) return x; } return f; };
+  out.finish = settle(out.finish, out.rule); if (out.alt) out.alt.finish = settle(out.alt.finish, out.alt.rule);
   if (out.finish >= 24 * 60) out.notes.push('That’s past midnight — target can’t be reached today.');
   return out;
 }
@@ -1509,7 +1517,7 @@ function crewPayroll(st, sun, team) {
   }
   return xlsx([{ name: 'Résumé', widths: [16, 22, 18, 16, 12, 20, 11, 34], rows: sum }, { name: 'Détail', widths: [16, 22, 12, 11, 8, 8, 22, 9, 28], rows: det }]);
 }
-const TS = { weekFile, crewKey, readWeekFile, crewAdd, crewWeek, crewWeeks, crewExtrasText, crewPayroll, xlsx, VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+const TS = { PM_RULE_FROM, weekFile, crewKey, readWeekFile, crewAdd, crewWeek, crewWeeks, crewExtrasText, crewPayroll, xlsx, VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);
 
@@ -1545,7 +1553,7 @@ const I18N = (() => {
     'Weekly summary (French)': 'Résumé de la semaine', 'French weekly summary': 'Résumé de la semaine', 'Copy': 'Copier', 'Send': 'Envoyer', 'Send to boss': 'Envoyer au boss',
     'Jobsite, billed to, extra, date…': 'Chantier, extra, date…', 'Nothing found.': 'Rien trouvé.',
     'How hours are calculated': 'Calcul des heures', 'A day is a': 'Une journée est une', 'full day': 'journée complète', 'when it’s at least': 'quand elle dure au moins',
-    'long, start to finish': 'du début à la fin', 'Full day: remove': 'Journée complète : enlever', 'for lunch': 'pour le dîner', 'Full day: add': 'Journée complète : ajouter',
+    'long, start to finish': 'du début à la fin', 'Full day: remove': 'Journée complète : enlever', 'for lunch': 'pour le dîner', 'Full day: add': 'Journée complète : ajouter', 'Afternoon break: add': 'Pause de l’après-midi : ajouter', 'only if it brings the day to 8 h paid (from Dec 20, 2026)': 'seulement si elle porte la journée à 8 h payées (dès le 20 déc. 2026)',
     'for the afternoon break you skip': 'pour la pause de l’après-midi pas prise', 'min': 'min', 'Back to 8h · 30 min · 15 min': 'Revenir à 8h · 30 min · 15 min',
     'Holidays (fériés)': 'Jours fériés', 'Name': 'Nom', 'Add holiday': 'Ajouter le férié', 'Current jobsite (from today on)': 'Chantier actuel (à partir d’aujourd’hui)',
     'Track km to the jobsite and back': 'Calculer les km aller-retour au chantier', 'km one way': 'km aller', 'Km log for taxes': 'Registre des km pour les impôts', 'Year': 'Année', 'Copy km log': 'Copier le registre',
@@ -1741,7 +1749,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 58;
+const APP_VER = 59;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});

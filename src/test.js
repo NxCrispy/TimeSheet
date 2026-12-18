@@ -290,5 +290,26 @@ const runDec = () => { let s = TS.emptyState(); for (const l of ['mon 630-315', 
 
 { const e={kind:'work',blocks:[{start:390,end:945}],lunch:{mode:'default'},pmBreak:'auto'}; const f=x=>TS.calcDay(x,'2026-12-14',0,2400).paid;
   eq('full day 630-1545', f(e), 540); eq('skipped morning break +15', f({...e,noAmBreak:true}), 555); eq('skipped morning break + no lunch', f({...e,noAmBreak:true,lunch:{mode:'none'}}), 585); }
+
+// Afternoon break rule from 2026-12-20: +15 only when elapsed − lunch ≥ 7h45 (8 h paid with the break)
+{ const day = (end, lunch, date = '2026-12-21') => TS.calcDay({ kind: 'work', blocks: [{ start: 390, end }], lunch, pmBreak: 'auto' }, date, 0, 2400).paid / 60;
+  const L30 = { mode: 'minutes', minutes: 30 };
+  const table = [[780, 6], [810, 6.5], [840, 7], [855, 7.25], [870, 7.5], [885, 8], [900, 8.25], [915, 8.5], [945, 9]];
+  eq('PM rule table 6h30 start, 30-min lunch', table.map(([e]) => day(e, L30)), table.map(([, p]) => p));
+  eq('PM rule with default lunch: 14h30 → 7.5h, 14h45 → 8h, 15h15 → 8.5h', [day(870, { mode: 'default' }), day(885, { mode: 'default' }), day(915, { mode: 'default' })], [7.5, 8, 8.5]);
+  eq('PM rule: no lunch, 6h30–14h15 (7h45) → 8h', day(855, { mode: 'none' }), 8);
+  eq('PM rule: no lunch, 6h30–14h00 (7h30) → 7.5h', day(840, { mode: 'none' }), 7.5);
+  eq('Before 2026-12-20 unchanged: 6h30–14h30 → 7.75h', day(870, { mode: 'default' }, '2026-12-14'), 7.75);
+  eq('Explicit "no pm break" still wins', TS.calcDay({ kind: 'work', blocks: [{ start: 390, end: 945 }], lunch: { mode: 'default' }, pmBreak: 'no' }, '2026-12-21', 0, 2400).paid / 60, 8.75);
+  eq('Skipped morning break still +15 on top', TS.calcDay({ kind: 'work', blocks: [{ start: 390, end: 870 }], lunch: { mode: 'default' }, pmBreak: 'auto', noAmBreak: true }, '2026-12-21', 0, 2400).paid / 60, 7.75);
+  // finish-time helper gives a finish that really reaches the hours needed under the new rule
+  for (const [mon, want] of [[915, 480], [945, 465]]) {   // Mon 8.5h → need 8h; Mon 9h → need 7.75h (no exact finish with lunch)
+    const s2 = TS.emptyState(); s2.entries['2027-01-11'] = { kind: 'work', blocks: [{ start: 390, end: mon }], lunch: { mode: 'default' }, pmBreak: 'auto' };
+    const pf = TS.projectFinish(s2, '2027-01-12', 390), lf = r => /no lunch/.test(r) ? { mode: 'none' } : /short day with/.test(r) ? { mode: 'minutes', minutes: 30 } : { mode: 'default' };
+    const paid = (f, r) => TS.calcDay({ kind: 'work', blocks: [{ start: 390, end: f }], lunch: lf(r), pmBreak: 'auto' }, '2027-01-12', 0, 2400).paid;
+    eq(`Finish time reaches ${want / 60}h (new rule)`, [pf.need, paid(pf.finish, pf.rule) >= pf.need, !pf.alt || paid(pf.alt.finish, pf.alt.rule) >= pf.need], [want, true, true]);
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,10 @@
 (function (root) {
 'use strict';
 const TZ = 'America/Toronto';
-const AM_BREAK = 15;   // morning break skipped
+const AM_BREAK = 15;
+/* Afternoon break rule (NÏVA's own rule, not a CCQ minimum): from this date, the paid pm break is added only when
+   elapsed − lunch is at least 8 h − break, so the day reaches 8 h paid with it. Earlier days keep the old rule. */
+const PM_RULE_FROM = '2026-12-20', PM_TARGET = 8 * 60;   // morning break skipped
 const DEFAULT_RULES = { fullDayMin: 8 * 60, lunch: 30, pmBreak: 15 };   // editable in Settings
 const numOr = (v, d) => (v === '' || v == null || isNaN(+v)) ? d : +v;
 function rulesOf(st) { const r = (st && st.settings && st.settings.rules) || {}; return { fullDayMin: numOr(r.fullDayMin, DEFAULT_RULES.fullDayMin), lunch: numOr(r.lunch, DEFAULT_RULES.lunch), pmBreak: numOr(r.pmBreak, DEFAULT_RULES.pmBreak) }; }
@@ -395,7 +398,8 @@ function calcDay(e, date, prior, target, R) {
   else if (lunch.mode === 'minutes') lunchMin = lunch.minutes;
   else if (lunch.mode === 'times') lunchMin = lunch.end - lunch.start;
   else lunchMin = full ? R.lunch : 0;
-  if (e.pmBreak === 'yes') pm = R.pmBreak; else if (e.pmBreak === 'no') pm = 0; else pm = full ? R.pmBreak : 0;
+  if (e.pmBreak === 'yes') pm = R.pmBreak; else if (e.pmBreak === 'no') pm = 0; else if (date >= PM_RULE_FROM) pm = R.pmBreak && elapsed - lunchMin >= PM_TARGET - R.pmBreak ? R.pmBreak : 0;
+  else pm = full ? R.pmBreak : 0;
   if (full && !given && hasGap) flags.push('gap');
 
   // allocate lunch to blocks
@@ -464,6 +468,10 @@ function projectFinish(st, today, start) {
       || { f: Math.max(full, start + R.fullDayMin), r: 'full day' };
     out.alt = { finish: alt.f, rule: alt.r };
   } else { out.finish = full; out.rule = 'full day'; }
+  // Check each suggestion against the real day rules (the pm break threshold can make a finish time a bit short).
+  const lunchFor = r => /no lunch/.test(r) ? { mode: 'none' } : /short day with/.test(r) ? { mode: 'minutes', minutes: R.lunch } : { mode: 'default' };
+  const settle = (f, r) => { for (let x = f; x < f + 240; x++) { const c = calcDay({ kind: 'work', blocks: [{ start, end: x }], lunch: lunchFor(r), pmBreak: 'auto' }, today, 0, Infinity, R); if (c && c.paid >= need) return x; } return f; };
+  out.finish = settle(out.finish, out.rule); if (out.alt) out.alt.finish = settle(out.alt.finish, out.alt.rule);
   if (out.finish >= 24 * 60) out.notes.push('That’s past midnight — target can’t be reached today.');
   return out;
 }
@@ -941,6 +949,6 @@ function crewPayroll(st, sun, team) {
   }
   return xlsx([{ name: 'Résumé', widths: [16, 22, 18, 16, 12, 20, 11, 34], rows: sum }, { name: 'Détail', widths: [16, 22, 12, 11, 8, 8, 22, 9, 28], rows: det }]);
 }
-const TS = { weekFile, crewKey, readWeekFile, crewAdd, crewWeek, crewWeeks, crewExtrasText, crewPayroll, xlsx, VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
+const TS = { PM_RULE_FROM, weekFile, crewKey, readWeekFile, crewAdd, crewWeek, crewWeeks, crewExtrasText, crewPayroll, xlsx, VACATIONS, vacationOn, weekSites, usualDay, missingDays, weekBankUse, fillInfo, useBankForWeek, importText, applyImport, DEFAULT_FERIES, feriesOf, ferieOn, isHolidayWeek, weekHasFerie, bank, kmLog, kmLogText, search, rulesOf, DEFAULT_RULES, dayKm, weekKm, kmStr, clock, parseTimes, clockMin, prevWorkDay, copyDay, knownSites, addKnownSite, TZ, todayISO, nowMinutes, addDays, dow, weekStart, weekDates, hrs, fr, h24, frDate, enDate, frWeekTitle, parse, apply, emptyState, siteAt, setSite, calcDay, calcWeek, weekTarget, projectFinish, summary, extrasForWeek, groupExtras, extraTotal, weeksOver40, reminderDue, FLAG_TEXT, EN_DAYS, FR_DAYS };
 if (typeof module !== 'undefined' && module.exports) module.exports = TS; else root.TS = TS;
 })(this);

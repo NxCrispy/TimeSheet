@@ -30,7 +30,7 @@ const I18N = (() => {
     'Weekly summary (French)': 'Résumé de la semaine', 'French weekly summary': 'Résumé de la semaine', 'Copy': 'Copier', 'Send': 'Envoyer', 'Send to boss': 'Envoyer au boss',
     'Jobsite, billed to, extra, date…': 'Chantier, extra, date…', 'Nothing found.': 'Rien trouvé.',
     'How hours are calculated': 'Calcul des heures', 'A day is a': 'Une journée est une', 'full day': 'journée complète', 'when it’s at least': 'quand elle dure au moins',
-    'long, start to finish': 'du début à la fin', 'Full day: remove': 'Journée complète : enlever', 'for lunch': 'pour le dîner', 'Full day: add': 'Journée complète : ajouter',
+    'long, start to finish': 'du début à la fin', 'Full day: remove': 'Journée complète : enlever', 'for lunch': 'pour le dîner', 'Full day: add': 'Journée complète : ajouter', 'Afternoon break: add': 'Pause de l’après-midi : ajouter', 'only if it brings the day to 8 h paid (from Dec 20, 2026)': 'seulement si elle porte la journée à 8 h payées (dès le 20 déc. 2026)',
     'for the afternoon break you skip': 'pour la pause de l’après-midi pas prise', 'min': 'min', 'Back to 8h · 30 min · 15 min': 'Revenir à 8h · 30 min · 15 min',
     'Holidays (fériés)': 'Jours fériés', 'Name': 'Nom', 'Add holiday': 'Ajouter le férié', 'Current jobsite (from today on)': 'Chantier actuel (à partir d’aujourd’hui)',
     'Track km to the jobsite and back': 'Calculer les km aller-retour au chantier', 'km one way': 'km aller', 'Km log for taxes': 'Registre des km pour les impôts', 'Year': 'Année', 'Copy km log': 'Copier le registre',
