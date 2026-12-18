@@ -90,6 +90,9 @@ const BOSS = (() => {
   const tNorm = v => String(v || '').trim().toLowerCase().replace(/[h:.\s]/g, '');
   function edParse(p, date, ed) {
     if (ed.kind === 'off') return fixParse(p, date, 'congé'); if (ed.kind === 'rain') return fixParse(p, date, 'pluie');
+    if (ed.q != null && !B.edMore && ed.blocks.length < 2) { const q = String(ed.q).trim(); if (!q) return { entry: null };
+      const pr = fixParse(p, date, q + (ed.blocks[0] && ed.blocks[0].site ? ' ' + ed.blocks[0].site : '')); if (pr.error || !pr.entry) return pr;
+      const e = { ...pr.entry }; if (ed.nolunch) e.lunch = { ...(e.lunch || {}), mode: 'none' }; if (ed.nobreak) e.noAmBreak = true; else delete e.noAmBreak; return { entry: e }; }
     const bl = ed.blocks.filter(b => tNorm(b.s) || tNorm(b.e)); if (!bl.length) return { entry: null };
     if (bl.some(b => !tNorm(b.s) || !tNorm(b.e))) return { error: L('Enter the start and finish times.', 'Entrez l’heure de début et de fin.') };
     const pr = fixParse(p, date, bl.map(b => `${tNorm(b.s)}-${tNorm(b.e)}${b.site ? ' ' + b.site : ''}`).join(', ')); if (pr.error || !pr.entry) return pr;
@@ -97,14 +100,18 @@ const BOSS = (() => {
   function edHtml(p, date) {
     const ed = B.ed, pr = edParse(p, date, ed), sites = TS.knownSites(p.st), work = ed.kind === 'work', more = !!B.edMore || ed.blocks.length > 1 || ed.nolunch || ed.nobreak;
     const orig = ((B.fixOrig || {})[p.uid] || {})[date], first = e2(p.name.split(' ')[0]);
+    const quick = work && !more, b0 = ed.blocks[0] || {}, qv = ed.q != null ? ed.q : (b0.s && b0.e ? `${b0.s}-${b0.e}` : ''), u = quick ? TS.usualDay(p.st, date) : null;
     return `<div class="bedit"><b>${e2(dayLbl(date))}</b>
-      ${work ? ed.blocks.map((b, i) => `<div class="bedb"><label class="stack-l">${L('Started', 'Début')}<input data-bes="${i}" value="${e2(b.s)}" placeholder="6h30" autocomplete="off"></label><label class="stack-l">${L('Finished', 'Fin')}<input data-bee="${i}" value="${e2(b.e)}" placeholder="15h15" autocomplete="off"></label>
+      ${quick ? `<div class="sitepick"><label>${L('Jobsite', 'Chantier')}</label><select data-besite="0">${[...new Set([b0.site, ...sites])].filter(Boolean).map(x => `<option ${x === b0.site ? 'selected' : ''}>${e2(x)}</option>`).join('')}</select><button type="button" class="btn small ghost" data-bek="off">Congé</button></div>
+        <div class="bedq"><input data-beq="1" value="${e2(qv)}" placeholder="${L('Enter hours (ex. 630-315)', 'Heures (ex. 630-315)')}" aria-label="${L('Hours', 'Heures')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="btn vest" data-bedok="${date}" ${pr.error ? 'disabled' : ''}>${L('Save', 'Enregistrer')}</button></div>
+        ${u ? `<button type="button" class="btn small ghost usualbtn" data-beusual="${TS.fr(u.start)}-${TS.fr(u.end)}">${L('Usual day', 'Journée habituelle')} · ${TS.h24(u.start)}–${TS.h24(u.end)}</button>` : ''}`
+      : work ? ed.blocks.map((b, i) => `<div class="bedb"><label class="stack-l">${L('Started', 'Début')}<input data-bes="${i}" value="${e2(b.s)}" placeholder="6h30" autocomplete="off"></label><label class="stack-l">${L('Finished', 'Fin')}<input data-bee="${i}" value="${e2(b.e)}" placeholder="15h15" autocomplete="off"></label>
         ${more ? `<label class="stack-l">${L('Jobsite', 'Chantier')}<select data-besite="${i}">${[...new Set([b.site, ...sites])].filter(Boolean).map(x => `<option ${x === b.site ? 'selected' : ''}>${e2(x)}</option>`).join('')}</select></label>${ed.blocks.length > 1 ? `<button type="button" class="linkbtn" data-berm="${i}">${L('Remove this block', 'Retirer ce bloc')}</button>` : ''}` : ''}</div>`).join('')
         + (more ? `<label class="chk"><input type="checkbox" data-benl="1" ${ed.nolunch ? 'checked' : ''}> ${L('No lunch taken', 'Pas de dîner')}</label><label class="chk"><input type="checkbox" data-benb="1" ${ed.nobreak ? 'checked' : ''}> ${L('No morning break (+15 min)', 'Pas de pause du matin (+15 min)')}</label><div class="bar" style="margin:6px 0"><button type="button" class="btn ghost small" data-beadd="1">+ ${L('Add a block (split day)', 'Ajouter un bloc (journée séparée)')}</button></div>
           <div class="bedk"><button type="button" class="bx2" data-bek="off">${L('Day off', 'Congé')}</button><button type="button" class="bx2" data-bek="rain">${L('Rain', 'Pluie')}</button></div>` : '')
         : `<div class="hint" style="margin:6px 0">${ed.kind === 'rain' ? L('Rain day', 'Journée de pluie') : L('Day off', 'Congé')}</div><button type="button" class="btn ghost small" data-bek="work">${L('Change to a work day', 'Changer pour une journée de travail')}</button>`}
       <div class="bedpv ${pr.error ? 'err' : ''}" id="bedPv">${pr.error ? e2(pr.error) : e2(fixSummary(pr.entry, p, date))}</div>
-      <div class="bar bedbar"><button type="button" class="abig vestb" data-bedok="${date}" ${pr.error ? 'disabled' : ''}>${L('Save', 'Enregistrer')}</button><button type="button" class="btn ghost" data-bedx="1">${L('Cancel', 'Annuler')}</button>${work ? `<button type="button" class="btn ghost" data-besame="1">${L('Same as the day before', 'Comme la veille')}</button><button type="button" class="linkbtn" data-bemore="1">${more ? L('Fewer options', 'Moins d’options') : L('More options', 'Plus d’options')}</button>` : ''}</div>
+      <div class="bar bedbar">${quick ? '' : `<button type="button" class="abig vestb" data-bedok="${date}" ${pr.error ? 'disabled' : ''}>${L('Save', 'Enregistrer')}</button>`}<button type="button" class="btn ghost" data-bedx="1">${L('Cancel', 'Annuler')}</button>${work ? `<button type="button" class="btn ghost" data-besame="1">${L('Same as the day before', 'Comme la veille')}</button><button type="button" class="linkbtn" data-bemore="1">${more ? L('Fewer options', 'Moins d’options') : L('More options', 'Plus d’options')}</button>` : ''}</div>
       ${orig !== undefined ? `<button type="button" class="btn ghost" data-bereset="1" style="width:100%;margin-top:8px">↺ ${L(`Reset to what ${first} entered`, `Revenir à ce que ${first} a entré`)}</button>` : ''}
       <div class="hint" style="margin-top:6px">${L(`${first} is told when you save.`, `${first} est avisé quand vous enregistrez.`)}</div>
       <button type="button" class="btn ghost bedclr" data-beclr="1">${L('Clear this day', 'Effacer cette journée')}</button></div>`;
@@ -703,7 +710,7 @@ const BOSS = (() => {
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.bw != null) { B.wk = t.dataset.bw === '0' ? TS.weekStart(today) : TS.addDays(B.wk, 7 * +t.dataset.bw); if (B.wk > TS.weekStart(today)) B.wk = TS.weekStart(today); render(); window.scrollTo(0, 0); }
       else if (t.dataset.bm) { B.mode = t.dataset.bm; render(); }
-      else if (t.dataset.bed) { B.edit = t.dataset.bed; B.ed = null; render(); setTimeout(() => { const i = $b('[data-bes="0"]'); if (i) i.focus(); }, 50); }
+      else if (t.dataset.bed) { B.edit = t.dataset.bed; B.ed = null; render(); setTimeout(() => { const i = $b('[data-beq]') || $b('[data-bes="0"]'); if (i) i.focus(); }, 50); }
       else if (t.dataset.bkedit) { B.bankEdit = B.sel; render(); setTimeout(() => { const i = $b('#bkIn'); if (i) i.focus(); }, 50); }
       else if (t.dataset.bkx) { B.bankEdit = null; render(); }
       else if (t.dataset.bkok) {
@@ -723,6 +730,7 @@ const BOSS = (() => {
       else if (t.dataset.bedx) { B.edit = null; B.ed = null; B.edMore = false; render(); }
       else if (t.dataset.bemore) { B.edMore = !B.edMore; render(); }
       else if (t.dataset.bereset) { const p = crew().find(x => x.uid === B.sel), o = ((B.fixOrig || {})[p.uid] || {})[B.edit]; let e0 = null; try { e0 = JSON.parse(o); } catch (er) {} const tmp = { ...p, st: { ...p.st, entries: { ...p.st.entries } } }; if (e0) tmp.st.entries[B.edit] = e0; else delete tmp.st.entries[B.edit]; B.ed = edFrom(tmp, B.edit); render(); toast(L('Back to what the employee entered. Press Save to keep it.', 'Revenu à ce que l’employé a entré. Appuyez sur Enregistrer pour le garder.'), false); }
+      else if (t.dataset.beusual) { B.ed.q = t.dataset.beusual; render(); const ok = $b('[data-bedok]'); if (ok && !ok.disabled) ok.click(); }
       else if (t.dataset.bek) { B.ed.kind = t.dataset.bek; render(); }
       else if (t.dataset.beadd) { const l = B.ed.blocks[B.ed.blocks.length - 1] || {}; B.ed.blocks.push({ s: l.e || '', e: '', site: l.site || '' }); render(); }
       else if (t.dataset.berm != null) { B.ed.blocks.splice(+t.dataset.berm, 1); render(); }
@@ -750,10 +758,12 @@ const BOSS = (() => {
       }
     });
     const edSync = ev => { const d = ev.target.dataset; if (!B.ed) return false;
-      if (d.bes != null) B.ed.blocks[+d.bes].s = ev.target.value; else if (d.bee != null) B.ed.blocks[+d.bee].e = ev.target.value; else if (d.besite != null) B.ed.blocks[+d.besite].site = ev.target.value;
+      if (d.beq) { B.ed.q = ev.target.value; const p0 = crew().find(x => x.uid === B.sel), r0 = edParse(p0, B.edit, B.ed); if (r0.entry && r0.entry.kind === 'work' && r0.entry.blocks.length === 1) { const b = r0.entry.blocks[0]; Object.assign(B.ed.blocks[0], { s: tIn(b.start), e: tIn(b.end) }); } }
+      else if (d.bes != null) { B.ed.blocks[+d.bes].s = ev.target.value; B.ed.q = null; } else if (d.bee != null) { B.ed.blocks[+d.bee].e = ev.target.value; B.ed.q = null; } else if (d.besite != null) B.ed.blocks[+d.besite].site = ev.target.value;
       else if (d.benl) B.ed.nolunch = ev.target.checked; else if (d.benb) B.ed.nobreak = ev.target.checked; else return false;
       const p = crew().find(x => x.uid === B.sel), pr = edParse(p, B.edit, B.ed), pv = $b('#bedPv'), ok = $b('[data-bedok]');
       if (pv) { pv.textContent = pr.error || fixSummary(pr.entry, p, B.edit); pv.classList.toggle('err', !!pr.error); } if (ok) ok.disabled = !!pr.error; return true; };
+    $b('#bossCrew').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.beq) { ev.preventDefault(); const ok = $b('[data-bedok]'); if (ok && !ok.disabled) ok.click(); } });
     $b('#bossCrew').addEventListener('input', edSync);
     $b('#bossCrew').addEventListener('change', edSync);
     $b('#bossCrew').addEventListener('change', ev => {
