@@ -147,6 +147,26 @@ const BOSS = (() => {
   const MO = { fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
   const wkShort = sun => { const e = TS.addDays(sun, 6), m = MO[LANG === 'fr' ? 'fr' : 'en'], a = +sun.slice(8), b = +e.slice(8), ma = m[+sun.slice(5, 7) - 1], mb = m[+e.slice(5, 7) - 1]; return LANG === 'fr' ? (ma === mb ? `${a} au ${b} ${mb}` : `${a} ${ma} au ${b} ${mb}`) : (ma === mb ? `${ma} ${a} – ${b}` : `${ma} ${a} – ${mb} ${b}`); };
   const dayLbl = d => LANG === 'fr' ? TS.frDate(d) : TS.enDate(d);
+  const payTarget = () => { const w = TS.weekStart(today); return TS.dow(today) >= 5 ? w : TS.addDays(w, -7); };
+  // weeks sent to the accountant, shared by the bosses: office/paysent { weeks: { 'sun|company': { by, at } } }
+  const sentOf = sun => (B.sent || {})[`${sun}|${payEmp()}`] || null;
+  const dShort = at => new Date(at).toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { day: 'numeric', month: 'short' });
+  function sendChecks(sun) {
+    const out = [], s0 = sentOf(sun), tgt = payTarget(), started = Object.keys(B.sent || {}).some(k => k.endsWith('|' + payEmp()));
+    if (s0) out.push(L(`Already sent on ${dShort(s0.at)} by ${s0.by}.`, `Déjà envoyée le ${dShort(s0.at)} par ${s0.by}.`));
+    if (sun !== tgt) out.push(L(`Today, the week to send is normally ${wkShort(tgt)}.`, `Aujourd’hui, la semaine à envoyer est normalement celle du ${wkShort(tgt)}.`));
+    const prev = TS.addDays(sun, -7); if (started && !s0 && !sentOf(prev)) out.push(L(`The week of ${wkShort(prev)} was never sent.`, `La semaine du ${wkShort(prev)} n’a jamais été envoyée.`));
+    if (missingFor(sun).length) out.push(L('Some hours are missing.', 'Il manque des heures.'));
+    return out;
+  }
+  async function markSent(sun, on) {
+    const k = `${sun}|${payEmp()}`, v = on ? { by: (ACCT.state.member || {}).name || L('Boss', 'Boss'), at: Date.now() } : null;
+    B.sent = { ...(B.sent || {}), [k]: v }; if (!v) delete B.sent[k]; renderPay();
+    try { if (ACCT.state.db) await FB.setDoc(FB.doc(ACCT.state.db, 'companies', 'niva', 'office', 'paysent'), { weeks: { [k]: v || FB.deleteField() } }, { merge: true }); }
+    catch (e) { toast(L('Couldn’t save that the week was sent.', 'Impossible d’enregistrer l’envoi de la semaine.'), false); }
+  }
+  let sentSub = null;
+  function watchSent() { if (sentSub || !ACCT.state.db) return; sentSub = FB.onSnapshot(FB.doc(ACCT.state.db, 'companies', 'niva', 'office', 'paysent'), d => { B.sent = d.exists() ? (d.data().weeks || {}) : {}; renderPay(); }, () => {}); }
   const lastLocked = () => { let s = TS.weekStart(today); while (!lockOf(s)) s = TS.addDays(s, -7); return s; };
   const dblAll = () => (st.settings.dbl = st.settings.dbl || {});
   const dblOf = (uid, date) => ((st.settings.dbl || {})[uid] || {})[date] || 0;   // minutes paid double that day, -1 = whole day
@@ -321,8 +341,10 @@ const BOSS = (() => {
         <div class="bmailto"><label class="stack-l">${L('Name', 'Nom')}<input data-acct="acctName" value="${e2(acctName())}" placeholder="Stéphanie"></label><label class="stack-l">${L('Email', 'Courriel')}<input data-acct="acctEmail" type="email" inputmode="email" autocapitalize="off" value="${e2(acctEmail())}" placeholder="comptable@exemple.ca"></label></div>
         <p class="hint" style="margin:0">${L('Office hours: start 7h, lunch 12h–12h30, paid break included.', 'Heures de bureau : début 7h, dîner 12h–12h30, pause payée incluse.')}</p>
         ${miss.length ? `<div class="bmiss"><b>${L('Hours missing', 'Heures manquantes')}</b>${miss.map(m => `<div>${e2(m.name)} : ${e2(m.days)}</div>`).join('')}</div>` : ''}
+        <div class="bstrip ${sentOf(B.payWk) ? 'ok' : ''}"><b>${sentOf(B.payWk) ? '✓ ' + e2(L(`Sent ${dShort(sentOf(B.payWk).at)} · ${sentOf(B.payWk).by}`, `Envoyée le ${dShort(sentOf(B.payWk).at)} · ${sentOf(B.payWk).by}`)) : L('Not sent yet', 'Pas encore envoyée')}</b><button type="button" class="linkbtn" data-psent="${sentOf(B.payWk) ? 0 : 1}">${sentOf(B.payWk) ? L('Undo', 'Annuler') : L('Mark as sent', 'Marquer comme envoyée')}</button></div>
+        ${B.payWk !== payTarget() ? `<button type="button" class="linkbtn" data-pwgo="${payTarget()}" style="margin:-4px 0 4px">${L('Go to the week to send', 'Aller à la semaine à envoyer')} (${e2(wkShort(payTarget()))}) ›</button>` : ''}
         <pre class="bmail" data-noi18n>${e2(accountantEmail(B.payWk))}</pre>
-        ${B.mailAsk ? `<div class="bmiss"><b>${L('Some hours are missing. Send anyway?', 'Il manque des heures. Envoyer quand même?')}</b><div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-mailno="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-mail="${B.mailAsk}" data-mailok="1" style="flex:1">${B.mailAsk === 'copy' ? L('Copy anyway', 'Copier quand même') : L('Send anyway', 'Envoyer quand même')}</button></div></div>` : `<div class="bar" style="margin:0"><button type="button" class="abig vestb" data-mail="send" style="flex:1">${L('Send by email', 'Envoyer par courriel')}</button><button type="button" class="btn ghost" data-mail="copy">${L('Copy', 'Copier')}</button></div>`}
+        ${B.mailAsk ? `<div class="bmiss">${sendChecks(B.payWk).map(x => `<div>${e2(x)}</div>`).join('')}<b>${B.mailAsk === 'copy' ? L('Copy anyway?', 'Copier quand même?') : L('Send anyway?', 'Envoyer quand même?')}</b><div class="bar" style="margin:8px 0 0"><button type="button" class="btn ghost" data-mailno="1" style="flex:1">${L('Cancel', 'Annuler')}</button><button type="button" class="abig vestb" data-mail="${B.mailAsk}" data-mailok="1" style="flex:1">${B.mailAsk === 'copy' ? L('Copy anyway', 'Copier quand même') : L('Send anyway', 'Envoyer quand même')}</button></div></div>` : `<div class="bar" style="margin:0"><button type="button" class="abig vestb" data-mail="send" style="flex:1">${L('Send by email', 'Envoyer par courriel')}</button><button type="button" class="btn ghost" data-mail="copy">${L('Copy', 'Copier')}</button></div>`}
       </section>`;
   }
 
@@ -694,11 +716,11 @@ const BOSS = (() => {
   }
   function openFromSearch(uid, wk) { B.sel = uid; B.selWk = wk || null; showTab('boss', true); render(); }
 
-  function refresh() { if (!B.on) return; watchCrew(); render(); renderPay(); }
+  function refresh() { if (!B.on) return; watchCrew(); watchSent(); render(); renderPay(); }
   function setOn(on) {
     if (on === B.on) { if (on) refresh(); return; }
     B.on = on; document.body.classList.toggle('is-boss', on);
-    if (on) { B.wk = B.wk || TS.weekStart(today); B.payWk = B.payWk || lastLocked(); B.payYear = B.payYear || +today.slice(0, 4); if (!B.payMonth) { const y = +today.slice(0, 4), m = +today.slice(5, 7); B.payMonth = m === 1 ? [y - 1, 12] : [y, m - 1]; } refresh(); }
+    if (on) { B.wk = B.wk || TS.weekStart(today); B.payWk = B.payWk || payTarget(); B.payYear = B.payYear || +today.slice(0, 4); if (!B.payMonth) { const y = +today.slice(0, 4), m = +today.slice(5, 7); B.payMonth = m === 1 ? [y - 1, 12] : [y, m - 1]; } refresh(); }
     if (typeof XS !== 'undefined') { if (on) XS.start(); else XS.stop(); }
     else if (['boss', 'pay'].includes(document.body.dataset.tab)) showTab('week');
     $b('#demoRow').hidden = true;   // demo crew removed
@@ -786,13 +808,15 @@ const BOSS = (() => {
       else if (t.dataset.xv) { const k = t.dataset.xv; openView(k === 'acct' ? fileAccountantN() : k === 'real' ? fileRealN() : fileExtras(), k); }
       else if (t.dataset.am) { B.acctMode = t.dataset.am; if (B.acctMode === 'range' && !B.rFrom) { B.rTo = TS.addDays(B.payWk, 6); B.rFrom = TS.addDays(B.payWk, -21); } renderPay(); }
       else if (t.dataset.pe) { B.payEmp = t.dataset.pe; B.mailAsk = null; renderPay(); }
+      else if (t.dataset.pwgo) { B.payWk = t.dataset.pwgo; B.mailAsk = null; renderPay(); }
+      else if (t.dataset.psent) { markSent(B.payWk, t.dataset.psent === '1'); }
       else if (t.dataset.mailno) { B.mailAsk = null; renderPay(); }
       else if (t.dataset.mail) {
-        if (!t.dataset.mailok && missingFor(B.payWk).length) { B.mailAsk = t.dataset.mail; renderPay(); return; }
+        if (!t.dataset.mailok && sendChecks(B.payWk).length) { B.mailAsk = t.dataset.mail; renderPay(); return; }
         B.mailAsk = null; renderPay();
         const body = accountantEmail(B.payWk);
         if (t.dataset.mail === 'copy') { copyText(body); toast(L('Copied. Paste it in your email.', 'Copié. Collez-le dans votre courriel.'), false); return; }
-        const subj = semDu(B.payWk);
+        const subj = semDu(B.payWk); markSent(B.payWk, true);
         if (!(NATIVE && window.webkit.messageHandlers.mail && nativePost('mail', { to: acctEmail(), subject: subj, body }))) location.href = `mailto:${encodeURIComponent(acctEmail())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
       }
       else if (t.dataset.xl) {
