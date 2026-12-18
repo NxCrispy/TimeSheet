@@ -468,7 +468,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 53</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 54</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1727,7 +1727,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 53;
+const APP_VER = 54;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4040,7 +4040,7 @@ const XS = (() => {
     X.unsub.push(onSnapshot(expCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.exp = o; draw(); }, () => {}));
     X.unsub.push(onSnapshot(archCol(), q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data(); }); X.arch = o; autoLink(); draw(); }, () => {}));
     X.unsub.push(onSnapshot(notesRef(), d => { X.notes = (d.exists() && d.data()) || {}; draw(); }, () => {}));
-    X.unsub.push(onSnapshot(linksRef(), d => { X.links = (d.exists() && d.data()) || {}; autoLink(); draw(); }, () => {}));
+    X.unsub.push(onSnapshot(linksRef(), d => { X.links = (d.exists() && d.data()) || {}; X.linksLoaded = !d.metadata || !d.metadata.fromCache || d.exists(); autoLink(); draw(); }, () => {}));
     X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => d.data()).sort((a, b) => b.at - a.at); draw(); }, () => {}));
     X.unsub.push(onSnapshot(col(), q => { X.sheets = q.docs.map(d => ({ id: d.id, ...d.data() })); draw(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }, () => {}));
   }
@@ -4571,7 +4571,7 @@ function extraSheetSVG(d){
   const linksRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'people');
   function archPeople() { const m = {}; for (const w of Object.values(X.arch)) { for (const r of w.rows || []) { m[r.emp] = m[r.emp] || { min: 0, last: w.start }; m[r.emp].min += Math.round(r.h * 60); if (w.start > m[r.emp].last) m[r.emp].last = w.start; } for (const b of w.bank || []) { m[b.emp] = m[b.emp] || { min: 0, last: w.start }; } } return m; }
   async function autoLink() {   // someone from the old sheet joined the crew: give him his old weeks and his bank
-    if (!Object.keys(X.arch).length || typeof BOSS === 'undefined' || X.linking) return; X.linking = true;
+    if (!X.linksLoaded || !Object.keys(X.arch).length || typeof BOSS === 'undefined' || X.linking) return;   // wait for the saved links, or everyone gets linked again at each start X.linking = true;
     try { for (const name of Object.keys(archPeople())) { if (X.links[name]) continue; const p = matchCrew(name); if (!p || p.former || p.waiting) continue;
         X.links = { ...X.links, [name]: p.uid }; await F().setDoc(linksRef(), { [name]: p.uid }, { merge: true });
         const weeks = Object.values(X.arch).map(w => ({ sun: w.start, rows: (w.rows || []).filter(r => r.emp === name).map(r => ({ job: r.job, h: r.h })) })).filter(w => w.rows.length).sort((a, b) => a.sun < b.sun ? -1 : 1);
