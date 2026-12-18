@@ -382,7 +382,7 @@ function extraSheetSVG(d){
       for (const d of w.days) { if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue;
         const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—';
         jobs[canonJ(site)] = (jobs[canonJ(site)] || 0) + d.calc.paid;
-        if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set() }; cos[p.employer].min += d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); } }
+        if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set(), sites: new Set() }; cos[p.employer].min += d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); if (site !== '—') cos[p.employer].sites.add(canonJ(site)); } }
     }
     const aw = X.arch[sun];
     if (aw && !Object.keys(jobs).length) {   // nothing in the app that week: use the old sheet
@@ -1109,12 +1109,13 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     const sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st), ...crewL().flatMap(p => TS.knownSites(p.st || st))].map(canon).filter(realSite))].sort();
     /* correction d'un classement : on repart de la même pièce jointe */
     let old = null;
+    let preSub = null; if (fix && fix.startsWith('new:')) { preSub = fix.slice(4); fix = null; }
     if (fix) {
       const [kind, key] = [fix.slice(0, 3), fix.slice(4)];
       if (kind === 'exp') { const d = X.exp[key]; if (!d) return; old = { kind, key, d, img: d.img, name: d.fileName || 'Facture.jpg', type: d.fileType || 'image/jpeg' }; }
       else { const v = (X.bill.inv || {})[key]; if (!v || !v.file) return; const f = await F().getDoc(invFileRef(v.file.id)); if (!f.exists()) return; const fd = f.data(); old = { kind, key, d: v, img: fd.data, name: fd.name, type: fd.type, fileId: v.file.id }; }
     }
-    const sun0 = old && old.kind === 'inv' ? old.key.split('|')[0] : (X.wk || lastSun());
+    const sun0 = old && old.kind === 'inv' ? old.key.split('|')[0] : preSub ? preSub.slice(0, 10) : (X.wk || lastSun());
     UI.panel(fix ? 'Corriger le classement' : 'Ajouter une facture',
       (fix ? '' : '<div class="dx" id="picButtons"><button class="df" id="takePic">📷 Prendre une photo</button><button class="df" id="pickPic">Choisir une photo ou un fichier</button></div>') +
       '<input hidden type="file" accept="image/*" capture="environment" id="cameraPic"><input hidden type="file" accept="image/*,application/pdf" id="savedPic">' +
@@ -1236,6 +1237,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     el('wkPrev').onclick = () => moveWeek(-7); el('wkNext').onclick = () => moveWeek(7);
     el('taxEdit').onclick = () => { el('preBox').hidden = false; el('picPre').value = String(preTax(UI.dn(val('picTotal')))).replace('.', ','); refresh(); el('picPre').focus(); };
     el('picBody').oninput = el('picBody').onchange = refresh;
+    if (preSub) { el('picType').value = 'sub'; el('picWeek').value = TS.addDays(preSub.slice(0, 10), 1); refresh(); el('picCo').value = preSub.slice(11); }
     refresh();
     el('picSave').onclick = async () => {
       refresh(); if (el('picSave').disabled) return;
@@ -1250,7 +1252,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
           const co = val('picCo'), k = key(), prev = (X.bill.inv || {})[k];
           const id = old && old.fileId ? old.fileId : newId(), name = fname || ('Facture-' + week + '.jpg'), size = Math.round(img.length * .75);
           if (!(old && old.fileId)) await F().setDoc(invFileRef(id), { data: img, name, type: ftype, size, co, ...boss });
-          const entry = { ...boss, typeLabel: label(), photo: true, file: { id, name, size, type: ftype }, prev: prev && prev.file && !(old && old.key === k) ? [...(prev.prev || []), { ...prev.file, by: prev.by, at: prev.at }] : (prev && prev.prev) || [], hist };
+          const entry = { ...(prev ? { amt: prev.amt != null ? prev.amt : null, no: prev.no || '', note: prev.note || '' } : {}), ...boss, typeLabel: label(), photo: true, file: { id, name, size, type: ftype }, prev: prev && prev.file && !(old && old.key === k) ? [...(prev.prev || []), { ...prev.file, by: prev.by, at: prev.at }] : (prev && prev.prev) || [], hist };
           await F().setDoc(billRef(), { inv: { [k]: entry } }, { merge: true });
           X.bill.inv = { ...X.bill.inv, [k]: entry };
           if (old && old.kind === 'exp') { await F().deleteDoc(F().doc(expCol(), old.key)); const e2 = { ...X.exp }; delete e2[old.key]; X.exp = e2; }
@@ -1294,18 +1296,18 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       else if ((d.kind === 'client' || d.kind === 'both') && !sheetOf(e.key)) { st0 = ['bill', L('To bill', 'À refacturer')]; act = `<button type="button" class="linkbtn" data-expsheet="${esc(e.key)}">${L('Add to a sheet', 'Ajouter à une feuille')}</button>`; }
       else if (d.kind === 'me' || d.kind === 'both') st0 = ['pay', L('To pay back', 'À rembourser')];
       else st0 = ['ok', L('Filed', 'Classée')];
-      out.push({ grp: byBoss && photo ? 'buy' : 'emp', date: e.x.date, icon: photo ? '📷' : '🧾', who: byBoss ? (e.x.desc || '') : `${e.p.name} · ${e.x.desc || ''}`, what: photo ? [typeLabel(d), d.cat].filter(Boolean).join(' · ') : [L('Employee expense', 'Dépense d’employé'), d.cat].filter(Boolean).join(' · '), site: e.x.site || '—', amt: e.x.amt, st: st0, act: act || `<button type="button" class="linkbtn" data-hgo="exp:${esc(e.key)}">${L('Open', 'Ouvrir')}</button>`, todo: st0[0] === 'todo' });
+      out.push({ ho: 'exp:' + e.key, grp: byBoss && photo ? 'buy' : 'emp', date: e.x.date, icon: photo ? '📷' : '🧾', who: byBoss ? (e.x.desc || '') : `${e.p.name} · ${e.x.desc || ''}`, what: photo ? [typeLabel(d), d.cat].filter(Boolean).join(' · ') : [L('Employee expense', 'Dépense d’employé'), d.cat].filter(Boolean).join(' · '), site: e.x.site || '—', amt: e.x.amt, st: st0, act: act || `<button type="button" class="linkbtn" data-hgo="exp:${esc(e.key)}">${L('Open', 'Ouvrir')}</button>`, todo: st0[0] === 'todo' });
     }
     const suns = allSuns().filter(sn => sn <= TS.weekStart(today) && !weekData(sn).arch);
     for (const sn of suns) for (const [co, v] of Object.entries(weekJobs(sn).cos)) {
       const k = `${sn}|${co}`, x = (X.bill.inv || {})[k], sites = [...new Set((v.sites ? [...v.sites] : []))].join(', ');
-      if (x && x.file) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['ok', L('Received', 'Reçue')], act: `<button type="button" class="linkbtn" data-invopen="${esc(x.file.id)}">${L('Open', 'Ouvrir')}</button>` });
-      else if (!x && sn <= lastSun()) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['todo', L('To attach', 'À joindre')], act: `<button type="button" class="hact" data-invatt="${esc(k)}" data-co="${esc(co)}">${L('Attach', 'Joindre')}</button>`, todo: true });
-      else if (!x) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['wait', L('This week', 'Semaine en cours')], act: `<button type="button" class="linkbtn" data-invatt="${esc(k)}" data-co="${esc(co)}">${L('Attach', 'Joindre')}</button>` });
-      else if (x) out.push({ grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['ok', L('Received', 'Reçue')], act: '' });
+      if (x && x.file) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: x.amt != null && x.amt !== '' ? +x.amt : null, st: ['ok', L('Received', 'Reçue')], act: `<button type="button" class="linkbtn" data-invopen="${esc(x.file.id)}">${L('Open', 'Ouvrir')}</button>` });
+      else if (!x && sn <= lastSun()) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['todo', L('To attach', 'À joindre')], act: `<button type="button" class="hact" data-hnew="${esc(k)}">${L('Attach', 'Joindre')}</button>`, todo: true });
+      else if (!x) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['wait', L('This week', 'Semaine en cours')], act: `<button type="button" class="linkbtn" data-hnew="${esc(k)}">${L('Attach', 'Joindre')}</button>` });
+      else if (x) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: x.amt != null && x.amt !== '' ? +x.amt : null, st: ['ok', L('Received', 'Reçue')], act: '' });
     }
-    if (typeof TK !== 'undefined') for (const g of TK.groupsInfo()) out.push({ grp: 'task', date: g.date, icon: '👷', who: `${g.n} ${g.n > 1 ? L('tasks', 'tâches') : L('task', 'tâche')} · ${g.company}`, what: L('Tasks', 'Tâches') + ' · ' + hh(g.min) + (g.changed ? ' · ' + L('changed', 'modifiée') : ''), site: g.site, amt: null, st: ['todo', L('To confirm', 'À confirmer')], act: `<button type="button" class="hact" data-tkrev="${esc(g.key)}">${L('Confirm', 'Confirmer')}</button>`, todo: true });
-    for (const s of X.sheets) out.push({ grp: 'sheet', date: s.date || '', icon: '✎', who: `${L('Extra sheet', 'Feuille d’extra')} ${pad(s.no)}${clientName(s) ? ' · ' + clientName(s) : ''}`, what: (s.desc || '').slice(0, 60), site: s.site || '—', amt: totals(s).total, st: s.status === 'approved' ? ['ok', L('Approved', 'Approuvée')] : s.status === 'refused' ? ['no', L('Refused', 'Refusée')] : ['todo', L('To approve', 'À approuver')], act: `<button type="button" class="linkbtn" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`, todo: s.status === 'pending' });
+    if (typeof TK !== 'undefined') for (const g of TK.groupsInfo()) out.push({ ho: 'tk:' + g.key, grp: 'task', date: g.date, icon: '👷', who: `${g.n} ${g.n > 1 ? L('tasks', 'tâches') : L('task', 'tâche')} · ${g.company}`, what: L('Tasks', 'Tâches') + ' · ' + hh(g.min) + (g.changed ? ' · ' + L('changed', 'modifiée') : ''), site: g.site, amt: null, st: ['todo', L('To confirm', 'À confirmer')], act: `<button type="button" class="hact" data-tkrev="${esc(g.key)}">${L('Confirm', 'Confirmer')}</button>`, todo: true });
+    for (const s of X.sheets) out.push({ ho: 'sh:' + s.id, grp: 'sheet', date: s.date || '', icon: '✎', who: `${L('Extra sheet', 'Feuille d’extra')} ${pad(s.no)}${clientName(s) ? ' · ' + clientName(s) : ''}`, what: (s.desc || '').slice(0, 60), site: s.site || '—', amt: totals(s).total, st: s.status === 'approved' ? ['ok', L('Approved', 'Approuvée')] : s.status === 'refused' ? ['no', L('Refused', 'Refusée')] : ['todo', L('To approve', 'À approuver')], act: `<button type="button" class="linkbtn" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`, todo: s.status === 'pending' });
     return out.sort((a, b) => (b.todo - a.todo) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
   const wkShortT = sn => { const e = TS.addDays(sn, 6), m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
@@ -1316,7 +1318,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     const nbw = new Set(notBilled().map(x => x.sun)).size;
     const todo = [
       tk.length && ['👷', `${sum0(tk, g => g.n)} ${L('tasks to confirm', 'tâches à confirmer')}`, tk.map(g => `${g.company} · ${g.site}`).join(', '), `<button type="button" class="hact" data-tkrev="${esc(tk[0].key)}">${L('Confirm', 'Confirmer')}</button>`],
-      miss.length && ['📄', `${miss.length} ${L(miss.length > 1 ? 'subcontractor invoices to receive' : 'subcontractor invoice to receive', miss.length > 1 ? 'factures de sous-traitants à recevoir' : 'facture de sous-traitant à recevoir')}`, [...new Set(miss.map(m => m.co))].join(', '), `<button type="button" class="hact" data-invatt="${esc(miss[0].sn + '|' + miss[0].co)}" data-co="${esc(miss[0].co)}">${L('Attach', 'Joindre')}</button>`],
+      miss.length && ['📄', `${miss.length} ${L(miss.length > 1 ? 'subcontractor invoices to receive' : 'subcontractor invoice to receive', miss.length > 1 ? 'factures de sous-traitants à recevoir' : 'facture de sous-traitant à recevoir')}`, [...new Set(miss.map(m => m.co))].join(', '), `<button type="button" class="hact" data-hnew="${esc(miss[0].sn + '|' + miss[0].co)}">${L('Attach', 'Joindre')}</button>`],
       ep.length && ['🧾', `${ep.length} ${L(ep.length > 1 ? 'employee expenses to approve' : 'employee expense to approve', ep.length > 1 ? 'dépenses d’employés à approuver' : 'dépense d’employé à approuver')}`, ep.slice(0, 3).map(e => `${e.p.name} · ${money(e.x.amt)}`).join(', '), `<button type="button" class="hact" data-hgo="exp:${esc(ep[0].key)}">${L('Check', 'Vérifier')}</button>`],
       sp && ['✎', `${sp} ${L(sp > 1 ? 'extra sheets to approve' : 'extra sheet to approve', sp > 1 ? 'feuilles d’extra à approuver' : 'feuille d’extra à approuver')}`, '', `<button type="button" class="hact" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`],
       w && ['✎', `${w} ${L(w > 1 ? 'extras to put on a sheet' : 'extra to put on a sheet', w > 1 ? 'extras à mettre sur une feuille' : 'extra à mettre sur une feuille')}`, '', `<button type="button" class="linkbtn" data-ovgo="xs">${L('Prepare', 'Préparer')}</button>`],
@@ -1339,9 +1341,47 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       <div class="hfil"><input type="search" id="hq" value="${esc(X.hq || '')}" placeholder="${L('Search: supplier, jobsite, amount, employee…', 'Rechercher : fournisseur, chantier, montant, employé…')}"><div class="hchips">${chip('all', L('All', 'Tout'))}${chip('todo', L('To do', 'À traiter'))}${chip('buy', L('Purchases', 'Achats'))}${chip('sub', L('Subcontractors', 'Sous-traitants'))}${chip('emp', L('Employee expenses', 'Dépenses d’employés'))}${chip('sheet', L('Extra sheets', 'Feuilles d’extra'))}${chip('task', L('Tasks', 'Tâches'))}
         <select data-hsite="1"><option value="">${L('All jobsites', 'Tous les chantiers')}</option>${sites.map(x => `<option ${x === site ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><select data-hper="1">${[['1m', L('Last month', 'Dernier mois')], ['3m', L('Last 3 months', '3 derniers mois')], ['all', L('Everything', 'Tout')]].map(([k, n]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
       <div class="htab"><div class="hrow hhead"><span></span><span>${L('Date', 'Date')}</span><span>${L('Supplier / what', 'Fournisseur / quoi')}</span><span>${L('Type · category', 'Type · catégorie')}</span><span>${L('Jobsite', 'Chantier')}</span><span class="r">${L('Amount', 'Montant')}</span><span>${L('Status', 'Statut')}</span><span></span></div>
-      ${shown.map(d => `<div class="hrow" data-hs="${esc([d.who, d.what, d.site, d.amt != null ? money(d.amt) : '', d.st[1], dShortT(d.date)].join(' ').toLowerCase())}"><span class="hic">${d.icon}</span><span class="hd">${esc(dShortT(d.date))}</span><span class="hw"><b>${esc(d.who)}</b></span><span class="hint">${esc(d.what)}</span><span>${esc(d.site)}</span><span class="r">${d.amt != null && d.amt !== '' ? money(d.amt) : '—'}</span><span><span class="hst hs-${d.st[0]}">${esc(d.st[1])}</span></span><span class="ha">${d.act || ''}</span></div>`).join('') || `<p class="hint" style="padding:12px">${L('Nothing here.', 'Rien ici.')}</p>`}</div>`;
+      ${shown.map(d => `<div class="hrow" data-ho="${esc(d.ho || '')}" data-hs="${esc([d.who, d.what, d.site, d.amt != null ? money(d.amt) : '', d.st[1], dShortT(d.date)].join(' ').toLowerCase())}"><span class="hic">${d.icon}</span><span class="hd">${esc(dShortT(d.date))}</span><span class="hw"><b>${esc(d.who)}</b></span><span class="hint">${esc(d.what)}</span><span>${esc(d.site)}</span><span class="r">${d.amt != null && d.amt !== '' ? money(d.amt) : '—'}</span><span><span class="hst hs-${d.st[0]}">${esc(d.st[1])}</span></span><span class="ha">${d.act || ''}</span></div>`).join('') || `<p class="hint" style="padding:12px">${L('Nothing here.', 'Rien ici.')}</p>`}</div>`;
   }
   const sum0 = (a, f) => a.reduce((v, x) => v + f(x), 0);
+  async function openDoc(ho) {
+    const i = ho.indexOf(':'), kind = ho.slice(0, i), key = ho.slice(i + 1);
+    if (kind === 'exp') { const d = X.exp[key]; if (d && d.byBoss && d.photo) return addPhoto('exp:' + key); X.tab = 'exp'; X.tool = null; drawTab(); return flash(`[data-expkey="${key}"]`); }
+    if (kind === 'tk' && typeof TK !== 'undefined') return TK.review(key);
+    if (kind === 'sh') { const sh = X.sheets.find(x => x.id === key); if (sh) edit(sh); return; }
+    if (kind === 'inv') return invPanel(key);
+  }
+  /* one subcontractor invoice: file, amount, invoice number, note, replace, not received */
+  async function invPanel(k) {
+    const [sn, co] = [k.slice(0, 10), k.slice(11)], x = (X.bill.inv || {})[k] || null, f = x && x.file;
+    let prev = '';
+    if (f) { try { const d = await F().getDoc(invFileRef(f.id)); const v = d.exists() ? d.data() : null; prev = v && String(v.data).startsWith('data:image/') ? `<img src="${esc(v.data)}" alt="" style="width:100%;max-height:340px;object-fit:contain;background:#111;border-radius:12px">` : `<button type="button" class="df" id="ivOpen" style="width:100%">📄 ${esc(f.name)} · ${L('Open', 'Ouvrir')}</button>`; } catch (e) { prev = `<p class="derr">${L('Couldn’t load the file.', 'Impossible de charger la pièce.')}</p>`; } }
+    const sites = [...((weekJobs(sn).cos[co] || {}).sites || [])].join(', ');
+    UI.panel(esc(co), `<p class="dd">${L('Subcontractor', 'Sous-traitant')} · ${esc(TS.frWeekTitle(sn))}${sites ? ' · ' + esc(sites) : ''}</p>
+      ${prev || `<p class="dd">${x ? L('Marked received, no file attached.', 'Marquée reçue, sans pièce jointe.') : L('Not received yet.', 'Pas encore reçue.')}</p>`}
+      <div class="dx">${UI.field(L('Amount with taxes ($)', 'Montant avec taxes ($)'), 'ivAmt', x && x.amt != null ? String(x.amt).replace('.', ',') : '', 'inputmode="decimal"')}${UI.field(L('Invoice number', 'No de facture'), 'ivNo', x && x.no || '', 'maxlength="40"')}</div>
+      <label>${L('Note', 'Note')}<textarea id="ivNote" rows="2" maxlength="500">${esc(x && x.note || '')}</textarea></label>
+      ${x ? '' : `<label><input type="checkbox" id="ivRec"> ${L('Received without a file (by mail, on paper…)', 'Reçue sans pièce jointe (par la poste, sur papier…)')}</label>`}
+      <div class="derr" id="ivErr"></div>
+      <button type="button" class="dk" id="ivSave">${L('Save', 'Enregistrer')}</button>
+      <div class="dx" style="margin-top:8px"><button type="button" class="df" id="ivFile">${f ? L('Replace the file', 'Remplacer la pièce') : '📷 ' + L('Attach the invoice', 'Joindre la facture')}</button>${x && x.photo ? `<button type="button" class="df" id="ivFix">${L('Fix the classification', 'Corriger le classement')}</button>` : ''}${x ? `<button type="button" class="dlink" id="ivDel">${L('Mark as not received', 'Marquer comme non reçue')}</button>` : ''}</div>`);
+    const el = id => UI.dm.querySelector('#' + id);
+    if (el('ivOpen')) el('ivOpen').onclick = () => openInvFile(f.id);
+    el('ivFile').onclick = () => { UI.close(); f ? askReplace(k, co) : addPhoto('new:' + k); };
+    if (el('ivFix')) el('ivFix').onclick = () => { UI.close(); addPhoto('inv:' + k); };
+    if (el('ivDel')) el('ivDel').onclick = async () => { if (!confirm(L('Mark this invoice as not received? The file stays in the history.', 'Marquer cette facture comme non reçue? La pièce reste dans l’historique.'))) return;
+      try { await F().setDoc(billRef(), { inv: { [k]: null } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: null }; log(`${L('Not received', 'Non reçue')} · ${co} · ${TS.frWeekTitle(sn)}`); UI.close(); drawTab(); } catch (e) { el('ivErr').textContent = L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'); } };
+    el('ivSave').onclick = async () => {
+      const raw = el('ivAmt').value.trim(), amt = raw ? UI.dn(raw) : null;
+      if (raw && !(amt >= 0)) { el('ivErr').textContent = L('Invalid amount.', 'Montant invalide.'); return; }
+      if (!x && !el('ivRec').checked && !raw && !el('ivNo').value.trim() && !el('ivNote').value.trim()) { UI.close(); return; }
+      const u = me(), v = { ...(x || { by: u.name, at: Date.now() }), amt, no: el('ivNo').value.trim(), note: el('ivNote').value.trim() };
+      if (!x && !el('ivRec').checked) { el('ivErr').textContent = L('Check “Received” or attach the invoice first.', 'Cochez « Reçue » ou joignez d’abord la facture.'); return; }
+      el('ivSave').disabled = true;
+      try { await F().setDoc(billRef(), { inv: { [k]: v } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: v }; log(`${L('Subcontractor invoice', 'Facture de sous-traitant')} · ${co} · ${TS.frWeekTitle(sn)}${amt != null ? ' · ' + money(amt) : ''}`); UI.close(); drawTab(); toast(L('Saved.', 'Enregistré.'), false); }
+      catch (e) { el('ivSave').disabled = false; el('ivErr').textContent = L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'); }
+    };
+  }
   function homeFilter() { const q = String(X.hq || '').toLowerCase().trim(); document.querySelectorAll('#factPanel .hrow[data-hs]').forEach(r => { r.hidden = !!q && !q.split(/\s+/).every(w => r.dataset.hs.includes(w)); }); }
   function overviewHtml() {
     wdCache = null;
@@ -1406,6 +1446,8 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   function onTabInput(ev) { if (ev.target.id === 'hq') { X.hq = ev.target.value; homeFilter(); return; } const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
   async function onTab(ev) {
     if (ev.target.closest('[data-photoadd]')) return addPhoto();
+    { const ho = ev.target.closest('.hrow[data-ho]'); if (ho && ho.dataset.ho && !ev.target.closest('button,a,input,select,img')) return openDoc(ho.dataset.ho); }
+    { const hn = ev.target.closest('[data-hnew]'); if (hn) return addPhoto('new:' + hn.dataset.hnew); }
     { const hf = ev.target.closest('[data-hf]'); if (hf) { X.hf = hf.dataset.hf; drawTab(); return; } }
     { const hg = ev.target.closest('[data-hgo]'); if (hg) { const key = hg.dataset.hgo.slice(4); X.tab = 'exp'; X.tool = null; drawTab(); flash(`[data-expkey="${key}"]`); return; } }
     { const pf = ev.target.closest('[data-picfix]'); if (pf) return addPhoto(pf.dataset.picfix); }

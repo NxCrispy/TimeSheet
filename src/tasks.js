@@ -274,5 +274,5 @@ const TK = (() => {
   /* for the Billing home: groups waiting for the boss, and amounts ready to bill per client */
   const groupsInfo = () => groups().map(([k, a]) => ({ key: k, company: a[0].company, site: a[0].site, n: a.length, min: sum(a, t => t.min), date: a.map(t => t.date).sort().pop(), changed: a.some(changed) }));
   const toBill = () => { const m = {}; for (const t of billable()) { const k = t.client; (m[k] = m[k] || { client: k, sites: new Set(), amt: 0 }).amt += cents(t.rate * t.min / 60); m[k].sites.add(t.site); } return Object.values(m); };
-  return { groupsInfo, toBill, row, tags, section, weekBtn, sync, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
+  return { review, groupsInfo, toBill, row, tags, section, weekBtn, sync, checkDay, watch, card, pendingCount: () => pending().length, assignedMin, publishClients, types: () => S.lists.types, cats: () => S.lists.cats, saveLists: v => save('lists', v), ledger };
 })();
