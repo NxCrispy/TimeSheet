@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberPath(c) { return /databases/$(database)/documents/companies/$(c)/members/$(request.auth.uid); }
+    function isBoss(c) { return signedIn() && exists(memberPath(c)) && get(memberPath(c)).data.role == 'boss'; }
+    function isMember(c) { return signedIn() && exists(memberPath(c)) && get(memberPath(c)).data.role in ['boss', 'worker']; }
+    function isOwner(c) { return signedIn() && get(/databases/$(database)/documents/companies/$(c)).data.ownerUid == request.auth.uid; }
+    function company(c) { return get(/databases/$(database)/documents/companies/$(c)).data; }
+    // One-time invite code from the boss: it must be for this company, unused before, and marked used by this person in the same save.
+    function inviteOk(c) { return signedIn() && request.resource.data.get('invite', null) is string
+      && get(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.companyId == c
+      && get(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.get('once', false) == true
+      && get(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.get('usedBy', null) == null
+      && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.usedBy == request.auth.uid; }
+    function invitedBoss(c) { return signedIn() && company(c).get('handover', null) != null
+      && company(c).handover.to == request.auth.uid && request.time.toMillis() < company(c).handover.expires; }
+
+    match /users/{uid}/{rest=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && (isBoss(request.resource.data.companyId) || isOwner(request.resource.data.companyId));
+      allow update: if signedIn() && resource.data.get('once', false) == true && resource.data.get('usedBy', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid;
+      allow delete: if isBoss(resource.data.companyId);
+    }
+    match /companies/{c} {
+      allow read: if isMember(c);
+      allow create: if signedIn() && c == 'niva'
+        && request.auth.token.email == 'john.crawford89634@gmail.com'
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isBoss(c)
+        || (invitedBoss(c) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handover', 'ownerUid', 'lastHandover'])
+            && !('handover' in request.resource.data)
+            && (request.resource.data.ownerUid == resource.data.ownerUid || request.resource.data.ownerUid == request.auth.uid));
+      // Subcontractor company list: anyone signed in can read it (to pick when joining); only the boss changes it.
+      match /public/{d} {
+        allow read: if signedIn();
+        allow write: if isBoss(c);
+      }
+      // The office: extra sheets, job and client info. Bosses only.
+      match /office/{rest=**} {
+        allow read, write: if isBoss(c);
+      }
+      match /members/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isBoss(c));
+        allow create: if signedIn() && request.auth.uid == uid
+          && (request.resource.data.role == 'pending' || (request.resource.data.role == 'boss' && isOwner(c)) || (request.resource.data.role == 'worker' && inviteOk(c)));
+        allow update: if isBoss(c)
+          || (request.auth.uid == uid && (request.resource.data.role == resource.data.role || request.resource.data.role in ['pending', 'left']))
+          || (request.auth.uid == uid && request.resource.data.role == 'boss' && invitedBoss(c))
+          || (request.auth.uid == uid && request.resource.data.role == 'worker' && resource.data.role in ['pending', 'left', 'archived'] && inviteOk(c))
+          || (invitedBoss(c) && uid == company(c).handover.from && company(c).handover.keep == false && request.resource.data.role == 'worker');
+        allow delete: if isBoss(c);
+        match /state/{doc} {
+          allow read: if signedIn() && (request.auth.uid == uid || isBoss(c));
+          allow write: if signedIn() && request.auth.uid == uid && isMember(c);
+        }
+        // Receipt photos for expenses: the worker sends them, the boss reads them.
+        match /receipts/{id} {
+          allow read: if signedIn() && (request.auth.uid == uid || isBoss(c));
+          allow write: if signedIn() && request.auth.uid == uid && isMember(c);
+        }
+        // Hours the boss corrected: the boss writes them, the worker reads them and removes them once applied.
+        match /fixes/{date} {
+          allow read: if signedIn() && (request.auth.uid == uid || isBoss(c));
+          allow create, update: if isBoss(c);
+          allow delete: if signedIn() && (request.auth.uid == uid || isBoss(c));
+        }
+      }
+    }
+  }
+}

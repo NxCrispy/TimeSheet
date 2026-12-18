@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carpenter timesheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, fast, jobsite-practical — a tool used with one thumb at the truck.
+   IDEA: a hi-vis time card: orange vest band on top, a pencil-ruled week card under it.
+   PICTURE: the working tool itself — the week tally meter and the quick-entry line.
+   COLOUR and TYPE: hi-vis orange band, white card, graphite ink; Barlow Condensed numerals + Barlow.
+   LAYOUT: one column, 720px max; tally → entry → finish time → week → extras → summary → settings. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f2ef,#121315);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#17191c,#ecebe7);
+  --mute:light-dark(#5d6168,#a3a7ad);--line:light-dark(#e3e1dc,#2e3135);--vest:#ff6414;--vink:#16120e;
+  --warn:light-dark(#9a3a00,#ffb27f);--warnbg:light-dark(#fff1e8,#2b1d14);--ok:light-dark(#1d6b3a,#7fd6a0);
+  --field:light-dark(#fff,#15171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.num,h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+header{background:var(--vest);color:var(--vink);padding:max(12px, env(safe-area-inset-top)) 0 16px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.weeknav{display:flex;align-items:center;gap:6px;margin-top:6px}
+.weeknav h1{flex:1;margin:0;font-size:22px;line-height:1.1;text-align:center;text-wrap:balance}
+.weeknav button{background:rgba(0,0,0,.12);color:var(--vink);border:0;border-radius:10px;width:44px;height:44px;font-size:24px;cursor:pointer}
+.tally{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 14px;margin-top:8px}
+.big{font-size:clamp(60px,17vw,92px);line-height:.9;font-weight:700}
+.big small{font-size:.5em;margin-left:2px;font-weight:700}
+.tmeta{padding-bottom:6px;font-size:15px;font-weight:500;flex:1 1 150px}
+.tmeta b{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:20px}
+.meter{height:12px;background:rgba(0,0,0,.18);border-radius:6px;margin-top:10px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;background:var(--vink);border-radius:6px;transition:width .4s}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.chk input{width:20px;height:20px;accent-color:var(--vink)}
+.lockbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font-weight:600}
+.lockbar .btn{background:var(--vink);color:#fff;min-height:36px}
+body[data-tab=bank] .lockbar,body[data-tab=crew] .lockbar,body[data-tab=boss] .lockbar,body[data-tab=pay] .lockbar,body[data-tab=fact] .lockbar,body[data-tab=search] .lockbar,body[data-tab=setup] .lockbar{display:none!important}
+.reminder{margin-top:10px;background:var(--vink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
+main{padding:14px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:22px;line-height:1.1;font-weight:700}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--vest);outline-offset:1px}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{min-height:36px;padding:0 12px;font-size:15px}
+.btn.vest{background:var(--vest);color:var(--vink)}
+#qform{display:flex;gap:8px;margin-top:8px}#q{flex:1;font-size:18px}
+.pv{margin-top:10px;font-size:15px}
+.sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
+.sitepick select{flex:1}
+.daypick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.daypick button{min-height:40px;border:1.5px solid var(--line);background:transparent;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute);cursor:pointer;padding:0}
+.daypick button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pv div{padding:6px 0;border-top:1px dashed var(--line)}
+.pv .num{font-size:19px}
+.err{color:var(--warn);font-weight:600}
+.msg{margin-top:8px;font-size:14px;color:var(--ok);font-weight:600}
+.rules-ro .ri input{border:0;background:transparent;width:2.6em;padding:0;text-align:center;font-weight:700;pointer-events:none;min-height:0;box-shadow:none}.rules-ro .ri{display:inline}.rules-ro .rule{margin:6px 0}
+details.fold>summary{list-style:none;color:var(--ink);display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;cursor:pointer;min-height:28px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'›';font-size:26px;font-weight:400;color:#999;transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(90deg)}
+details.fold>.fbody{margin-top:12px;display:grid;gap:10px}
+[data-panel=setup] .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:18px 4px 6px}
+.acctonly{display:none}body.acct-on .acctonly{display:block}body.acct-on section.acctonly{display:grid}
+#acct{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto}
+body.acct-open{overflow:hidden}
+.ascr{min-height:100%;display:flex;flex-direction:column}
+.atop{background:var(--vest);color:var(--vink);padding:calc(env(safe-area-inset-top) + 40px) 22px 24px}.atop .k{font-weight:700;font-size:14px}.atop h1{margin:6px 0 0;font-size:32px;line-height:1.08}
+.abody{padding:18px;display:grid;gap:14px}
+.abig{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;min-height:54px;font-size:18px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;cursor:pointer}
+.abig.apple{background:#000;color:#fff;border-color:#000}.abig.vestb{background:var(--vest);color:var(--vink);border-color:var(--vest)}.abig:disabled{opacity:.5}
+.codein{font-size:24px!important;letter-spacing:.3em;text-transform:uppercase;font-weight:700;text-align:center}
+.apill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}.arow>div,.arow>span:first-child{min-width:0;flex:1}#acctCard .arow>b{flex-shrink:1;min-width:0;text-align:right}#acctCard .arow>b.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#acctCard .arow>span:first-child{flex:0 0 auto}.arow>b,.arow>span:last-child{flex-shrink:0}.arow:first-child{border-top:0}
+.acode{display:flex;gap:8px;justify-content:center}.acode span{width:44px;height:56px;border:1.5px solid var(--vest);border-radius:10px;background:var(--field);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+.rowbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:4px 0;font-size:18px;color:var(--ink);cursor:pointer;text-align:left}.rowbtn b{flex:1}.rowbtn .chev{font-size:26px;color:#999}
+.crewb{background:var(--vest);color:var(--vink);border-radius:99px;font-size:13px;font-weight:700;padding:1px 8px}
+.crewcard{max-height:85vh;overflow:auto;width:100%}
+#crewSheet .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 0 2px}
+.bossonly{display:none!important}body.is-boss .tabs .bossonly{display:block!important}
+body.is-boss .tabs [data-tab=bank],body.is-boss .tabs [data-tab=summary],body.is-boss .tabs [data-tab=crew]{display:none!important}
+body[data-tab=boss] [data-panel=boss],body[data-tab=pay] [data-panel=pay],body[data-tab=fact] [data-panel=fact]{display:block}
+body.is-boss .tabs [data-tab=search]{display:none!important}
+.hsearch{display:none;background:none;border:0;font-size:20px;padding:0 4px;cursor:pointer;color:inherit;line-height:1}body.is-boss .hsearch{display:inline-block}
+.tabs [data-tab=fact]{position:relative}.tabs .tbadge{position:absolute;top:5px;right:4px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.factp{max-width:1000px;margin:0 auto}
+#bossCrew .grp,#bossPay .grp{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#777;margin:16px 4px 6px}
+.bwk{display:flex;align-items:center;gap:10px;margin:4px 0 4px}.bwk>div{flex:1;text-align:center}.bwk b{font-size:17px}
+.bnav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:24px;color:var(--ink);cursor:pointer}.bnav:disabled{opacity:.3}
+.bseg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin:12px 0}.bseg button{flex:1;border:0;background:none;border-radius:9px;min-height:38px;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}.bseg button.on{background:var(--card);color:var(--ink)}
+.bper{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+section.card>.arow:first-child{border-top:0}
+.bbar{height:6px;background:var(--line);border-radius:3px;margin-top:5px;width:84px}.bbar i{display:block;height:6px;border-radius:3px;background:var(--ink)}
+.bwarn{color:var(--warn)}.bplus{color:var(--ok)}.bminus{color:var(--warn)}
+.bdemo{font-size:11px;font-weight:700;background:var(--line);color:var(--mute);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.bx2row{display:flex;align-items:center;gap:10px;margin-top:6px}.bx2{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--mute)}.bx2.on{background:var(--vest);border-color:var(--vest);color:var(--vink)}.bx2row input{width:4em;padding:4px 6px;font-size:14px}.arow.bx2day{align-items:flex-start}
+.bmiss{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4}.bmiss b{display:block;margin-bottom:2px}
+.bview{min-width:88px}
+.xlv{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}.xlv.on{display:flex}
+.xlvh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.xlvn{flex:1;min-width:0;display:flex;flex-direction:column}.xlvn b{font-size:16px}.xlvn .hint{font-size:13px}.xlvx{font:inherit;font-size:20px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink)}.xlvs{width:auto;padding:0 18px;min-height:40px;font-size:15px}
+.xlvz{display:flex;align-items:center;gap:8px;padding:8px 14px 0}.xlvz button{font:inherit;font-weight:700;font-size:16px;min-width:44px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}.xlvz .hint{margin-left:auto;font-size:13px}
+.xlvt{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;border-bottom:1px solid var(--line)}.xlvt button{flex:none;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--mute)}.xlvt button.on{background:#217346;border-color:#217346;color:#fff}
+.xlvb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}.xlvb table{border-collapse:collapse;font-size:13px;min-width:100%}.xlvb th,.xlvb td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap;text-align:left}.xlvb th{position:sticky;top:0;background:var(--field);z-index:1}.xlvb tr.gap td{border:0;height:10px}
+body.noscroll{overflow:hidden}
+.bnote{border:1.5px solid var(--vest)}.bnoteh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.bnote .hint{margin:3px 0}
+.bedit{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.bedit input{font-size:17px}.bedpv{font-weight:700}.bedpv.err{color:var(--warn)}.bedbtn{margin-top:4px;padding:0;font-size:14px}
+.paytabs{padding:0 0 4px;border:0;margin:0 0 4px}.paytabs .pten{opacity:.7;font-weight:600;margin-left:2px}
+.barchbtn{width:100%;min-height:48px;font-weight:700;border:1.5px solid var(--warn);color:var(--warn);background:none}
+.clearday{width:100%;margin-top:10px;min-height:44px;font-weight:700;border:1.5px solid #d92d20;color:#d92d20;background:none}
+.bweeks{display:flex;align-items:center;gap:6px}.bweeks .hint{margin-right:4px}.bweeks button{font:inherit;font-weight:700;min-width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mute)}.bweeks button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.empadmin{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.bpill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute)}.bpill.open{background:var(--warnbg);color:var(--warn)}
+.bstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bstats .card{margin:0;padding:12px}.bstats b{font-size:24px}
+.bfile{display:grid;gap:10px}.bpick{display:flex;align-items:center;justify-content:space-between;gap:10px}.bpick span{font-weight:700;text-align:center;flex:1}
+.jemp{border:0;padding:0;margin:0;display:grid;gap:4px}.jemp legend{font-size:15px;color:var(--mute);margin-bottom:4px;padding:0}
+.bconf{background:var(--warnbg);border-radius:12px;padding:12px;margin-top:10px}
+#delSlot .bconf{text-align:left}
+.linkbtn.delacct{color:#d92d20;font-size:14px}
+.bemp{font-weight:700;color:var(--ink)}.bformer{margin-top:14px}.bformer summary{font-weight:700;color:var(--mute);padding:6px 4px}
+body.webapp [data-signin=apple]{display:none!important}
+.hobody{display:grid;gap:12px}.horadios{display:grid;gap:2px}
+.abig.dangerb{background:#c0392b;color:#fff;border-color:#c0392b}.abig.dangerb:disabled{opacity:.35}
+.hoask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.hoask[hidden]{display:none}
+.hoaskcard{width:100%;border-radius:20px 20px 0 0;margin:0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);display:grid;gap:12px}
+.hohold{--p:0%;position:relative;overflow:hidden;border:0;border-radius:14px;min-height:56px;font-size:18px;font-weight:700;color:var(--vink);background:var(--vest);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.hohold::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:rgba(0,0,0,.22)}
+.hohold span{position:relative}
+.pwrow{display:flex;gap:10px;align-items:center}.pwrow input{flex:1}
+.bmail{white-space:pre-wrap;font:14.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin:0}.bmailto{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.exguide{margin-top:8px;display:grid;gap:12px}.exgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b6b6b);margin-bottom:4px}.exr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:3px 0;font-size:15px}.exg.times .exrs{display:flex;flex-wrap:wrap;gap:6px}.exg.times .exr{padding:0}.exr code{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:rgba(0,0,0,.05);border-radius:6px;padding:2px 7px}.exn{color:var(--muted,#6b6b6b);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;cursor:pointer}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px;min-height:32px}
+.hint{color:var(--mute);font-size:14px}
+.fin{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.fout{margin-top:10px}
+.fout .answer{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;font-size:clamp(40px,11vw,58px);line-height:1}
+.day{border-top:1px solid var(--line);padding:10px 0}
+.day:first-child{border-top:0}
+.dh{display:flex;align-items:baseline;gap:8px}
+.dh .dname{font-weight:600}
+.dh .dsite{color:var(--mute);font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh .hrs{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:24px;font-weight:700;white-space:nowrap}
+.day.empty .dname{color:var(--mute);font-weight:500}
+.dh .hrs.conge{font-size:20px}
+.day.ferie .dsite{color:var(--warn);font-weight:600}
+.blk .fer{color:var(--warn);font-weight:600}
+.day.today .dname::after{content:" · today";color:var(--vest);font-weight:600}
+html[lang=fr] .day.today .dname::after{content:" · auj."}
+#undo{white-space:nowrap;flex-shrink:0}
+.blk{display:flex;gap:8px;font-size:15px;color:var(--mute);padding-left:12px}
+.blk span:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.blk .bh{margin-left:auto;white-space:nowrap}
+.flag{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;font-weight:500}
+.flag .chips{margin-top:6px}
+.flag .chips button{border-color:currentColor;color:inherit}
+.rowbtns{display:flex;gap:6px;margin-left:4px}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:36px;padding:0 6px;font-size:14px}
+.ed{margin-top:8px;display:grid;gap:10px;background:var(--bg);border-radius:12px;padding:10px}
+.ed .brow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ed .brow input{font-size:20px;font-variant-numeric:tabular-nums}
+.ed:not(.open) .moreonly{display:none}
+.more{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.bwrap+.bwrap{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.addsite{display:flex;gap:8px}.addsite input{flex:1}
+.stack-l{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ed .brow .wide{grid-column:span 1}
+.ed .chk{min-height:40px;color:var(--ink);font-size:16px;display:flex}
+.ed .bsub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}
+.ed .bsub .linkbtn{grid-column:1/-1;justify-self:start}
+.ed label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:15px;border:1.5px solid var(--line);border-radius:999px;padding:0 12px;min-height:40px;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.ex-site{font-weight:600;margin-top:8px}
+.ex-date{color:var(--mute);font-size:14px;margin-top:4px}
+.ex{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:15px;padding:4px 0 4px 10px}
+.ex>span:first-child{flex:1 1 180px}
+.exc{display:block;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.exh{display:flex;align-items:center;gap:10px}.exh .exw{flex:1;min-width:0}
+.exdel{background:#e5484d;color:#fff;border:0;border-radius:10px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.exd{margin-top:4px;color:var(--ink)}.exf{display:flex;gap:14px;margin-top:4px}
+.exconf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.exconf span{flex:1 1 100%;font-weight:600}
+.btn.danger{background:#e5484d;color:#fff;border-color:#e5484d}
+.ex .t{white-space:nowrap;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:19px;font-weight:700}
+textarea.sum{width:100%;min-height:220px;font:15px/1.45 Barlow,system-ui,sans-serif;resize:vertical}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.set{display:grid;gap:10px}
+.set .two label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 12px 12px}
+.sheet[hidden]{display:none}
+body:not(.boss-ready) .bossfeat{display:none!important}
+.crewnav{display:flex;align-items:center;gap:8px}.crewnav b{flex:1;text-align:center;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px}
+.crewstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.crewstats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.crewstats span{display:block;font-size:13px;color:var(--mute)}.crewstats b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:30px}
+.crow{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}.crow:first-child{border-top:0}
+.crow .nm{flex:1;min-width:0}.crow .nm b{display:block}.crow .nm span{font-size:13px;color:var(--mute)}.crow .ch{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;font-weight:700;min-width:62px;text-align:right}
+.cpill{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.cpill.wait{background:rgba(255,100,20,.15);color:var(--vest)}.cpill.ot{background:rgba(70,140,255,.15);color:#4a8cff}.cpill.ok{background:rgba(60,170,90,.15);color:#3caa5a}
+.cdet{padding:0 0 12px}.cday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;color:var(--mute)}.cday b{color:var(--ink);font-weight:500}
+.cex{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}.cteam{display:flex;gap:6px;align-items:center;margin-top:10px}.cteam input{flex:1}
+.usualbtn{margin-top:8px;width:100%}
+.phrow{flex-basis:100%;display:flex;gap:8px;margin-top:6px}
+.phthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.phadd{width:64px;height:64px;border-radius:10px;border:1.5px dashed var(--line);background:transparent;font-size:24px;cursor:pointer}
+.phview{align-items:center;padding:12px}.phbox{width:100%;max-width:560px}.phbox img{width:100%;max-height:75vh;object-fit:contain;border-radius:12px;display:block;margin-bottom:10px}.sheet .card{width:100%;max-width:440px;margin:0}
+.toast button{background:var(--vest);color:var(--vink);border:0;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600}
+.sync{font-size:13px;opacity:.85}
+
+/* tabs */
+[data-panel]{display:none}
+body[data-tab=week] [data-panel=week],body[data-tab=extras] [data-panel=extras],body[data-tab=summary] [data-panel=summary],body[data-tab=bank] [data-panel=bank],body[data-tab=search] [data-panel=search],body[data-tab=setup] [data-panel=setup],body[data-tab=crew] [data-panel=crew]{display:block}
+body:not([data-tab=week]) .weekonly,body:not([data-tab=week]) .reminder{display:none!important}
+body[data-tab=bank] .weeknav,body[data-tab=crew] .weeknav,body[data-tab=boss] .weeknav,body[data-tab=pay] .weeknav,body[data-tab=fact] .weeknav,body[data-tab=search] .weeknav,body[data-tab=setup] .weeknav{display:none}
+.pagetitle{display:none;margin:6px 0 0;font-size:30px;line-height:1.1}
+body[data-tab=bank] .pagetitle,body[data-tab=crew] .pagetitle,body[data-tab=boss] .pagetitle,body[data-tab=pay] .pagetitle,body[data-tab=fact] .pagetitle,body[data-tab=search] .pagetitle,body[data-tab=setup] .pagetitle{display:block}
+.tabs{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.tabs.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs.six button{font-size:13px}
+.tabs button{background:none;border:0;min-height:56px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
+.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--vest)}
+main.wrap{padding-top:14px;padding-bottom:110px}
+html{scroll-padding-bottom:84px;scroll-padding-top:12px}
+.toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+.set label:not(.chk):not(.rule):not(.stack-l){display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.lbl{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.lbl output{font-size:26px;font-weight:700;color:var(--ink);line-height:44px}
+.big-in{font-size:20px!important;font-variant-numeric:tabular-nums}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:16px}
+.ri{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.ri input{width:4.2em;text-align:center;font-size:18px;font-weight:600}
+.h3{font-size:18px;margin:12px 0 8px;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
+.hist{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font-size:15px;color:inherit;cursor:pointer}
+.hist.use,.hist.add{cursor:default}
+.hist.add .amt{color:var(--ok)}
+.hh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.hh .amt{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:22px;font-weight:700;min-width:3.2em}
+.hist.earn .amt{color:var(--ok)}.hist.use .amt{color:var(--warn)}
+.hh .bal{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+.hist .s{color:var(--mute);font-size:14px;padding-left:calc(3.2em + 10px)}
+@media(max-width:420px){.hist .s{padding-left:0}}
+.bankbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bankbig .big{color:var(--ink)}
+.fixrow{display:grid;gap:6px}
+.sugg{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px;color:var(--ink);font-size:16px}
+.sugg .bar{margin:0}
+.example{margin:0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px}
+.sr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0;cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:15px}
+.sr b{font-weight:600}.sr .t{margin-left:auto;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:20px;font-weight:700;white-space:nowrap}
+.sr .s{color:var(--mute);flex-basis:100%}
+.tag{font-size:12px;font-weight:700;background:var(--vest);color:var(--vink);border-radius:6px;padding:1px 6px}
+@media(max-width:420px){.fout .answer{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+
+/* Computer screens: tabs on the left, wider pages, cards side by side. Phones keep the one-column layout. */
+@media (min-width: 1000px) {
+  body{padding-left:220px}
+  .tabs{top:0;right:auto;width:220px;display:flex;flex-direction:column;padding:96px 12px 12px;border-top:0;border-right:1px solid var(--line);box-shadow:none;gap:4px}
+  .tabs button{min-height:46px;text-align:left;padding:0 16px;border-top:0;border-radius:12px;font-size:16px}
+  .tabs button[aria-current=page]{background:var(--vest);color:var(--vink)}
+  .tabs::before{content:'Heures';position:absolute;top:30px;left:28px;font-size:26px;font-weight:800;line-height:1;color:var(--ink)}
+  .wrap{max-width:1180px;padding:0 28px}
+  main.wrap{padding-bottom:40px}
+  body[data-tab=week] [data-panel=week], body[data-tab=setup] [data-panel=setup], body[data-tab=summary] [data-panel=summary], body[data-tab=bank] [data-panel=bank]{columns:2;column-gap:22px}
+  [data-panel] > section, [data-panel] > div, [data-panel] .card{break-inside:avoid}
+  [data-panel] > .grp{break-after:avoid}
+  #bossPay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;align-items:start}
+  #bossPay > .paytabs, #bossPay > .grp, #bossPay > .bmailc, #bossPay > .bperiod{grid-column:1 / -1}
+  #bossPay > .bmailc{max-width:none}
+  .bmail{max-height:520px}
+  .xlv{left:220px}
+}
+
+/* extra sheets */
+.xscard .xsbad{color:#b42318;font-weight:700}.xsno{font-family:Arial,Helvetica,sans-serif;font-weight:700;color:#E2336E;letter-spacing:.5px}
+.xsdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5484d;vertical-align:middle;margin-left:4px}
+.xsv .xsbody{padding:10px 12px 60px;overflow:auto;flex:1}.xsv .card{margin:10px 0}.xsv .grp{margin:16px 4px 6px}
+.xsimpb{width:100%}
+.xsg>b{display:block;margin-bottom:6px}.xsx{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}.xsx input{margin-top:3px;width:22px;height:22px;flex:none;padding:0}.factp{padding:4px 12px 30px}.factp .card{margin:10px 0}.factp .xsimpb{width:100%;margin:6px 0 4px}
+.xsmk{width:100%;margin-top:8px}
+.xsrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}.xsrow .xsn{font:700 17px Arial,Helvetica,sans-serif;color:#E2336E}.xsrow .xsm{flex:1;min-width:0;display:flex;flex-direction:column}.xsrow .xsr{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.xsb{display:inline-block;border-radius:9px;padding:1px 8px;font-size:12px;font-weight:700}.xsb.ok{background:#dcfae6;color:#067647}.xsb.no{background:#fee4e2;color:#b42318}.xsb.wait{background:#fff3cd;color:#8a6100}.xsb.hand{background:#eef2f6;color:#475467}
+.xsnorow{display:flex;gap:10px}.xsnorow>*{flex:1;min-width:0}
+.xsv .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#666);margin-top:8px}.xsv input,.xsv select,.xsv textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.xslinks{display:flex;justify-content:space-between;margin-top:8px}.xscli{margin-top:6px}
+.xsl{border:1px solid var(--line,#eee);border-radius:12px;padding:10px;margin:10px 0}.xsl>input{margin-top:6px}.xsk{margin:8px 0 0}
+.xsamt{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:15px}.xsamt input{width:86px;padding:7px 8px}.xsamt b{margin-left:auto;font-size:16px;white-space:nowrap}.xsk button{font-size:13px;padding:8px 2px}
+.xsdel{color:#d92d20;font-size:13px;margin-top:6px}
+.xstot>div{display:flex;justify-content:space-between;padding:4px 0}.xstot .big{font-size:19px;font-weight:800;border-top:1px solid var(--line,#eee);margin-top:4px;padding-top:8px;align-items:center}.xstot .big input{width:120px;text-align:right}
+.xsnote{background:var(--bg2,#f6f7f9);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;white-space:pre-wrap}.xsnote i{display:block;font-style:normal;font-size:12px;color:var(--muted,#777)}
+.xsnadd{display:flex;gap:8px;margin-top:8px;align-items:flex-end}.xsnadd textarea,.xsnadd input{flex:1;width:auto!important;min-width:0}.xsnadd .btn{flex:none}
+.xsact{margin:14px 0 8px}.xspdf{width:100%}
+.xsph{width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line,#ddd)}
+
+.depform{border-top:1px solid var(--line,#eee);margin-top:10px;padding-top:6px}.depform input,.depform select,.xssec input,.xssec select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.depform .stack-l,.xssec .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute,#666);margin-top:8px}
+.depseg{display:flex;flex-direction:column;gap:6px;margin-top:6px}.depseg button{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fff);color:inherit;cursor:pointer}.depseg button.on{border-color:var(--vest);background:rgba(255,106,19,.1);font-weight:700}
+.deprc{margin-top:6px;display:flex;align-items:center;gap:12px}.deprc img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#ddd)}
+.xssec summary{cursor:pointer;padding:2px 0;list-style:none}.xssec summary::-webkit-details-marker{display:none}.xssec summary::after{content:'›';float:right;color:var(--mute);transition:transform .2s}.xssec[open] summary::after{transform:rotate(90deg)}
+.xsexp{border-top:1px solid var(--line,#eee);padding:10px 0}.xsrc{width:100%;max-height:200px;object-fit:contain;background:#f4f4f4;border-radius:10px;margin-top:8px;cursor:pointer}
+.xsjob{border-top:1px solid var(--line,#eee);padding:10px 0}.xshist{border-top:1px solid var(--line,#eee);padding:7px 0;font-size:14px}
+.ovlab{font-size:13px;font-weight:700;color:var(--mute);margin:14px 2px 6px}.ovchips{display:flex;flex-wrap:wrap;gap:8px}.ovchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer}.ovchip.warn{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.ovseg{margin:16px 0 10px}.ovsel{font:inherit;font-weight:700;font-size:15px;flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:center}.ovbig{width:100%;font-size:17px;text-align:left;padding:10px 12px}
+.ovtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0}.ovtile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.ovtile span{font-size:12px;color:var(--mute)}.ovtile b{font-size:17px;white-space:nowrap}.ovtile.warn b{color:var(--warn)}
+.ovtable{padding:4px 12px!important}.ovrow{display:flex;align-items:flex-start;border-top:1px solid var(--line)}.ovhead+.ovrow,.ovtable>b+.hint+.ovrow{border-top:0}.ovrow details{flex:1;min-width:0}.ovgrid{display:grid;grid-template-columns:minmax(0,1fr) 56px 50px 74px;gap:6px;align-items:center;padding:10px 0;font-size:14px;cursor:pointer;list-style:none}.ovgrid::-webkit-details-marker{display:none}.ovgrid>span{text-align:right;font-variant-numeric:tabular-nums}
+.ovhead{display:grid;grid-template-columns:minmax(0,1fr) 56px 50px 74px 44px;cursor:default;font-size:12px;color:var(--mute);font-weight:700;padding:8px 0 6px}.ovhead.ovgrid3{grid-template-columns:minmax(0,1fr) 56px 50px 74px}.ovgrid>span:first-child{text-align:left}.ovchkh{text-align:center!important}.ovchk{width:44px;flex:none;display:flex;justify-content:center;padding-top:9px}.ovchk input{width:22px;height:22px;accent-color:var(--vest)}
+.ovrow details[open] summary b{color:var(--vest)}.ovp{padding:0 0 10px;font-size:14px}.ovp+.ovp{padding-top:2px}.ovpn{display:flex;justify-content:space-between}.ovp .hint{font-size:13px;margin-top:2px}.ovp .linkbtn{margin-top:6px;font-size:13px}.ovgo{flex:1;text-align:left;padding:10px 0}
+.ovtools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--line)}.ovtools button{font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}.ovtools button span{color:var(--mute)}
+.xlvb td:first-child,.xlvb th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.xlvb td.xlvlong{position:static;white-space:normal}.xlvlong div{position:sticky;left:8px;max-width:min(560px,85vw)}.xlvu{background:light-dark(#fff3b0,#4a4214);padding:1px 4px;border-radius:4px}.ovjob{margin:6px 2px 0}.ovjob summary{list-style:none;cursor:pointer}.ovjob summary::-webkit-details-marker{display:none}.ovjob .linkbtn{font-size:14px}.ovjob .xsnorow{display:flex;gap:10px}.ovjob .xsnorow label{flex:1}.ovjob input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}.ovjob .stack-l{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin-top:8px}.ovbar{display:flex;justify-content:flex-end;gap:8px;margin:2px 0 8px}.ovbar button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer}.ovmw{position:relative}.ovmenu{position:absolute;right:0;top:40px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;min-width:230px;display:flex;flex-direction:column}.ovmenu button{border:0;text-align:left;border-radius:8px}
+.ovn{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--vest);color:#fff;font-size:12px;line-height:18px}.ovban{font:inherit;font-size:14px;font-weight:600;width:100%;text-align:left;background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin:0 0 10px;cursor:pointer}
+.ovlabr{display:flex;justify-content:space-between}.warnt{color:var(--warn)}.ovnm{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ovby{flex-basis:100%;font-size:12px;color:var(--mute);margin:-6px 0 8px}.ovrow{flex-wrap:wrap}
+.ovjs{border-top:1px solid var(--line);padding:8px 0}.ovjs summary{cursor:pointer}.ovjs label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin-top:6px}.ovjs input,.ovjs select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+.ovsum{margin:10px 2px 2px;color:var(--mute)}.ovsum b{color:var(--ink)}.ovdef{margin:0 2px 6px;font-size:12px}
+.ovprep{border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;background:var(--field)}.ovln{display:grid;grid-template-columns:minmax(0,1.2fr) 56px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.ovln select,.ovadd input,.ovadd select,.ovrate input{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);min-width:0;width:100%}
+.ovadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.ovadd input,.ovadd select{width:auto;flex:1;min-width:110px}.ovcli{background:#f7f5f1;color:#1b1b1b;border-radius:10px;padding:10px;margin-top:8px}.ovcli .hint{color:#666}.ovcl{display:grid;grid-template-columns:minmax(0,1fr) 60px 80px 96px;gap:6px;padding:4px 0;border-bottom:1px solid #ddd;font-size:14px}.ovcl span+span{text-align:right}.ovclt{font-weight:700;border:0}
+.ovinv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}.ovinv:first-child{border-top:0}.ovinv .xsx{flex:1;min-width:220px}.ovrate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.ovrate input{width:auto;flex:1;min-width:110px}.ovexp{flex-wrap:wrap}
+@media (max-width:640px){.ovln{grid-template-columns:1fr 1fr}.ovln b{grid-column:1/-1}.ovcl{grid-template-columns:minmax(0,1fr) 52px 70px 84px;font-size:13px}}
+.bedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}.bedbar .abig{flex:1 1 140px}.bedbar .btn{flex:0 0 auto}
+.bedk{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bedb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}.bedb .stack-l:nth-child(3){grid-column:1/-1}.bedb input,.bedb select{font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}.bedit .chk{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:700}.bedit .chk input{width:22px;height:22px}.bedclr{width:100%;margin-top:10px;color:#e5484d;border-color:#e5484d}
+.ovtool .ovback{font-size:15px;margin:4px 0}.ovth{font-size:20px;margin:6px 0 10px}
+.xssec .bpick{margin-top:8px}.xssec .xsx input{width:22px!important;height:22px;padding:0}.xssec .xsnorow select{flex:2}
+</style>
+</head>
+<body data-tab="week">
+<header><div class="wrap">
+  <div class="topline"><span>Hours<span id="siteNow"></span></span><span><button type="button" class="hsearch" id="hSearch" aria-label="Search">🔍</button> <span class="sync" id="sync">Saved on this device</span></span></div>
+  <h1 class="pagetitle" id="pageTitle"></h1>
+  <div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><h1 id="weekTitle"></h1><button id="next" aria-label="Next week">›</button></div>
+  <div class="lockbar" id="lockBar" hidden><span id="lockTxt">Week locked</span><button type="button" class="btn small" id="lockBtn">Unlock</button></div>
+  <div class="weekonly">
+    <div class="tally"><div class="big num" id="total">0<small>h</small></div>
+      <div class="tmeta"><div id="targetTxt"></div></div></div>
+    <div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></div>
+  </div>
+  <div class="reminder" id="reminder" hidden><span>Time to copy this week’s summary.</span><button class="btn small vest" id="goSum">Open</button></div>
+</div></header>
+
+<main class="wrap">
+ <div data-panel="week">
+  <section class="card">
+    <div class="daypick" id="dayPick" role="group" aria-label="Days"></div>
+    <div class="sitepick"><label for="qSite">Jobsite</label><select id="qSite"></select><button type="button" class="btn small ghost" id="qOff">Congé</button></div>
+    <form id="qform" autocomplete="off"><input id="q" placeholder="Enter hours (ex. 630-315)" aria-label="Quick entry" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn vest">Add</button></form>
+    <button type="button" class="btn small ghost usualbtn" id="qUsual" hidden></button>
+    <div class="pv" id="preview"></div>
+    <div class="msg" id="msg"></div>
+    <details><summary>Examples</summary>
+      <div class="exguide" id="examples" data-noi18n></div>
+    </details>
+  </section>
+  <div id="bossNotes"></div>
+  <section class="card"><h2>Week log</h2><p class="hint" id="kmWeek" hidden style="margin:-4px 0 6px"></p><div id="days"></div></section>
+  <section class="card" id="extrasCard"><h2>Extras</h2>
+    <div id="extras"></div>
+    <div class="bar"><button class="btn small ghost" id="exOpen" type="button">+ Add extra</button><button class="btn small ghost" id="exSend" type="button" hidden>Send extras</button></div>
+    <input type="file" id="phIn" accept="image/*" multiple hidden>
+    <div id="exBox" hidden>
+    <h3 id="exFormTitle" class="h3">Add an extra</h3>
+    <form id="exForm" class="set" autocomplete="off">
+      <div class="two"><label>Day<select id="exDay"></select></label><label>Jobsite<select id="exSite"></select></label></div>
+      <div class="two"><label>Started<input id="exS" class="big-in" inputmode="decimal" placeholder="815"></label><label>Finished<input id="exE" class="big-in" inputmode="decimal" placeholder="9"></label></div>
+      <div class="two"><label>Workers<input id="exW" class="big-in" inputmode="numeric" placeholder="2"></label><div class="lbl">Total<output id="exT" class="num">—</output></div></div>
+      <label>Description<input id="exD" placeholder="Short description"></label>
+      <div class="fixrow" id="exFixRow" hidden><button type="button" class="btn small ghost" id="exFix">Fix spelling &amp; simplify</button><div id="exFixOut" class="hint"></div></div>
+      <div class="err" id="exErr"></div>
+      <div class="bar" style="margin:0"><button class="btn vest" id="exSubmit">Add extra</button><button type="button" class="btn ghost" id="exCancel">Cancel</button></div>
+    </form>
+    </div>
+  </section>
+  <section class="card" id="depCard" hidden></section>
+  <section class="card" id="finishCard">
+    <h2 id="finTitle">What time can I finish?</h2>
+    <div class="fin"><label class="hint" for="fStart">Start</label><input id="fStart" inputmode="decimal" autocomplete="off" placeholder="7h00" style="width:8em"></div>
+    <div class="fout" id="fOut"></div>
+  </section>
+ </div>
+
+ <div data-panel="bank">
+  <section class="card">
+    <div class="bankbig"><span class="big num" id="bankBal">0<small>h</small></span><span class="hint" style="font-size:16px">in the bank</span></div>
+    <p id="bankSub" style="margin:8px 0 0"></p>
+  </section>
+  <section class="card"><h2>Add or use banked hours</h2>
+    <form id="buForm" class="set" autocomplete="off">
+      <div class="two"><label>Date<input id="buDate" type="date"></label><label>Hours<input id="buH" class="big-in" inputmode="decimal" placeholder="8"></label></div>
+      <label>Note<input id="buN" placeholder="Optional, e.g. banked before the app"></label>
+      <div class="err" id="buErr"></div>
+      <div class="bar" style="margin:0"><button class="btn vest" data-dir="use">Take from bank</button><button class="btn ghost" type="button" id="buAdd">Add to bank</button></div>
+    </form>
+  </section>
+  <section class="card"><h2>History</h2><div id="bankHist"></div></section>
+  <section class="card"><h2>Weeks over 40h</h2><div id="over"></div></section>
+  <section class="card" id="archCard" hidden data-noi18n></section>
+ </div>
+ <div data-panel="summary">
+  <section class="card" id="fillCard" hidden><h2>Fill this week with banked hours</h2>
+    <p id="fillTxt" style="margin:0 0 8px"></p>
+    <div class="bar" id="fillForm" style="margin:0"><input id="fillH" inputmode="decimal" style="width:6em" aria-label="Hours from the bank"><span>h</span><button class="btn vest" id="fillGo" type="button">Use from bank</button></div>
+    <div class="err" id="fillErr"></div>
+  </section>
+  <section class="card" id="sumCard"><h2>Weekly summary (French)</h2>
+    <div id="sumWarn"></div>
+    <textarea class="sum" id="sum" readonly aria-label="French weekly summary"></textarea>
+    <div class="bar"><button class="btn vest" id="copy">Copy</button><button class="btn ghost" id="sendSum" type="button">Send</button><button class="btn ghost bossfeat" id="sendBoss" type="button">Send to boss</button><span class="hint" id="copyMsg"></span></div>
+    <p class="hint bossfeat" id="bossHint" style="margin:6px 0 0"></p>
+  </section>
+ </div>
+
+ <div data-panel="crew">
+  <section class="card">
+    <div class="crewnav"><button class="btn small ghost" id="cPrev" type="button" aria-label="Previous week">‹</button><b id="cWeek"></b><button class="btn small ghost" id="cNext" type="button" aria-label="Next week">›</button></div>
+    <div class="bar" style="margin:10px 0 0"><select id="cTeam" aria-label="Team" style="flex:1"></select><label class="btn small vest" style="display:inline-flex;align-items:center">Add files<input type="file" id="cFiles" multiple hidden></label></div>
+    <p class="hint" id="cMsg" style="margin:8px 0 0"></p>
+  </section>
+  <div class="crewstats"><div><span>Crew total</span><b id="cTot"></b></div><div><span>Extras to bill</span><b id="cExt"></b></div></div>
+  <section class="card" id="cList"></section>
+  <div class="bar"><button class="btn vest" id="cPay" type="button">Export for payroll</button><button class="btn ghost" id="cBill" type="button">Extras to bill</button></div>
+  <datalist id="teamList"></datalist>
+ </div>
+
+ <div data-panel="boss"><div id="bossCrew" data-noi18n></div></div>
+ <div data-panel="fact"><div id="factPanel" class="factp" data-noi18n></div></div>
+ <div data-panel="pay"><div id="bossPay" data-noi18n></div></div>
+ <div data-panel="search">
+  <section class="card">
+    <input id="sq" type="search" placeholder="Jobsite, billed to, extra, date…" aria-label="Search" autocomplete="off" autocapitalize="off" style="width:100%;font-size:18px">
+    <div class="chips" id="sChips"></div>
+    <p class="hint" id="sCount"></p>
+    <div id="sres"></div>
+  </section>
+ </div>
+
+ <div data-panel="setup">
+  <section class="card set bossfeat"><h2>You and your boss</h2>
+    <div class="two"><label class="stack-l">Your name<input id="pName" placeholder="John C." autocomplete="name"></label><label class="stack-l">Team<input id="pTeam" placeholder="Équipe Marc" list="teamList"></label></div>
+    <p class="hint" style="margin:0">Goes on the file you send your boss.</p>
+    <label class="chk"><input type="checkbox" id="bossOn"> Boss mode: see my crew’s hours</label>
+  </section>
+  <div class="acctonly grp">Account</div>
+  <section class="acctonly card set"><div id="acctCard"></div></section>
+  <div id="bossTools" hidden><div class="grp">Boss tools</div>
+  <section class="card set"><button type="button" class="rowbtn" id="crewOpen"><b>Crew code and requests</b><span class="crewb" id="crewBadge" hidden></span><span class="chev">›</span></button><input type="checkbox" id="bossView" hidden><label class="chk" id="demoRow" hidden><input type="checkbox" id="demoOn"> Show demo crew (4 made-up workers, 8 weeks)</label></section>
+  <section class="card set" id="empAdminCard" hidden><details class="fold"><summary>Subcontractor companies</summary><div class="fbody"><div id="empAdmin"></div></div></details></section><div id="bossSiteSlot"></div></div>
+  <div class="grp">Everyday</div>
+  <section class="card set" id="jobsites" hidden><h2>Current jobsite</h2>
+    <label class="stack-l">From today on<select id="curSite"></select></label>
+  </section>
+  <section class="card set" id="siteListCard"><details class="fold"><summary>Jobsite list</summary><div class="fbody">
+    <p class="hint" id="coSiteHint" hidden style="margin:2px 0 8px"></p>
+    <form id="siteForm" class="addsite"><input id="newSite" placeholder="New jobsite name" aria-label="New jobsite name"><button class="btn small">Add jobsite</button></form>
+    <label class="chk" hidden><input type="checkbox" id="kmOn"> Track km to the jobsite and back</label>
+    <div id="siteListEl"></div>
+    <div id="siteBillEl" data-noi18n></div>
+    <details id="kmLogBox" hidden><summary>Km log for taxes</summary>
+      <div class="bar" style="margin-top:6px"><label class="stack-l" style="flex:1">Year<select id="kmYear"></select></label></div>
+      <p class="example" id="kmTotal"></p>
+      <textarea id="kmLogTxt" rows="6" readonly style="width:100%;font-size:14px"></textarea>
+      <div class="bar" style="margin:0"><button class="btn small ghost" id="kmCopy" type="button">Copy km log</button><span class="hint" id="kmMsg"></span></div>
+    </details>
+    <details><summary>Jobsite change history</summary><div id="sites" class="hint"></div></details>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Reminder</summary><div class="fbody">
+    <label class="chk"><input type="checkbox" id="remOn"> Remind me to copy the weekly summary</label>
+    <div class="two"><label class="stack-l">Day<select id="remDow"></select></label><label class="stack-l">Time (Toronto)<input id="remTime" inputmode="decimal" autocomplete="off" placeholder="15h00"></label></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Language</summary><div class="fbody">
+    <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
+  </div></details></section>
+  <div class="grp">Info &amp; data</div>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version /*VER*/</p>
+  <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
+    <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
+    <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
+    <label class="rule">Full day: add <span class="ri"><input id="rPm" readonly tabindex="-1"> min</span> for the afternoon break you skip</label>
+    <label class="rule">Short day: start to finish (you’re asked about lunch)</label>
+    <label class="rule">Morning break skipped: add 15 min</label>
+    <div hidden><button class="btn small ghost" id="rReset" type="button">Back to 8h · 30 min · 15 min</button></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Holidays (fériés)</summary><div class="fbody">
+    <div id="ferList"></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Backup</summary><div class="fbody">
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkExport" type="button">Export backup</button><span class="hint" id="bkMsg"></span></div>
+    <textarea id="bkTxt" rows="3" style="width:100%" placeholder="Paste a backup here"></textarea>
+    <div class="bar" style="margin:0"><button class="btn small ghost" id="bkRestore" type="button">Restore</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Open file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
+  </div></details></section>
+  <section class="card set"><details class="fold"><summary>Import past weeks</summary><div class="fbody">
+    <textarea id="impTxt" rows="7" style="width:100%" placeholder="Semaine du 15 au 21 nov. 2026&#10;NCH&#10;Lundi 16 nov. : 7h00 à 16h30 (9.25h)&#10;…"></textarea>
+    <div><button class="btn small ghost" id="impCheck" type="button">Check</button></div>
+    <div id="impOut"></div>
+  </div></details></section>
+  <div id="bossTools2" hidden><section class="card set" style="margin-top:14px"><button type="button" class="rowbtn" id="hoOpen"><b>Add a boss or hand over</b><span class="chev">›</span></button></section></div>
+  <div id="delSlot" class="acctonly" style="margin:22px 0 8px;text-align:center"></div>
+ </div>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="week">Log</button><button data-tab="boss" class="bossonly">Crew</button><button data-tab="bank">Bank</button><button data-tab="summary">Summary</button><button data-tab="crew" id="crewTabBtn" class="bossfeat" hidden>Crew</button><button data-tab="search">Search</button><button data-tab="fact" class="bossonly">Billing<span class="tbadge" id="factBadge" hidden></span></button><button data-tab="pay" class="bossonly">Pay</button><button data-tab="setup">Settings</button>
+</nav>
+<div class="sheet" id="nsSheet" hidden><form class="card" id="nsForm" autocomplete="off"><h2>New jobsite</h2>
+  <input id="nsName" placeholder="Jobsite name" aria-label="New jobsite name" enterkeyhint="done" style="width:100%">
+  <div class="bar" style="margin-top:10px"><button class="btn vest">Add jobsite</button><button type="button" class="btn ghost" id="nsCancel">Cancel</button></div></form></div>
+<div class="sheet phview" id="phView" hidden><div class="phbox"><img id="phBig" alt="Extra photo"><div class="bar"><button type="button" class="btn ghost" id="phDel">Delete photo</button><button type="button" class="btn vest" id="phClose">Close</button></div></div></div>
+<div id="acct" hidden>
+ <div data-scr="welcome" class="ascr"><div class="atop"><div class="k">Heures Chantier</div><h1>Your hours, straight to your boss.</h1></div>
+  <div class="abody"><button type="button" class="abig apple" data-signin="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.4zM11.5 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>
+  <button type="button" class="abig" data-signin="google"><b style="color:#4285f4;font-size:20px">G</b>Continue with Google</button>
+  <button type="button" class="abig" id="eOpen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg>Continue with email</button>
+  <div class="err" id="aErr"></div>
+  <p class="hint" style="text-align:center">Your hours are saved to your account, so they’re safe if you lose your phone.</p></div></div>
+ <div data-scr="email" class="ascr" hidden><div class="atop"><div class="k">Heures Chantier</div><h1 id="eTitle">Sign in with email</h1></div>
+  <div class="abody"><div class="bseg" style="margin:0"><button type="button" data-emode="in" class="on">I have an account</button><button type="button" data-emode="new">New account</button></div>
+   <section class="card set"><label class="stack-l">Email<input id="eMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="marc@gmail.com"></label>
+    <label class="stack-l">Password<span class="pwrow"><input id="ePass" type="password" autocomplete="current-password"><button type="button" class="linkbtn" id="eShow">Show</button></span></label>
+    <p class="hint" id="eHint" hidden style="margin:-4px 0 0">At least 6 characters.</p>
+    <div class="err" id="eErr"></div><p class="hint" id="eMsg" style="margin:0;color:var(--ok)"></p>
+    <button type="button" class="abig vestb" id="eGo">Sign in</button>
+    <p class="hint" style="text-align:center;margin:0"><button type="button" class="linkbtn" id="eForgot">Forgot password?</button></p></section>
+   <p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="eBack">‹ Other ways to sign in</button></p></div></div>
+ <div data-scr="join" class="ascr" hidden><div class="atop"><div class="k">NÏVA Construction Inc.</div><h1>Join your company</h1></div>
+  <div class="abody"><section class="card set"><label class="stack-l">Your first and last name<input id="jName" autocomplete="off" placeholder="Marc Tremblay"></label><p class="hint" style="margin:-4px 0 0">This is the name your boss sees.</p>
+   <label class="stack-l">Crew code<input id="jCode" class="codein" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC123"></label>
+   <p class="hint" style="margin:0">Ask your boss for the 6-letter code.</p>
+   <fieldset class="jemp"><legend>Who do you work for?</legend>
+    <div id="jEmpList"><label class="chk"><input type="radio" name="jEmp" value="NÏVA Construction Inc." checked> NÏVA Construction Inc.</label></div>
+    <p class="hint" style="margin:2px 0 0">Not in the list? Ask your boss to add your company.</p></fieldset>
+   <div class="err" id="jErr"></div>
+   <button type="button" class="abig vestb" id="jSend">Ask to join</button></section>
+   <button type="button" class="abig" id="jSolo">Use without a company</button>
+   <p class="hint" style="text-align:center;margin-top:-6px">Just track your own hours. You can join a company later in Settings.</p>
+   <p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="jOut">Sign out</button></p></div></div>
+ <div data-scr="waiting" class="ascr" hidden><div class="atop"><div class="k">NÏVA Construction Inc.</div><h1>Request sent</h1></div>
+  <div class="abody"><section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:19px">NÏVA Construction Inc.</b><span class="apill">Waiting</span></div>
+   <p class="hint" style="margin:10px 0 0">Your boss needs to approve you. You can log your hours now — they’ll show up for him once you’re approved.</p></section>
+   <button type="button" class="abig" id="wGo">Start logging hours</button></div></div>
+</div>
+<div class="sheet" id="hoSheet" hidden><div class="card crewcard"><div class="bar" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Boss role</h2><button type="button" class="btn small ghost" id="hoClose">Close</button></div><div id="hoBody" class="hobody"></div></div></div>
+<div class="hoask" id="hoAsk" hidden><div class="card hoaskcard"><b style="font-size:21px">Become the boss?</b><p class="hint" id="hoAskTxt"></p>
+ <button type="button" class="hohold" id="hoHold"><span>Hold to accept</span></button>
+ <div class="bar" style="margin:0;justify-content:center"><button type="button" class="btn small ghost" id="hoLaterBtn">Not now</button><button type="button" class="btn small ghost" id="hoNo">Decline</button></div></div></div>
+<div class="sheet" id="crewSheet" hidden><div class="card crewcard"><div class="bar" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Crew and requests</h2><button type="button" class="btn small ghost" id="crewClose">Close</button></div>
+ <button type="button" class="abig vestb" id="cShare" style="width:100%">Invite a worker</button>
+ <p class="hint" style="margin:6px 0 8px">Each invite has its own code that works only once. The worker joins right away — no approval needed.</p>
+ <div id="cInvWrap" hidden><div class="grp">Invites not used yet</div><div id="cInvList"></div></div>
+ <details class="fold" style="margin-top:8px"><summary>Permanent crew code (needs your approval)</summary><div class="fbody">
+ <div class="acode" id="cCode"></div>
+ <div class="bar" style="justify-content:center;margin:10px 0 4px"><button type="button" class="btn small ghost" id="cNew">New code</button></div></div></details>
+ <div id="cPendWrap" hidden><div class="grp">Waiting for approval</div><div id="cPend"></div></div>
+ <div class="grp">Crew · <span id="cCount">0</span></div><div id="acList"></div>
+</div></div>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
+
+<script>
+/*CALC*/
+/*I18N*/
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'carpenter-timesheet-v1';
+const toMin = v => { if (!v) return null; const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => m == null ? '' : TS.h24(m);
+const COMPANY_SITES = ['NCH', 'La Fourmilière'], COMPANY_SITES_V = 1;
+const SITE_RENAMES = { hopital: 'NCH' };
+function renameSites(r, map) {
+  const key = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const fix = n => (n && map[key(n)]) || n;
+  for (const e of Object.values(r.entries || {})) for (const b of (e && e.blocks) || []) if (b.site) b.site = fix(b.site);
+  for (const c of r.sites || []) c.site = fix(c.site);
+  for (const x of r.extras || []) if (x.site) x.site = fix(x.site);
+  if (Array.isArray(r.siteList)) { const out = []; for (const n of r.siteList.map(fix)) if (!out.some(x => x.toLowerCase() === n.toLowerCase())) out.push(n); r.siteList = out; }
+  if (r.siteKm) for (const k of Object.keys(r.siteKm)) { const n = fix(k); if (n !== k) { if (r.siteKm[n] == null) r.siteKm[n] = r.siteKm[k]; delete r.siteKm[k]; } }
+}
+function normalize(o) {
+  const e = TS.emptyState(); const r = Object.assign(e, o || {}); if (!Array.isArray(r.bankUsed)) r.bankUsed = []; if (!Array.isArray(r.bankAdded)) r.bankAdded = []; r.settings = Object.assign(TS.emptyState().settings, (o && o.settings) || {});
+  if (!o || !Array.isArray(o.siteList)) { r.siteList = []; r.sites.forEach(c => TS.addKnownSite(r, c.site)); Object.values(r.entries).forEach(en => (en.blocks || []).forEach(b => TS.addKnownSite(r, b.site))); }
+  // The boss calls the hospital jobsite "NCH": rename "Hôpital" / "hopital" everywhere (logged days, jobsite list, extras).
+  renameSites(r, SITE_RENAMES);
+  // NÏVA jobsites everyone starts with (added once; bump COMPANY_SITES_V to add new ones later). Not for people using the app without a company.
+  if (!r.settings.solo && (r.settings.coSites || 0) < COMPANY_SITES_V) { COMPANY_SITES.forEach(n => TS.addKnownSite(r, n)); r.settings.coSites = COMPANY_SITES_V; }
+  return r;
+}
+let localAt = 0;
+/* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
+const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
+const APP_VER = /*VER*/;
+// Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
+if (!NATIVE && location.protocol.startsWith('http')) {
+  const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
+  addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
+  setTimeout(checkVer, 3000);
+}
+// Hidden switch for the app's developer (John): tap "Version" 7 times to see the app as a worker does, 7 more times to go back.
+let verTaps = 0, verTimer = null;
+document.addEventListener('click', ev => {
+  if (!ev.target.closest('#verLine')) return;
+  verTaps++; clearTimeout(verTimer); verTimer = setTimeout(() => { verTaps = 0; }, 2500);
+  if (verTaps < 7) return;
+  verTaps = 0;
+  // Only John (who builds the app) can switch, and only while he's a boss; everyone else always stays in their own mode.
+  let ok = false; try { ok = ACCT.state.member && ACCT.state.member.role === 'boss' && /^john\.crawford89634@gmail\.com$/i.test((ACCT.state.user && ACCT.state.user.email) || ''); } catch (e) {}
+  if (!ok) return;
+  const on = st.settings.bossView === false;
+  const s = JSON.parse(JSON.stringify(st)); s.settings.bossView = on; st = s; persist();
+  try { BOSS.setOn(on); } catch (e) {}
+  toast(on ? (LANG === 'fr' ? 'Vue du boss activée.' : 'Boss view on.') : (LANG === 'fr' ? 'Vue employé : vous voyez l’app comme un employé.' : 'Worker view: you see the app as a worker does.'), false);
+});
+const nativePost = (name, body) => { try { window.webkit.messageHandlers[name].postMessage(body); return true; } catch (e) { return false; } };
+function loadLocal() {
+  // Use whichever copy is newest: the app's saved file (put in when the app opened) or this page's own copy (kept across reloads, e.g. after changing the language).
+  let ls = null; try { const j = localStorage.getItem(LS); if (j) ls = JSON.parse(j); } catch (e) {}
+  const nat = NATIVE && window.__nativeState && window.__nativeState.state ? window.__nativeState : null;
+  const best = nat && (!ls || !ls.state || (nat.at || 0) >= (ls.at || 0)) ? nat : ls && ls.state ? ls : null;
+  if (!best) return null;
+  localAt = best.at || 0; return normalize(best.state);
+}
+async function copyText(t) {
+  if (NATIVE && window.webkit.messageHandlers.copy) return nativePost('copy', t);
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
+}
+let st = loadLocal() || normalize(null);
+// The old "No break taken" box stored pmBreak 'yes'; it meant the skipped morning break.
+// Km tracking removed from the app (saved km data is kept, just not shown).
+if (st.settings.km && st.settings.km.on) st.settings.km = { on: false };
+if (!st.settings.amBreakFix) { for (const e of Object.values(st.entries || {})) if (e && e.pmBreak === 'yes') { e.pmBreak = 'auto'; e.noAmBreak = true; } st.settings.amBreakFix = 1; }
+const LANG = st.settings.lang === 'en' || st.settings.lang === 'fr' ? st.settings.lang : (I18N.phoneFr() ? 'fr' : 'en');
+if (LANG === 'fr') I18N.start();
+let today = TS.todayISO();
+let viewSun = TS.weekStart(today);
+let draft = null, hist = [], editing = null, ref = null, writing = false, dirty = false, saveT = null;
+/* Company jobsite list (set by the boss, shared by everyone in the company). When there is one, nobody types a new jobsite name:
+   workers pick from the list; the boss adds and removes jobsites in Settings. */
+let CO_SITES = null;
+const coLocked = () => Array.isArray(CO_SITES) && CO_SITES.length > 0;
+const coBoss = () => { try { return ACCT.state.member && ACCT.state.member.role === 'boss'; } catch (e) { return false; } };
+function applyCoSites(list) {
+  CO_SITES = Array.isArray(list) ? list.slice() : null;
+  if (coLocked() && JSON.stringify(st.siteList || []) !== JSON.stringify(CO_SITES)) { const s = JSON.parse(JSON.stringify(st)); s.siteList = CO_SITES.slice(); st = s; persist(); }
+  try { render(); renderSettings(); } catch (e) {}
+}
+const ctx = () => ({ today, viewSun, sites: coLocked() ? CO_SITES : TS.knownSites(st), lockSites: coLocked() });
+
+/* ---------- saving & sync ---------- */
+function setSync(t) { $('#sync').textContent = t; }
+function persist() {
+  localAt = Date.now();
+  const payload = JSON.stringify({ at: localAt, state: st });
+  if (NATIVE) nativePost('store', payload);
+  try { localStorage.setItem(LS, payload); } catch (e) {}
+  clearTimeout(saveT); saveT = setTimeout(pushRemote, 600);
+}
+async function pushRemote() {
+  if (!ref) return; dirty = true; if (writing) return; writing = true;
+  while (dirty) {
+    dirty = false; const json = JSON.stringify(st);
+    try { await ref.set({ json, at: localAt }); setSync('Synced'); }
+    catch (e) {
+      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 1200 + Math.random() * 800)); try { await ref.set({ json, at: localAt }); setSync('Synced'); continue; } catch (e2) {} }
+      setSync(e && e.code === 'quota_exceeded' ? 'Sync full — saved on this device only' : 'Saved on this device only'); break;
+    }
+  }
+  writing = false;
+}
+/*ACCT*/
+(async () => {
+  if (NATIVE || window.FB) { if (!ACCT.start()) setSync(NATIVE ? 'Saved on this iPhone' : 'Saved on this device'); return; }
+  if (typeof claude === 'undefined' || !claude.use) { setSync('Saved on this device only'); return; }
+  const timer = setTimeout(() => setSync('Sync not reachable yet — saved on this device'), 10000);
+  try {
+    const db = await claude.use('db'); const user = await claude.use('user');
+    const id = user ? await user.id() : null;
+    if (!db || !id) { clearTimeout(timer); setSync('Saved on this device only'); return; }
+    ref = db.collection('data/users/' + id).doc('timesheet');
+    ref.onSnapshot(snap => {
+      if (snap.metadata.fromCache) return;
+      clearTimeout(timer);
+      if (snap.metadata.hasPendingWrites) return;
+      if (!snap.exists) { setSync('Synced'); if (Object.keys(st.entries).length || st.extras.length) pushRemote(); return; }
+      const d = snap.data();
+      if (d.json === JSON.stringify(st)) { setSync('Synced'); return; }
+      if ((d.at || 0) > localAt) { try { st = normalize(JSON.parse(d.json)); localAt = d.at; localStorage.setItem(LS, JSON.stringify({ at: localAt, state: st })); } catch (e) {} render(); setSync('Synced'); }
+      else pushRemote();
+    }, () => { clearTimeout(timer); setSync('Saved on this device only'); });
+  } catch (e) { clearTimeout(timer); setSync('Saved on this device only'); }
+})();
+
+/* ---------- changes ---------- */
+let toastT;
+/* ---------- locked weeks: a finished week can't be changed until it's unlocked ---------- */
+const unlocked = new Set();
+const isLockedWeek = sun => TS.addDays(sun, 6) < today && !unlocked.has(sun);
+function lockedChange(a, b) {
+  const J = v => JSON.stringify(v == null ? null : v);
+  for (const d of new Set([...Object.keys(a.entries), ...Object.keys(b.entries)])) { const sun = TS.weekStart(d); if (isLockedWeek(sun) && J(a.entries[d]) !== J(b.entries[d])) return sun; }
+  const exOf = (s, sun) => J(s.extras.filter(x => TS.weekStart(x.date) === sun));
+  for (const sun of new Set([...a.extras, ...b.extras].map(x => TS.weekStart(x.date)))) if (isLockedWeek(sun) && exOf(a, sun) !== exOf(b, sun)) return sun;
+  const fillOf = (s, sun) => J((s.bankUsed || []).filter(u => u.weekSun === sun));
+  for (const sun of new Set([...(a.bankUsed || []), ...(b.bankUsed || [])].map(u => u.weekSun).filter(Boolean))) if (isLockedWeek(sun) && fillOf(a, sun) !== fillOf(b, sun)) return sun;
+  return null;
+}
+function toast(msg, canUndo) { $('#toastTxt').textContent = msg; $('#undo').hidden = !canUndo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
+function commit(next, msg, opts) {
+  const lk = !(opts && opts.force) && lockedChange(st, next);
+  if (lk) { toast(`${TS.frWeekTitle(lk)} is locked — unlock it first.`, false); return false; }
+  hist.push(st); if (hist.length > 40) hist.shift();
+  st = next; persist(); render();
+  toast(msg || 'Saved', true);
+  return true;
+}
+$('#undo').onclick = () => { if (!hist.length) return; st = hist.pop(); persist(); render(); $('#toast').hidden = true; };
+
+/* ---------- quick entry ---------- */
+function describe(it, r) {
+  const c = ctx(), out = [];
+  if (it.type === 'day' || it.type === 'update') for (const d of it.dates) {
+    const e = r.state.entries[d]; const w = TS.calcWeek(r.state, TS.weekStart(d)); const cd = w.days.find(x => x.date === d).calc;
+    const bl = e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + esc(b.site) : ''}${b.label ? ' · ' + esc(b.label) : ''}`).join(' + ');
+    const was = st.entries[d] ? ' <span class="hint">(replaces current)</span>' : '';
+    out.push(`<div><b>${TS.enDate(d)}</b> · ${bl} → <span class="num">${TS.hrs(cd.paid)}h</span>${it.type === 'day' ? was : ''}${cd.flags.map(f => `<div class="err" style="border:0;padding:2px 0">${esc(TS.FLAG_TEXT[f])}</div>`).join('')}</div>`);
+  } else if (it.type === 'off') for (const d of it.dates) out.push(`<div><b>${TS.enDate(d)}</b> · ${it.rain ? 'Congé — pluie' : 'Congé'}</div>`);
+  else if (it.type === 'extra') for (const d of it.dates) out.push(`<div><b>Extra · ${TS.enDate(d)}</b> · ${TS.h24(it.start)}–${TS.h24(it.end)} × ${it.workers} · ${esc(it.desc || '')} → <span class="num">${TS.hrs((it.end - it.start) * it.workers)}h</span> <span class="hint">(extras log only)</span></div>`);
+  else out.push(`<div>${esc(r.msg)}</div>`);
+  return out.join('') + (it.warnings || []).map(w => `<div class="err">${esc(w)}</div>`).join('');
+}
+const DP = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], picked = new Set();
+$('#dayPick').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button type="button" data-d="${i}" aria-pressed="false">${d}</button>`).join('');
+$('#dayPick').onclick = ev => { const b = ev.target.closest('[data-d]'); if (!b) return; const i = +b.dataset.d; picked.has(i) ? picked.delete(i) : picked.add(i); b.setAttribute('aria-pressed', picked.has(i)); preview(); };
+const clearPicked = () => { picked.clear(); $('#dayPick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); };
+// the typed line, with the tapped days in front of it
+const entryText = () => {
+  let v = $('#q').value; if (!v.trim()) return v;
+  const site = $('#qSite').value; if (site) v = `${v} @${site.replace(/\s+/g, '_')}`;
+  if (!picked.size) return v;
+  const days = [...picked].sort().map(i => DP[i]).join(' ');
+  return /^\s*extras?\b/i.test(v) ? v.replace(/^\s*(extras?\b)/i, `$1 ${days}`) : `${days} ${v}`;
+};
+// Jobsite menu in the Log: the last jobsite picked stays picked (it becomes the jobsite from today on).
+function renderQSite() {
+  const cur = TS.siteAt(st, today) || '';
+  const list = TS.knownSites(st); if (cur && !list.includes(cur)) list.unshift(cur);
+  $('#qSite').innerHTML = (cur ? '' : '<option value="">No jobsite</option>') + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') + NEW_OPT;
+}
+$('#qSite').addEventListener('change', ev => {
+  const v = ev.target.value;
+  if (v && v !== '__new' && v !== (TS.siteAt(st, today) || '')) { const s = JSON.parse(JSON.stringify(st)); TS.setSite(s, today, v); st = s; persist(); renderQSite(); }
+  preview();
+});
+
+/* ---------- "+ New jobsite…" in any jobsite dropdown ---------- */
+const NEW_OPT_ = '<option value="__new">+ New jobsite…</option>';
+let NEW_OPT = NEW_OPT_;   // hidden for workers when the boss keeps the list (see refreshNewOpt)
+const refreshNewOpt = () => { NEW_OPT = coLocked() && !coBoss() ? '' : NEW_OPT_; };
+let nsFrom = null, nsPrev = '';
+document.addEventListener('focusin', ev => { if (ev.target.tagName === 'SELECT') ev.target.dataset.prev = ev.target.value === '__new' ? '' : ev.target.value; });
+document.addEventListener('change', ev => {
+  const sel = ev.target; if (sel.tagName !== 'SELECT' || sel.value !== '__new') return;
+  ev.stopImmediatePropagation();
+  nsFrom = sel; nsPrev = sel.dataset.prev || ''; sel.value = nsPrev;
+  $('#nsName').value = ''; $('#nsSheet').hidden = false; setTimeout(() => $('#nsName').focus(), 50);
+}, true);
+function closeNs() { $('#nsSheet').hidden = true; nsFrom = null; }
+$('#nsCancel').onclick = closeNs;
+$('#nsSheet').addEventListener('click', ev => { if (ev.target.id === 'nsSheet') closeNs(); });
+$('#nsForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const sel = nsFrom;
+  let name = $('#nsName').value.trim().replace(/\s+/g, ' '); if (!name) return;
+  const known = TS.knownSites(st).find(x => x.toLowerCase() === name.toLowerCase());
+  if (known) name = known;
+  else if (coLocked()) ACCT.addCoSite(name);
+  else { const s = JSON.parse(JSON.stringify(st)); TS.addKnownSite(s, name); hist.push(st); st = s; persist(); renderSettings(); }
+  closeNs();
+  if (sel === $('#qSite')) { const s2 = JSON.parse(JSON.stringify(st)); TS.setSite(s2, today, name); st = s2; persist(); renderQSite(); preview(); }
+  else if (sel) {
+    if (![...sel.options].some(o => o.value === name)) { const o = document.createElement('option'); o.value = o.textContent = name; sel.insertBefore(o, sel.querySelector('option[value="__new"]')); }
+    sel.value = name; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  toast(known ? `${name} picked.` : `Jobsite ${name} added.`, true);
+});
+$('#qOff').onclick = () => {
+  const dates = picked.size ? [...picked].sort().map(i => TS.addDays(viewSun, i)) : [today];
+  const r = TS.apply(st, { type: 'off', dates, rain: false }, ctx());
+  if (r.error) { $('#preview').innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  if (!commit(r.state, r.msg)) return;
+  if (!picked.size) { viewSun = TS.weekStart(today); render(); }
+  clearPicked(); $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
+};
+function preview() {
+  const v = entryText(); const pv = $('#preview');
+  if (!v.trim()) { pv.innerHTML = ''; return; }
+  const it = TS.parse(v, ctx());
+  if (!it) { pv.innerHTML = ''; return; }
+  if (it.type === 'error') { pv.innerHTML = `<div class="err">${esc(it.message)}</div>`; return; }
+  const r = TS.apply(st, it, ctx());
+  const lk = !r.error && lockedChange(st, r.state);
+  pv.innerHTML = r.error ? `<div class="err">${esc(r.error)}</div>` : describe(it, r) + (lk ? `<div class="err">${esc(TS.frWeekTitle(lk))} is locked — unlock it first.</div>` : '');
+}
+$('#q').addEventListener('input', preview);
+function renderUsual() {
+  const u = TS.usualDay(st, today); const b = $('#qUsual');
+  b.hidden = !u || isLockedWeek(viewSun); if (!u) return;
+  b.textContent = `Usual day · ${TS.h24(u.start)}–${TS.h24(u.end)}`; b.dataset.v = `${TS.fr(u.start)}-${TS.fr(u.end)}`;
+}
+$('#qUsual').onclick = () => { $('#q').value = $('#qUsual').dataset.v; $('#qform').requestSubmit(); };
+$('#qform').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const it = TS.parse(entryText(), ctx()); if (!it) return;
+  const r = TS.apply(st, it, ctx());
+  if (r.error) { $('#preview').innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  const wasEditing = editing; editing = null; draft = null;
+  if (!commit(r.state, r.msg)) { editing = wasEditing; return; }
+  if (it.dates && it.dates.length) { viewSun = TS.weekStart(it.dates[0]); render(); }
+  $('#q').blur(); $('#q').value = ''; clearPicked(); $('#qSite').value = ''; $('#preview').innerHTML = ''; $('#msg').textContent = r.msg;
+});
+const EX = LANG === 'fr' ? [
+  ['Les heures (toutes marchent)', [['630-315', ''], ['6h30-3h15', ''], ['6:30-3:15', ''], ['6.30-3.15', ''], ['6h30-15h15', ''], ['6h30 à 15h15', ''], ['7-4', '']]],
+  ['Choisir le jour', [['lun 630-315', 'un jour'], ['lun-jeu 630-315', 'plusieurs jours'], ['Sans jour', 'aujourd’hui (ou le jour choisi en haut)']]],
+  ['Autres', [['ajouter 1-315', 'ajoute un bloc à la journée'], ['pluie', 'journée de pluie'], ['congé', 'journée off']]]
+] : [
+  ['Times (any of these work)', [['630-315', ''], ['6h30-3h15', ''], ['6:30-3:15', ''], ['6.30-3.15', ''], ['6h30-15h15', ''], ['6h30 à 15h15', ''], ['7-4', '']]],
+  ['Pick the day', [['mon 630-315', 'one day'], ['mon-thu 630-315', 'several days'], ['No day', 'today (or the day picked above)']]],
+  ['Other', [['add 1-315', 'adds a block to the day'], ['rain', 'rain day'], ['off', 'day off']]]
+];
+$('#examples').innerHTML = EX.map(([h, rows], gi) => `<div class="exg${gi ? '' : ' times'}"><div class="exgh">${esc(h)}</div><div class="exrs">${rows.map(([c, n]) => `<div class="exr">${/^(No day|Sans jour)$/.test(c) ? `<span class="exn">${esc(c)}</span>` : `<code>${esc(c)}</code>`}${n && gi ? `<span class="exn">${esc(n)}</span>` : ''}</div>`).join('')}</div></div>`).join('');
+
+/* ---------- finish time ---------- */
+function todayStart() {
+  const e = st.entries[today]; if (e && e.kind === 'work' && e.blocks.length) return { min: Math.min(...e.blocks.map(b => b.start)), rec: true, fromEntry: true };
+  return null;
+}
+// The last workday of this week (usually Friday): that's the day this card plans.
+function finishDay() {
+  const sun = TS.weekStart(today);
+  for (let i = 5; i >= 1; i--) { const d = TS.addDays(sun, i); if (!TS.ferieOn(st, d) && !TS.vacationOn(st, d)) return d; }
+  return null;
+}
+// Days before the last day that aren't logged yet count as your usual day, so you can plan Friday from early in the week.
+function withUsualDays(last) {
+  const sun = TS.weekStart(today), u = TS.usualDay(st, today) || { start: 390, end: 915 };
+  const s = JSON.parse(JSON.stringify(st)), assumed = [];
+  for (let i = 1; i < TS.dow(last); i++) {
+    const d = TS.addDays(sun, i);
+    if (s.entries[d] || TS.ferieOn(st, d) || TS.vacationOn(st, d)) continue;
+    s.entries[d] = { kind: 'work', blocks: [{ start: u.start, end: u.end }], lunch: { mode: 'default' }, pmBreak: 'auto' }; assumed.push(d);
+  }
+  return { s, assumed, u };
+}
+function renderFinish(keepInput) {
+  const day = finishDay(), inp = $('#fStart'), o = $('#fOut');
+  const w = TS.calcWeek(st, TS.weekStart(today));
+  const dn = d => TS.enDate(d).split(' ')[0];
+  if (!day || w.target <= 0) {
+    $('#finTitle').textContent = 'What time can I finish?'; $('.fin').hidden = true;
+    o.innerHTML = `<p class="hint">No workday to plan this week · ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h</p>`; return;
+  }
+  $('#finTitle').textContent = `What time can I finish on ${TS.enDate(day)}?`;
+  if (st.entries[day]) {
+    $('.fin').hidden = true;
+    o.innerHTML = `<p class="hint">${dn(day)} is logged · week total ${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.total > w.target ? ` · +${TS.hrs(w.total - w.target)}h to the bank` : ''}</p>`; return;
+  }
+  $('.fin').hidden = false;
+  const u0 = TS.usualDay(st, today);
+  if (!keepInput) inp.value = TS.fr(u0 ? u0.start : 390);
+  const start = TS.clockMin(inp.value);
+  const { s: plan, assumed, u } = withUsualDays(day);
+  const p = TS.projectFinish(plan, day, start == null ? 390 : start);
+  const loggedTxt = `${TS.hrs(w.total)}h logged so far · target ${TS.hrs(p.target)}h`;
+  const assumeTxt = assumed.length ? `<p class="hint">Counts your usual day (${TS.h24(u.start)}–${TS.h24(u.end)}) for ${assumed.map(dn).join(', ')} — not logged yet.</p>` : '';
+  if (p.reached) { o.innerHTML = `<div class="answer">No need to work ${dn(day)}</div><p class="hint">The ${TS.hrs(p.target)}h are already reached before ${dn(day)}. ${loggedTxt}</p>${assumeTxt}`; return; }
+  if (start == null) { o.innerHTML = `<p class="hint">${loggedTxt}</p>`; return; }
+  if (p.need > 10 * 60) {
+    const bal = TS.bank(st).balance;
+    o.innerHTML = `<div class="answer">Can’t reach ${TS.hrs(p.target)}h</div>
+      <p class="hint">${TS.hrs(p.need)}h left for ${TS.enDate(day)} — more than a day. ${loggedTxt}</p>${assumeTxt}
+      ${bal > 0 ? `<p class="hint">You have ${TS.hrs(bal)}h in the bank. After this week is done, you can use it to fill the week.</p>` : ''}`;
+    return;
+  }
+  o.innerHTML = `<div class="hint">Start ${TS.h24(start)} on ${dn(day)}, finish at</div><div class="answer">${p.finish >= 1440 ? 'Not possible' : TS.h24(p.finish)}</div>
+    <p class="hint">${TS.hrs(p.need)}h on ${dn(day)} to reach ${TS.hrs(p.target)}h · ${esc(p.rule)} · ${loggedTxt}</p>
+    ${assumeTxt}${p.provisional ? '<p class="err">Includes a day with an open lunch question.</p>' : ''}
+    ${p.notes.map(n => `<p class="hint">${esc(n)}</p>`).join('')}
+    ${day === today ? `<div class="bar"><button class="btn small ghost" id="prefill">Log ${dn(day)} ${TS.h24(start)}–${TS.h24(p.finish)}</button></div>` : ''}`;
+  if ($('#prefill')) $('#prefill').onclick = () => { $('#q').value = `${TS.EN_DAYS[TS.dow(day)].toLowerCase()} ${TS.h24(start)}-${TS.h24(p.finish)}`; preview(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+}
+$('#fStart').addEventListener('input', () => renderFinish(true));
+$('#fStart').addEventListener('blur', () => { const m = TS.clockMin($('#fStart').value); if (m != null) $('#fStart').value = TS.fr(m); });
+
+/* ---------- week log ---------- */
+function sameFor(date) { const src = TS.prevWorkDay(st, date); return src ? { src, text: src === TS.addDays(date, -1) ? 'Same as yesterday' : `Same as ${TS.enDate(src)}` } : null; }
+function siteOptions(cur) {
+  const list = TS.knownSites(st); if (cur && !list.some(x => x.toLowerCase() === cur.toLowerCase())) list.push(cur);
+  return `<option value="">No jobsite</option>` + list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') + NEW_OPT;
+}
+function dayHTML(d) {
+  const { date, entry: e, calc: c, ferie, vac } = d; const offTxt = ferie ? 'Férié — ' + esc(ferie) : vac ? esc(vac) + ' (construction)' : '';
+  const cls = ['day', e ? '' : 'empty', ferie || vac ? 'ferie' : '', date === today ? 'today' : ''].join(' ');
+  if (editing === date) return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span><span class="dsite"></span></div>${editorHTML(date, draft || e, e)}</div>`;
+  let head = '', body = '';
+  const locked = isLockedWeek(TS.weekStart(date));
+  const sm = !e && !locked && sameFor(date);
+  if (!e) head = `<span class="dsite">${offTxt}</span>${locked ? '<span class="hrs hint">—</span>' : sm ? `<button class="linkbtn" data-act="same">${esc(sm.text)}</button>` : '<span class="hrs hint">—</span>'}`;
+  else if (e.kind !== 'work') head = `<span class="dsite">${offTxt}</span><span class="hrs conge">${e.kind === 'rain' ? 'Congé — pluie' : 'Congé'}</span>`;
+  else {
+    const sites = [...new Set(e.blocks.map(b => b.site).filter(Boolean))].join(' / ');
+    head = `<span class="dsite">${esc(sites)}</span><span class="hrs">${TS.hrs(c.paid)}h</span>`;
+    body = c.blocks.map(b => `<div class="blk"><span>${TS.h24(b.start)}–${TS.h24(b.end)}</span><span>${esc([e.blocks.length > 1 && sites.includes('/') ? b.site : '', b.label].filter(Boolean).join(' · '))}</span>${c.blocks.length > 1 ? `<span class="bh">${TS.hrs(b.paid)}h</span>` : ''}</div>`).join('');
+    const l = e.lunch || {}; const lt = l.mode === 'none' ? 'No lunch' : l.mode === 'times' ? `Lunch ${TS.h24(l.start)}–${TS.h24(l.end)}` : l.mode === 'minutes' ? `Lunch ${l.minutes} min` : '';
+    const extra = [lt, e.noAmBreak ? 'No morning break (+15 min)' : '', e.pmBreak === 'yes' ? 'pm break added' : e.pmBreak === 'no' ? 'no pm break' : ''].filter(Boolean).join(' · ');
+    const kmOn = st.settings.km && st.settings.km.on; const k = kmOn && TS.dayKm(st, e);
+    const extra2 = [extra, k && k.missing == null ? `${TS.kmStr(k.km)} km${k.override ? ' (set for this day)' : ''}` : ''].filter(Boolean).join(' · ');
+    if (extra2) body += `<div class="blk"><span class="hint">${esc(extra2)}</span></div>`;
+    if (k && k.missing != null) body += `<div class="flag">${k.missing ? `No km set for ${esc(k.missing)} — add it under Settings › Jobsites.` : 'No jobsite on this day, so no km — pick one under Edit › More options.'}</div>`;
+    if (k && k.multi) body += `<div class="flag">Two jobsites this day — km counts the round trip to the first one. Set the day’s km under Edit › More options if it was different.</div>`;
+    body += c.flags.map(f => `<div class="flag">${esc(TS.FLAG_TEXT[f])}${f === 'lunchQ' && !locked ? `<div class="chips"><button data-act="ln-none">No lunch</button><button data-act="ln-30">${TS.rulesOf(st).lunch} min lunch</button></div>` : ''}</div>`).join('');
+  }
+  if (e && (ferie || vac)) body = `<div class="blk"><span class="fer">${offTxt}</span></div>` + body;
+  return `<div class="${cls}" data-date="${date}"><div class="dh"><span class="dname">${TS.enDate(date)}</span>${head}${locked ? '' : `<button class="linkbtn" data-act="edit">${e ? 'Edit' : 'Add'}</button>`}</div>${body}</div>`;
+}
+function editorHTML(date, e, saved) {
+  const blocks = e && e.kind === 'work' ? e.blocks : [{ start: null, end: null, site: TS.siteAt(st, date) || TS.siteAt(st, today) || '', label: '' }];
+  const sm = sameFor(date);
+  return `<div class="ed">
+    <div class="blocks">${blocks.map(blockRow).join('')}</div>
+    <div class="moreonly more">
+      <label class="chk"><input type="checkbox" class="nolunch" ${e && e.kind === 'work' && e.lunch && e.lunch.mode === 'none' ? 'checked' : ''}> No lunch taken</label>
+      <label class="chk"><input type="checkbox" class="nobreak" ${e && e.kind === 'work' && e.noAmBreak ? 'checked' : ''}> No morning break (+15 min)</label>
+      <div><button class="btn small ghost" type="button" data-act="addb">+ Add a block (split day)</button></div>
+      ${st.settings.km && st.settings.km.on ? `<label class="stack-l">Km driven this day (blank = jobsite round trip)<input class="kmo" inputmode="decimal" autocomplete="off" placeholder="auto" value="${e && e.km != null ? esc(e.km) : ''}"></label>` : ''}
+    </div>
+    <div class="err edErr"></div>
+    <div class="bar"><button class="btn small" type="button" data-act="save">Done</button><button class="btn small ghost" type="button" data-act="cancel">Cancel</button>${sm ? `<button class="btn small ghost" type="button" data-act="same-ed">${esc(sm.text)}</button>` : ''}<button class="linkbtn" type="button" data-act="more">More options</button></div>
+    ${saved ? '<button class="btn clearday" type="button" data-act="clear">Clear this day</button>' : ''}
+  </div>`;
+}
+function blockRow(b) {
+  return `<div class="bwrap"><div class="brow"><label>Started<input class="bs tt" inputmode="decimal" autocomplete="off" placeholder="630" value="${b.start != null ? TS.fr(b.start) : ''}"></label><label>Finished<input class="be tt" inputmode="decimal" autocomplete="off" placeholder="315" value="${b.end != null ? TS.fr(b.end) : ''}"></label></div>
+    <div class="bsub moreonly"><label>Jobsite<select class="bsite">${siteOptions(b.site || '')}</select></label><button class="linkbtn" type="button" data-act="rmb">Remove this block</button></div></div>`;
+}
+/* The edit form has times, jobsite, blocks and km only. Lunch, break and "billed to" already on the day are kept as they are. */
+function readEditor(row, date) {
+  const base = draft || st.entries[date]; const prev = base && base.kind === 'work' ? base : null;
+  const wraps = [...row.querySelectorAll('.bwrap')];
+  if (!wraps.length) throw new Error('Add at least one block.');
+  const blocks = wraps.map((w, i) => {
+    const r = TS.parseTimes(w.querySelector('.bs').value, w.querySelector('.be').value);
+    if (r.error) throw new Error((wraps.length > 1 ? `Block ${i + 1}: ` : '') + r.error);
+    return { start: r.start, end: r.end, site: w.querySelector('.bsite').value, label: prev && prev.blocks[i] ? prev.blocks[i].label || '' : '' };
+  });
+  let lunch = prev ? prev.lunch : { mode: 'default' }, pmBreak = prev ? prev.pmBreak : 'auto';
+  const nl = row.querySelector('.nolunch'), nb = row.querySelector('.nobreak');
+  if (nl) { if (nl.checked) lunch = { mode: 'none' }; else if (lunch && lunch.mode === 'none') lunch = { mode: 'default' }; }
+  const out = { kind: 'work', blocks: blocks.sort((a, b) => a.start - b.start), lunch, pmBreak };
+  if (nb ? nb.checked : prev && prev.noAmBreak) out.noAmBreak = true;
+  const ko = row.querySelector('.kmo');
+  if (ko && ko.value.trim() !== '') { const v = +ko.value.replace(',', '.'); if (!(v >= 0)) throw new Error('Km must be a number.'); out.km = v; }
+  else if (!ko && prev && prev.km != null) out.km = prev.km;
+  return out;
+}
+// tidy typed times when leaving a field: "630" → "6h30", finish "315" → "15h15"
+$('#days').addEventListener('focusout', ev => {
+  const t = ev.target; if (!t.classList || !t.classList.contains('tt')) return;
+  const box = t.closest('.bwrap') || t.closest('.two'); if (!box) return;
+  const a = box.querySelector('.bs, .ls'), b = box.querySelector('.be, .le');
+  if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value, a.classList.contains('ls') ? 'lunch' : undefined); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
+  else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
+});
+// Auto-save: once every block has a start and a finish, save and close the editor (unless More options is open).
+$('#days').addEventListener('change', ev => {
+  const row = ev.target.closest('.day'); if (!row || row.dataset.date !== editing || !ev.target.matches('.bs, .be')) return;
+  if (row.querySelector('.ed.open')) return;
+  const wraps = [...row.querySelectorAll('.bwrap')];
+  if (!wraps.length || wraps.some(w => !w.querySelector('.bs').value.trim() || !w.querySelector('.be').value.trim())) return;
+  setTimeout(() => { const s = row.querySelector('[data-act="save"]'); if (s && editing === row.dataset.date && !row.contains(document.activeElement)) s.click(); }, 120);
+});
+$('#days').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+  const row = ev.target.closest('.day'); const s = row && row.querySelector('[data-act="save"]'); if (s) { ev.preventDefault(); s.click(); }
+});
+$('#days').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const row = b.closest('.day'); const date = row.dataset.date; const act = b.dataset.act;
+  const n = () => JSON.parse(JSON.stringify(st));
+  const focusFirst = () => { const f = $('#days').querySelector(`[data-date="${date}"] .bs`); if (f) f.focus(); };
+  if (act === 'edit') { editing = date; draft = null; renderDays(); focusFirst(); return; }
+  if (act === 'cancel') { editing = null; draft = null; renderDays(); return; }
+  if (act === 'same') { const sm = sameFor(date); if (!sm) return; commit(TS.copyDay(st, sm.src, date), `${TS.enDate(date)}: same as ${TS.enDate(sm.src)}.`); return; }
+  if (act === 'same-ed') { const sm = sameFor(date); if (!sm) return; draft = JSON.parse(JSON.stringify(st.entries[sm.src])); renderDays(); row.querySelector; $('#days').querySelector(`[data-date="${date}"] .edErr`).textContent = `Copied from ${TS.enDate(sm.src)} — tap Save to keep it.`; return; }
+  if (act === 'more') { const ed = row.querySelector('.ed'); const open = ed.classList.toggle('open'); b.textContent = open ? 'Fewer options' : 'More options'; return; }
+  if (act === 'ln-type') { $('#q').value = `${TS.EN_DAYS[TS.dow(date)].toLowerCase()} lunch `; $('#q').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); preview(); return; }
+  if (act === 'ln-none' || act === 'ln-30') { const s = n(); s.entries[date].lunch = act === 'ln-none' ? { mode: 'none' } : { mode: 'minutes', minutes: TS.rulesOf(st).lunch }; commit(s, `${TS.enDate(date)}: ${act === 'ln-none' ? 'no lunch' : TS.rulesOf(st).lunch + ' min lunch'}.`); return; }
+  if (act === 'addb') { const wraps = row.querySelectorAll('.bwrap'); const last = wraps[wraps.length - 1]; const lr = last ? TS.parseTimes(last.querySelector('.bs').value, last.querySelector('.be').value) : {}; const t = document.createElement('div'); t.innerHTML = blockRow({ start: lr.error ? null : lr.end, end: null, site: last ? last.querySelector('.bsite').value : '', label: '' }); row.querySelector('.blocks').append(t.firstElementChild); return; }
+  if (act === 'rmb') { if (row.querySelectorAll('.bwrap').length > 1) b.closest('.bwrap').remove(); return; }
+  if (act === 'clear') { const s = n(); delete s.entries[date]; editing = null; draft = null; commit(s, `${TS.enDate(date)} cleared.`); return; }
+  if (act === 'save') {
+    try { const e = readEditor(row, date); const s = n(); s.entries[date] = e; editing = null; draft = null; commit(s, `${TS.enDate(date)} saved.`); }
+    catch (er) { row.querySelector('.edErr').textContent = er.message; }
+  }
+});
+function renderDays() {
+  const w = TS.calcWeek(st, viewSun);
+  $('#days').innerHTML = w.days.map(dayHTML).join('');
+  const kmOn = st.settings.km && st.settings.km.on; $('#kmWeek').hidden = !kmOn;
+  if (kmOn) { const k = TS.weekKm(st, viewSun); $('#kmWeek').textContent = `Km this week (to jobsite and back): ${TS.kmStr(k.km)} km${k.missing.length ? ' · some days missing km' : ''}`; }
+  return w;
+}
+
+/* ---------- extras ---------- */
+let exEditing = null;
+function renderExtras() {
+  const list = TS.extrasForWeek(st, viewSun);
+  $('#extras').innerHTML = list.length ? TS.groupExtras(list).map(g => `<div class="ex-site">${esc(g.site || 'No jobsite')}</div>` + g.dates.map(dg => `<div class="ex-date">${TS.enDate(dg.date)}</div>` + dg.items.map(x => { const lk = isLockedWeek(viewSun); return `<div class="ex exc"><div class="exh"><span class="exw">${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}</span><span class="t">${TS.hrs(TS.extraTotal(x))}h</span>${lk ? '' : `<button class="exdel" type="button" data-askdel="${esc(x.id)}" aria-label="Delete this extra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg></button>`}</div>${x.desc ? `<div class="exd">${esc(x.desc)}</div>` : ''}${lk ? '' : `<div class="exf"><button class="linkbtn" data-edit="${esc(x.id)}">Edit</button>${sampleFn && x.desc ? `<button class="linkbtn" data-fix="${esc(x.id)}">Fix wording</button>` : ''}</div>`}${photoRow(x)}${askDel === x.id && !lk ? `<div class="exconf"><span>Delete this extra${(x.photos || []).length ? ' and its photos' : ''}?</span><button class="btn small danger" type="button" data-id="${esc(x.id)}">Delete</button><button class="btn small ghost" type="button" data-nodel>Cancel</button></div>` : ''}</div>`; }).join('')).join('')).join('') : '<p class="hint" style="margin:0">No extras this week.</p>';
+  renderExForm();
+  $('#exSend').hidden = !(NATIVE && list.length);
+  const lk = isLockedWeek(viewSun); $('#exOpen').hidden = lk || !$('#exBox').hidden; if (lk) { $('#exBox').hidden = true; exEditing = null; }
+}
+function renderExForm(x) {
+  const days = TS.weekDates(viewSun);
+  const cur = $('#exDay').value;
+  const def = x ? x.date : (days.includes(cur) ? cur : days.includes(today) ? today : days[1]);
+  const opts = x && !days.includes(x.date) ? [x.date, ...days] : days;
+  $('#exDay').innerHTML = opts.map(d => `<option value="${d}" ${d === def ? 'selected' : ''}>${TS.enDate(d)}</option>`).join('');
+  const curSite = $('#exSite').value;
+  const site = x ? x.site : (curSite || TS.siteAt(st, def) || TS.siteAt(st, today) || '');
+  $('#exSite').innerHTML = siteOptions(site);
+  if (x) { $('#exS').value = TS.fr(x.start); $('#exE').value = TS.fr(x.end); $('#exW').value = x.workers; $('#exD').value = x.desc || ''; }
+  if (!x) $('#exFixOut').textContent = '';
+  $('#exFormTitle').textContent = exEditing ? 'Edit extra' : 'Add an extra';
+  $('#exSubmit').textContent = exEditing ? 'Save changes' : 'Add extra';
+  exTotal();
+}
+function exTotal() {
+  const r = TS.parseTimes($('#exS').value, $('#exE').value); const w = parseInt($('#exW').value, 10);
+  $('#exT').textContent = !r.error && w >= 1 ? `${TS.hrs((r.end - r.start) * w)}h` : '—';
+}
+['#exS', '#exE', '#exW'].forEach(id => $(id).addEventListener('input', exTotal));
+$('#exForm').addEventListener('focusout', ev => {
+  if (ev.target.id !== 'exS' && ev.target.id !== 'exE') return;
+  const a = $('#exS'), b = $('#exE');
+  if (a.value && b.value) { const r = TS.parseTimes(a.value, b.value); if (!r.error) { a.value = TS.fr(r.start); b.value = TS.fr(r.end); } }
+  else if (a.value) { const m = TS.clockMin(a.value); if (m != null) a.value = TS.fr(m); }
+});
+$('#exForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const err = t => { $('#exErr').textContent = t; };
+  const r = TS.parseTimes($('#exS').value, $('#exE').value); if (r.error) return err(r.error);
+  const w = parseInt($('#exW').value, 10); if (!(w >= 1)) return err('How many workers?');
+  const item = { id: exEditing || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#exDay').value, site: $('#exSite').value, start: r.start, end: r.end, workers: w, desc: $('#exD').value.trim() };
+  const s = JSON.parse(JSON.stringify(st));
+  if (exEditing) s.extras = s.extras.map(x => x.id === exEditing ? (x.photos && x.photos.length ? { ...item, photos: x.photos } : item) : x); else s.extras.push(item);
+  const msg = `${exEditing ? 'Extra updated' : 'Extra added'}: ${TS.enDate(item.date)}, ${TS.hrs((item.end - item.start) * w)}h.`;
+  exEditing = null; err(''); ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exBox').hidden = true; $('#exOpen').hidden = false;
+  commit(s, msg);
+});
+$('#exCancel').onclick = () => { exEditing = null; ['#exS', '#exE', '#exD'].forEach(id => { $(id).value = ''; }); $('#exErr').textContent = ''; $('#exBox').hidden = true; $('#exOpen').hidden = false; renderExForm(); };
+$('#exOpen').onclick = () => { exEditing = null; renderExForm(); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exS').focus(); };
+let askDel = null;
+$('#extras').addEventListener('click', ev => {
+  const ad = ev.target.closest('[data-askdel]'); if (ad) { askDel = askDel === ad.dataset.askdel ? null : ad.dataset.askdel; renderExtras(); return; }
+  if (ev.target.closest('[data-nodel]')) { askDel = null; renderExtras(); return; }
+  const fx = ev.target.closest('[data-fix]');
+  if (fx) { const x = st.extras.find(y => y.id === fx.dataset.fix); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); fixWording(); return; }
+  const ed = ev.target.closest('[data-edit]');
+  if (ed) { const x = st.extras.find(y => y.id === ed.dataset.edit); if (!x) return; exEditing = x.id; renderExForm(x); $('#exBox').hidden = false; $('#exOpen').hidden = true; $('#exBox').scrollIntoView({ block: 'center' }); $('#exS').focus(); return; }
+  const b = ev.target.closest('[data-id]'); if (!b) return;
+  const gone = (st.extras.find(x => x.id === b.dataset.id) || {}).photos || [];
+  askDel = null; const s = JSON.parse(JSON.stringify(st)); s.extras = s.extras.filter(x => x.id !== b.dataset.id); if (exEditing === b.dataset.id) exEditing = null;
+  if (commit(s, 'Extra deleted.')) gone.forEach(id => nativePost('photoDelete', id));
+});
+
+/* ---------- photos of extras (iPhone app only) ---------- */
+const MAX_PH = 3; let phFor = null;
+function photoRow(x) {
+  if (!NATIVE) return '';
+  const ph = x.photos || [], lk = isLockedWeek(viewSun);
+  if (!ph.length && lk) return '';
+  return `<div class="phrow">${ph.map(id => `<img class="phthumb" src="app://local/photos/${esc(id)}.jpg" data-ph="${esc(id)}" data-x="${esc(x.id)}" alt="Photo">`).join('')}${!lk && ph.length < MAX_PH ? `<button type="button" class="phadd" data-cam="${esc(x.id)}" aria-label="Add photo">📷</button>` : ''}</div>`;
+}
+$('#extras').addEventListener('click', ev => {
+  const c = ev.target.closest('[data-cam]'); if (c) { phFor = c.dataset.cam; $('#phIn').value = ''; $('#phIn').click(); return; }
+  const im = ev.target.closest('[data-ph]'); if (im) openPhoto(im.dataset.x, im.dataset.ph);
+});
+function stampText(x) { return [TS.frDate(x.date) + ' ' + x.date.slice(0, 4), `${TS.fr(x.start)} à ${TS.fr(x.end)}`, x.site, 'Extra'].filter(Boolean).join(' · '); }
+function shrinkAndStamp(file, x) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      const fs = Math.max(16, Math.round(w / 38)), pad = Math.round(fs * 0.6), txt = stampText(x);
+      g.font = `600 ${fs}px system-ui, sans-serif`;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, h - fs - pad * 2, w, fs + pad * 2);
+      g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, pad, h - pad - fs / 2, w - pad * 2);
+      res(cv.toDataURL('image/jpeg', 0.72).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+$('#phIn').addEventListener('change', async ev => {
+  const x = st.extras.find(y => y.id === phFor); const files = [...(ev.target.files || [])]; if (!x || !files.length) return;
+  const room = MAX_PH - (x.photos || []).length; const ids = [];
+  for (const f of files.slice(0, room)) {
+    try { const data = await shrinkAndStamp(f, x); const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (nativePost('photo', { id, data })) ids.push(id); } catch (e) {}
+  }
+  if (!ids.length) { toast('Couldn’t add that photo.', false); return; }
+  const s = JSON.parse(JSON.stringify(st)); const y = s.extras.find(z => z.id === x.id); y.photos = (y.photos || []).concat(ids);
+  commit(s, ids.length > 1 ? `${ids.length} photos added.` : 'Photo added.', { force: true });
+});
+function openPhoto(xid, id) {
+  $('#phBig').src = `app://local/photos/${id}.jpg`; $('#phView').dataset.x = xid; $('#phView').dataset.ph = id;
+  $('#phDel').hidden = isLockedWeek(viewSun); $('#phView').hidden = false;
+}
+$('#phClose').onclick = () => { $('#phView').hidden = true; };
+$('#phView').addEventListener('click', ev => { if (ev.target.id === 'phView') $('#phView').hidden = true; });
+$('#phDel').onclick = () => {
+  const { x: xid, ph } = $('#phView').dataset; const s = JSON.parse(JSON.stringify(st)); const y = s.extras.find(z => z.id === xid); if (!y) return;
+  y.photos = (y.photos || []).filter(p => p !== ph); $('#phView').hidden = true;
+  if (commit(s, 'Photo deleted.')) nativePost('photoDelete', ph);
+};
+$('#exSend').onclick = () => {
+  const list = TS.extrasForWeek(st, viewSun); if (!list.length) return;
+  const sum = TS.summary(st, viewSun); const i = sum.search(/^Extras\b/m);
+  const text = TS.frWeekTitle(viewSun) + '\n\n' + (i >= 0 ? sum.slice(i) : '').trim();
+  const photos = list.flatMap(x => x.photos || []);
+  if (!nativePost('shareExtras', { text, photos })) copyText(text).then(ok => toast(ok ? 'Extras copied.' : 'Couldn’t share.', ok));
+};
+
+/* ---------- summary, reports, settings ---------- */
+function renderSummary(w) {
+  $('#sum').value = TS.summary(st, viewSun);
+  const warn = [];
+  const miss = TS.missingDays(st, viewSun, today);
+  if (miss.length) warn.push(`Not logged: ${miss.map(d => TS.enDate(d)).join(', ')}.`);
+  if (w.pending) warn.push(`${w.pending} day${w.pending > 1 ? 's have' : ' has'} an open lunch question — the total may change.`);
+  const other = w.days.filter(d => d.calc && d.calc.flags.some(f => f !== 'lunchQ')).length;
+  if (other) warn.push(`${other} day${other > 1 ? 's use' : ' uses'} a rule you haven’t confirmed — see the week log.`);
+  $('#sumWarn').innerHTML = warn.map(t => `<div class="flag" style="margin:0 0 8px">${esc(t)}</div>`).join('');
+}
+function markSent() { const s = JSON.parse(JSON.stringify(st)); s.copied = s.copied || {}; s.copied[viewSun] = Date.now(); st = s; persist(); renderHeader(); }
+$('#sendSum').onclick = async () => {
+  const text = $('#sum').value; if (!text.trim()) return;
+  const photos = TS.extrasForWeek(st, viewSun).flatMap(x => x.photos || []);
+  if (NATIVE && nativePost('shareExtras', { text, photos })) { markSent(); return; }
+  try { if (navigator.share) { await navigator.share({ text }); markSent(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (await copyText(text)) { $('#copyMsg').textContent = 'Copied. Paste it into your message.'; markSent(); }
+};
+$('#copy').onclick = async () => {
+  const t = $('#sum').value;
+  try { if (!(await copyText(t))) throw 0; $('#copyMsg').textContent = 'Copied. Paste it into your message.'; }
+  catch (e) { const a = $('#sum'); a.focus(); a.select(); $('#copyMsg').textContent = 'Text selected — copy it from the menu.'; }
+  const s = JSON.parse(JSON.stringify(st)); s.copied = s.copied || {}; s.copied[viewSun] = Date.now(); st = s; persist(); renderHeader();
+};
+function renderOver() {
+  const o = TS.weeksOver40(st);
+  $('#over').innerHTML = o.length ? o.map(w => `<button class="sr" data-sun="${w.sun}"><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''} · +${TS.hrs(w.total - w.target)}h${TS.weekSites(st, w.sun).length ? ' · ' + esc(TS.weekSites(st, w.sun).join(', ')) : ''}</span></button>`).join('') : '<p class="hint" style="margin:0">No week over target yet.</p>';
+}
+$('#over').addEventListener('click', ev => { const b = ev.target.closest('[data-sun]'); if (!b) return; viewSun = b.dataset.sun; render(); showTab('week', true); });
+function renderSettings() {
+  const r = st.settings.reminder;
+  $('#remOn').checked = !!r.on; $('#remDow').value = String(r.dow); $('#remTime').value = TS.fr(r.time);
+  const ks = TS.knownSites(st), cur = TS.siteAt(st, today) || '';
+  refreshNewOpt();
+  const roList = coLocked() && !coBoss();
+  $('#siteForm').hidden = roList;
+  $('#coSiteHint').hidden = !coLocked(); $('#coSiteHint').textContent = coBoss() ? 'This list is shared with your whole crew: they can only pick from it.' : 'Your boss keeps the jobsite list. Missing one? Ask your boss to add it.';
+  $('#curSite').innerHTML = siteOptions(cur);
+  const kmOn = !!(st.settings.km && st.settings.km.on); $('#kmOn').checked = kmOn;
+  $('#siteListEl').innerHTML = ks.length ? ks.map(x => `<div class="ex"><span>${esc(x)}${x === cur ? ' <span class="hint">· current</span>' : ''}</span>${kmOn ? `<label class="hint" style="display:inline-flex;align-items:center;gap:6px">km one way<input data-km="${esc(x)}" inputmode="decimal" autocomplete="off" style="width:5.5em" value="${st.siteKm && st.siteKm[x] != null ? esc(st.siteKm[x]) : ''}"></label>` : ''}${roList ? '' : `<button class="linkbtn" data-rm="${esc(x)}">Remove</button>`}</div>`).join('') : '<p class="hint" style="margin:0">No jobsites yet.</p>';
+  { const sb = $('#siteBillEl'); if (sb) sb.innerHTML = typeof XS !== 'undefined' && XS.isBoss() ? XS.jobsSettingsHtml() : ''; }
+  $('#kmLogBox').hidden = !kmOn;
+  if (kmOn) {
+    const years = [...new Set([today.slice(0, 4), ...Object.keys(st.entries).map(d => d.slice(0, 4))])].sort().reverse();
+    const sel = $('#kmYear').value && years.includes($('#kmYear').value) ? $('#kmYear').value : years[0];
+    $('#kmYear').innerHTML = years.map(y => `<option ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
+    const L = TS.kmLog(st, sel);
+    $('#kmTotal').textContent = `${sel}: ${TS.kmStr(L.total)} km over ${L.rows.length} day${L.rows.length === 1 ? '' : 's'}${L.missing ? ` · ${L.missing} day${L.missing > 1 ? 's' : ''} missing km` : ''}`;
+    $('#kmLogTxt').value = TS.kmLogText(st, sel);
+  }
+  $('#sites').innerHTML = st.sites.length ? st.sites.map(c => `<div class="ex"><span>${esc(c.site)} — from ${TS.enDate(c.from)} ${c.from.slice(0, 4)}</span><button class="linkbtn" data-from="${c.from}">Remove</button></div>`).join('') : 'No jobsite set yet.';
+}
+$('#remDow').innerHTML = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => `<option value="${i}">${d}</option>`).join('');
+/* Phone notification: scheduled by the iPhone app (TestFlight build). In a browser there is no bridge, so only the in-app banner shows. */
+const nativeBridge = () => {
+  try { const C = window.Capacitor; if (C && C.Plugins && C.Plugins.LocalNotifications) return 'capacitor'; } catch (e) {}
+  try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.reminder) return 'webkit'; } catch (e) {}
+  return null;
+};
+async function syncNativeReminder() {
+  const r = st.settings.reminder, kind = nativeBridge(); if (!kind) return;
+  const msg = { on: !!r.on, weekday: r.dow + 1, hour: Math.floor(r.time / 60), minute: r.time % 60, title: 'Timesheet', body: 'Time to copy this week’s summary.' };   // weekday: 1 = Sunday (iOS)
+  try {
+    if (kind === 'webkit') { window.webkit.messageHandlers.reminder.postMessage(msg); return; }
+    const LN = window.Capacitor.Plugins.LocalNotifications;
+    await LN.cancel({ notifications: [{ id: 1 }] });
+    if (!msg.on) return;
+    const p = await LN.requestPermissions(); if (p.display !== 'granted') return;
+    await LN.schedule({ notifications: [{ id: 1, title: msg.title, body: msg.body, schedule: { on: { weekday: msg.weekday, hour: msg.hour, minute: msg.minute }, allowWhileIdle: true } }] });
+  } catch (e) {}
+}
+const saveRem = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.reminder = { on: $('#remOn').checked, dow: +$('#remDow').value, time: TS.clockMin($('#remTime').value) ?? 900 }; commit(s, 'Reminder updated.'); syncNativeReminder(); };
+['#remOn', '#remDow', '#remTime'].forEach(id => $(id).addEventListener('change', saveRem));
+$('#siteForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const name = $('#newSite').value.trim().replace(/\s+/g, ' '); if (!name) return;
+  if (TS.knownSites(st).some(x => x.toLowerCase() === name.toLowerCase())) { $('#newSite').value = ''; return; }
+  if (coLocked()) { if (coBoss()) { ACCT.addCoSite(name); $('#newSite').value = ''; toast(`Jobsite ${name} added for the whole crew.`, false); } return; }
+  const s = JSON.parse(JSON.stringify(st)); TS.addKnownSite(s, name); let msg = `Jobsite ${name} added.`;
+  if (!TS.siteAt(s, today)) { TS.setSite(s, today, name); msg += ' It’s now your current jobsite.'; }
+  $('#newSite').value = ''; commit(s, msg);
+});
+$('#curSite').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); TS.setSite(s, today, ev.target.value); commit(s, ev.target.value ? `Current jobsite: ${ev.target.value} (from today; earlier days unchanged).` : 'No current jobsite from today.'); });
+$('#kmYear').addEventListener('change', renderSettings);
+$('#kmCopy').onclick = async () => { try { if (!(await copyText($('#kmLogTxt').value))) throw 0; $('#kmMsg').textContent = 'Km log copied.'; } catch (e) { $('#kmLogTxt').focus(); $('#kmLogTxt').select(); $('#kmMsg').textContent = 'Text selected — copy it from the menu.'; } };
+$('#kmOn').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.km = { on: ev.target.checked }; commit(s, ev.target.checked ? 'Km tracking on. Enter one-way km for each jobsite.' : 'Km tracking off.'); });
+$('#siteBillEl').addEventListener('change', ev => { if (XS.onJobsSettings(ev)) setTimeout(renderSettings, 400); });
+$('#siteBillEl').addEventListener('click', ev => { if (XS.onJobsSettings(ev)) setTimeout(renderSettings, 400); });
+$('#siteListEl').addEventListener('change', ev => { const i = ev.target.closest('[data-km]'); if (!i) return; const s = JSON.parse(JSON.stringify(st)); s.siteKm = s.siteKm || {}; const v = i.value.trim().replace(',', '.'); if (v === '') delete s.siteKm[i.dataset.km]; else if (+v >= 0) s.siteKm[i.dataset.km] = +v; else return; commit(s, `${i.dataset.km}: ${v || 'no'} km one way.`); });
+$('#siteListEl').addEventListener('click', ev => { const b = ev.target.closest('[data-rm]'); if (!b) return; if (coLocked()) { if (coBoss()) { ACCT.removeCoSite(b.dataset.rm); toast(`${b.dataset.rm} removed from the crew’s jobsites. Logged days unchanged.`, false); } return; } const s = JSON.parse(JSON.stringify(st)); s.siteList = (s.siteList || []).filter(x => x !== b.dataset.rm); commit(s, `${b.dataset.rm} removed from your jobsites. Logged days unchanged.`); });
+$('#sites').addEventListener('click', ev => { const b = ev.target.closest('[data-from]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.sites = s.sites.filter(c => c.from !== b.dataset.from); commit(s, 'Jobsite change removed (logged days unchanged).'); });
+
+/* ---------- hour rules ---------- */
+function renderRules() {
+  const R = TS.rulesOf(st); const a = document.activeElement;
+  if (a !== $('#rFull')) $('#rFull').value = TS.hrs(R.fullDayMin);
+  if (a !== $('#rLunch')) $('#rLunch').value = R.lunch;
+  if (a !== $('#rPm')) $('#rPm').value = R.pmBreak;
+}
+function saveRules() {
+  const f = parseFloat($('#rFull').value.replace(',', '.')), l = parseInt($('#rLunch').value, 10), p = parseInt($('#rPm').value, 10);
+  if (!(f > 0 && f <= 16) || !(l >= 0 && l <= 180) || !(p >= 0 && p <= 120)) { renderRules(); return; }
+  const s = JSON.parse(JSON.stringify(st)); s.settings.rules = { fullDayMin: Math.round(f * 60), lunch: l, pmBreak: p };
+  commit(s, `Rules: full day ${TS.hrs(Math.round(f * 60))}h+, lunch ${l} min, break ${p} min. All weeks recalculated.`);
+}
+['#rFull', '#rLunch', '#rPm'].forEach(id => $(id).addEventListener('change', saveRules));
+$('#rReset').onclick = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.rules = { ...TS.DEFAULT_RULES }; commit(s, 'Rules back to 8h, 30 min, 15 min.'); };
+
+/* ---------- search ---------- */
+const S_HINT = '';
+const S_CHIPS = ['overtime', 'added', 'short day', 'full day', 'no lunch', 'pause-repas', 'split', 'two sites', 'pluie', 'congé', 'férié', 'weekend', 'check', 'extra', 'used', '>9h', '<6h', '>40h'];
+$('#sChips').innerHTML = S_CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join('');
+$('#sChips').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; $('#sq').value = b.textContent; renderSearch(); };
+function renderSearch() {
+  const q = $('#sq').value; const res = TS.search(st, q);
+  $('#sChips').hidden = !!q.trim();
+  if (!q.trim()) { $('#sres').innerHTML = ''; $('#sCount').textContent = S_HINT; return; }
+  const crewHtml = typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '';
+  $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : crewHtml ? '' : 'Nothing found.') + (res.length || !crewHtml ? ' · ' : '') + '<button type="button" class="linkbtn" id="sClear">Clear</button>';
+  $('#sClear').onclick = () => { $('#sq').value = ''; renderSearch(); $('#sq').focus(); };
+  $('#sres').innerHTML = crewHtml + res.map(r => {
+    const yr = r.date.slice(0, 4);
+    if (r.type === 'week') { const w = r.week; const d = w.total - w.target; return `<button class="sr" data-go="${r.date}" data-to="week"><span class="tag">Week</span><b>${esc(TS.frWeekTitle(r.date))}</b><span class="t">${TS.hrs(w.total)}h</span><span class="s">of ${TS.hrs(w.target)}h${w.holiday ? ' (férié week)' : ''}${d > 0 ? ` · +${TS.hrs(d)}h over` : ''}${w.complete ? '' : ' · not finished'}</span></button>`; }
+    if (r.type === 'added') { const u = r.add; return `<button class="sr" data-go="${r.date}" data-to="bank"><span class="tag">Bank</span><b>Added ${TS.enDate(r.date)} ${yr}</b><span class="t">+${TS.hrs(u.minutes)}h</span><span class="s">${u.note ? esc(u.note) : 'Hours added to the bank'}</span></button>`; }
+    if (r.type === 'used') { const u = r.use; return `<button class="sr" data-go="${r.date}" data-to="bank"><span class="tag">Bank</span><b>Used ${TS.enDate(r.date)} ${yr}</b><span class="t">−${TS.hrs(u.minutes)}h</span><span class="s">${u.note ? esc(u.note) : 'Banked hours used'}</span></button>`; }
+    if (r.type === 'extra') { const x = r.extra; return `<button class="sr" data-go="${r.date}" data-to="extrasCard"><span class="tag">Extra</span><b>${TS.enDate(r.date)} ${yr}</b><span class="t">${TS.hrs(TS.extraTotal(x))}h</span><span class="s">${TS.h24(x.start)}–${TS.h24(x.end)} · ${x.workers} worker${x.workers > 1 ? 's' : ''}${x.site ? ' · ' + esc(x.site) : ''}${x.desc ? ' · ' + esc(x.desc) : ''}</span></button>`; }
+    const e = r.entry; const fer = TS.ferieOn(st, r.date);
+    const what = e.kind !== 'work' ? (e.kind === 'rain' ? 'Congé — pluie' : 'Congé') : e.blocks.map(b => `${TS.h24(b.start)}–${TS.h24(b.end)}${b.site ? ' · ' + esc(b.site) : ''}${b.label ? ' · ' + esc(b.label) : ''}`).join(' + ');
+    return `<button class="sr" data-go="${r.date}" data-to="week"><b>${TS.enDate(r.date)} ${yr}</b><span class="t">${TS.hrs(r.paid)}h</span><span class="s">${what}${fer ? ' · férié' : ''}${r.banked ? ` · +${TS.hrs(r.banked)}h banked` : ''}</span></button>`;
+  }).join('');
+}
+$('#sq').addEventListener('input', renderSearch);
+$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
+
+/* ---------- banked hours ---------- */
+function parseHours(v) {
+  v = String(v || '').trim().toLowerCase().replace(',', '.');
+  let m = v.match(/^(\d{1,3})\s*h\s*(\d{1,2})?$/); if (m) return +m[1] * 60 + (m[2] ? +m[2] : 0);
+  m = v.match(/^\d{1,3}(\.\d+)?$/); if (m) return Math.round(parseFloat(v) * 60);
+  return null;
+}
+function renderArchive() {   // weeks from the boss's old sheet, before the app (read-only)
+  const el = $('#archCard'), a = st.archive || []; if (!el) return; el.hidden = !a.length; if (!a.length) return;
+  const fr = LANG === 'fr', tot = a.reduce((x, w) => x + w.rows.reduce((y, r) => y + r.h, 0), 0);
+  el.innerHTML = `<details><summary><b>${fr ? 'Avant l’app' : 'Before the app'}</b> <span class="hint">· ${a.length} ${fr ? 'semaines' : 'weeks'} · ${String(Math.round(tot * 100) / 100).replace('.', fr ? ',' : '.')} h</span></summary>
+    <p class="hint">${fr ? 'Vos semaines de l’ancienne feuille du boss (lecture seule).' : 'Your weeks from the boss’s old sheet (read-only).'}</p>
+    ${a.slice().reverse().map(w => `<div class="arow"><div><b>${fr ? TS.frWeekTitle(w.sun) : 'Week of ' + TS.enDate(w.sun)}</b><div class="hint">${w.rows.map(r => esc(r.job)).join(', ')}</div></div><b>${String(Math.round(w.rows.reduce((y, r) => y + r.h, 0) * 100) / 100).replace('.', fr ? ',' : '.')} h</b></div>`).join('')}</details>`;
+}
+function renderBank() {
+  renderArchive();
+  const B = TS.bank(st);
+  $('#bankBal').innerHTML = `${TS.hrs(B.balance)}<small>h</small>`;
+  $('#bankSub').textContent = `Earned ${TS.hrs(B.earned)}h${B.addedSum ? ` · added ${TS.hrs(B.addedSum)}h` : ''} · used ${TS.hrs(B.spent)}h`;
+  if (!$('#buDate').value) $('#buDate').value = today;
+  $('#bankHist').innerHTML = B.history.length ? [...B.history].reverse().map(h => {
+    const yr = h.date.slice(0, 4);
+    if (h.type === 'add') { const u = h.add; return `<div class="hist add"><div class="hh"><span class="amt">+${TS.hrs(u.minutes)}h</span><b>Added ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-ba="${esc(u.id)}">Delete</button></div>`; }
+    if (h.type === 'use') { const u = h.use; return `<div class="hist use"><div class="hh"><span class="amt">−${TS.hrs(u.minutes)}h</span><b>Used ${TS.enDate(u.date)} ${yr}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>${u.note ? `<div class="s">${esc(u.note)}</div>` : ''}<button class="linkbtn" data-bu="${esc(u.id)}">Delete</button></div>`; }
+    const w = h.week;
+    return `<button class="hist earn" data-bsun="${w.sun}"><div class="hh"><span class="amt">+${TS.hrs(w.banked)}h</span><b>${esc(TS.frWeekTitle(w.sun))}</b><span class="bal">${TS.hrs(h.balance)}h left</span></div>
+      ${TS.weekSites(st, w.sun).length ? `<div class="s"><b>${esc(TS.weekSites(st, w.sun).join(', '))}</b></div>` : ''}
+      <div class="s">${w.days.map(d => `${TS.enDate(d.date)} +${TS.hrs(d.minutes)}h`).join(' · ')}</div>
+      <div class="s">${TS.hrs(w.total)}h of ${TS.hrs(w.target)}h${w.holiday ? ' (holiday week)' : ''}${w.complete ? '' : ' · week not finished'}</div></button>`;
+  }).join('') : '<p class="hint" style="margin:0">Nothing banked yet.</p>';
+}
+function bankEntry(dir) {
+  const m = parseHours($('#buH').value), d = $('#buDate').value;
+  if (!d) { $('#buErr').textContent = 'Pick a date.'; return; }
+  if (!(m > 0)) { $('#buErr').textContent = 'Enter hours, like 8, 7.5 or 7h30.'; return; }
+  const s = JSON.parse(JSON.stringify(st)); const key = dir === 'add' ? 'bankAdded' : 'bankUsed'; s[key] = s[key] || [];
+  s[key].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: d, minutes: m, note: $('#buN').value.trim() });
+  $('#buErr').textContent = ''; $('#buH').value = ''; $('#buN').value = '';
+  commit(s, dir === 'add' ? `${TS.hrs(m)}h added to the bank.` : `${TS.hrs(m)}h taken from the bank.`);
+}
+$('#buForm').addEventListener('submit', ev => { ev.preventDefault(); bankEntry('use'); });
+$('#buAdd').onclick = () => bankEntry('add');
+$('#bankHist').addEventListener('click', ev => { const b = ev.target.closest('[data-bu]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.bankUsed = (s.bankUsed || []).filter(u => u.id !== b.dataset.bu); commit(s, 'Removed — hours back in the bank.'); });
+$('#bankHist').addEventListener('click', ev => { const ba = ev.target.closest('[data-ba]'); if (ba) { const s = JSON.parse(JSON.stringify(st)); s.bankAdded = (s.bankAdded || []).filter(u => u.id !== ba.dataset.ba); commit(s, 'Added hours removed.'); return; } if (ev.target.closest('[data-bu]')) return; const b = ev.target.closest('[data-bsun]'); if (!b) return; viewSun = b.dataset.bsun; editing = null; render(); showTab('week', true); });
+
+/* ---------- fériés ---------- */
+function renderFeries() {
+  const list = [...TS.feriesOf(st)].sort((a, b) => a.date.localeCompare(b.date));
+  const years = [...new Set(list.map(f => f.date.slice(0, 4)))];
+  const ty = today.slice(0, 4);
+  $('#ferList').innerHTML = years.map(y => {
+    const rows = list.filter(f => f.date.startsWith(y)).map(f => `<div class="ex"><span>${esc(TS.frDate(f.date))} — ${esc(f.name)}</span></div>`).join('');
+    return `<details ${y >= ty ? 'open' : ''}><summary>${y}${y < ty ? ' (past)' : ''}</summary>${rows}</details>`;
+  }).join('') || '<p class="hint">No holidays.</p>';
+}
+
+/* ---------- import ---------- */
+let pendingImport = null;
+$('#impCheck').onclick = () => {
+  const imp = TS.importText($('#impTxt').value, st, today);
+  const r = TS.applyImport(st, imp); pendingImport = r;
+  const weeks = new Set(Object.keys(imp.entries).map(TS.weekStart)).size;
+  const bad = r.checks.filter(c => c.minutes !== c.computed);
+  const lines = [`${weeks} week${weeks === 1 ? '' : 's'} · ${r.added} new day${r.added === 1 ? '' : 's'}${r.skipped ? ` · ${r.skipped} already in the app (kept)` : ''} · ${r.extras} extra${r.extras === 1 ? '' : 's'}`];
+  if (r.checks.length) lines.push(bad.length ? '' : `All ${r.checks.length} weekly totals match your rules.`);
+  $('#impOut').innerHTML = `<p class="example">${lines.filter(Boolean).map(esc).join('<br>')}</p>`
+    + bad.map(c => `<div class="flag">${esc(TS.frWeekTitle(c.sun))}: your total ${TS.hrs(c.minutes)}h, the app gets ${TS.hrs(c.computed)}h.</div>`).join('')
+    + imp.warnings.map(w => `<div class="flag">${esc(w)}</div>`).join('')
+    + (r.added || r.extras ? `<div class="bar"><button class="btn vest" id="impGo" type="button">Import</button></div>` : '<p class="hint">Nothing new.</p>');
+  const go = $('#impGo'); if (go) go.onclick = () => { if (!pendingImport) return; const p = pendingImport; pendingImport = null; $('#impTxt').value = ''; $('#impOut').innerHTML = ''; commit(p.state, `Imported ${p.added} day${p.added === 1 ? '' : 's'} and ${p.extras} extra${p.extras === 1 ? '' : 's'}.`, { force: true }); };
+};
+
+/* ---------- fix wording of an extra (asks Claude) ---------- */
+let sampleFn = null;
+(async () => {
+  try { if (typeof claude !== 'undefined' && claude.use) sampleFn = await claude.use('sample'); } catch (e) { sampleFn = null; }
+  $('#exFixRow').hidden = !sampleFn; renderExtras();
+})();
+function cleanSuggestion(t) {
+  return String(t || '').trim().split(/\n/).map(l => l.trim()).filter(Boolean)[0]?.replace(/^(description|corrig[ée]e?)\s*:\s*/i, '').replace(/^["«“'\s]+|["»”'\s]+$/g, '').replace(/\s*\.$/, '').slice(0, 200) || '';
+}
+async function fixWording() {
+  const v = $('#exD').value.trim(); const out = $('#exFixOut');
+  if (!v) { out.textContent = 'Type a description first.'; return; }
+  if (!sampleFn) return;
+  $('#exFix').disabled = true; out.textContent = 'Fixing…';
+  try {
+    const r = await sampleFn(`Tu corriges les descriptions d’extras d’un charpentier-menuisier sur un chantier au Québec.
+Corrige l’orthographe et la grammaire de la description ci-dessous et simplifie-la si c’est possible : courte, claire, style note de chantier.
+Garde le sens, la même langue et les mots du métier (ex. backing, LED, gypse). N’ajoute rien qui n’est pas dans la description. Pas de point final.
+Réponds seulement avec la description corrigée, sans guillemets ni explication.
+
+Description : ${v}`, { modelTier: 'quick' });
+    const t = cleanSuggestion(r && r.text);
+    if (!t) { out.textContent = 'Couldn’t get a suggestion — try again.'; return; }
+    if (t === v) { out.textContent = 'Looks good already.'; return; }
+    out.innerHTML = `<div class="sugg"><span></span><div class="bar"><button type="button" class="btn small vest" id="exFixUse">Use this</button><button type="button" class="btn small ghost" id="exFixKeep">Keep mine</button></div></div>`;
+    out.querySelector('.sugg span').textContent = t;
+    $('#exFixUse').onclick = () => { $('#exD').value = t; out.textContent = exEditing ? 'Updated — tap Save changes to keep it.' : 'Updated.'; };
+    $('#exFixKeep').onclick = () => { out.textContent = ''; };
+  } catch (e) {
+    if (e && e.code === 'not_granted') { sampleFn = null; $('#exFixRow').hidden = true; renderExtras(); out.textContent = ''; }
+    else out.textContent = e && e.code === 'rate_limited' ? 'Too many tries — wait a minute.' : 'Couldn’t fix it right now.';
+  } finally { $('#exFix').disabled = false; }
+}
+$('#exFix').onclick = fixWording;
+
+/* ---------- fill the week from the bank ---------- */
+function renderFill() {
+  const f = TS.fillInfo(st, viewSun);
+  const show = (f.used > 0 || f.missing > 0) && !isLockedWeek(viewSun);
+  $('#fillCard').hidden = !show; if (!show) return;
+  const usedLines = (st.bankUsed || []).filter(u => u.weekSun === viewSun);
+  let txt = '';
+  if (f.used) txt += `${TS.hrs(f.used)}h from your bank is added to this week. `;
+  if (f.missing > 0) txt += `${TS.hrs(f.worked + f.used)}h of ${TS.hrs(f.target)}h${f.complete ? '' : ' so far'} — missing ${TS.hrs(f.missing)}h. Bank: ${TS.hrs(Math.max(0, f.balance))}h.`;
+  if (f.missing > 0 && f.canUse <= 0) txt += ' Your bank is empty.';
+  $('#fillTxt').innerHTML = esc(txt) + usedLines.map(u => ` <button class="linkbtn" data-unfill="${esc(u.id)}">Give ${TS.hrs(u.minutes)}h back to the bank</button>`).join('');
+  $('#fillForm').hidden = !(f.missing > 0 && f.canUse > 0);
+  if (document.activeElement !== $('#fillH')) $('#fillH').value = f.canUse > 0 ? TS.hrs(f.canUse) : '';
+}
+$('#fillGo').onclick = () => {
+  const m = parseHours($('#fillH').value); const r = TS.useBankForWeek(st, viewSun, m);
+  if (r.error) { $('#fillErr').textContent = r.error; return; }
+  $('#fillErr').textContent = ''; commit(r.state, r.msg);
+};
+$('#fillTxt').addEventListener('click', ev => { const b = ev.target.closest('[data-unfill]'); if (!b) return; const s = JSON.parse(JSON.stringify(st)); s.bankUsed = s.bankUsed.filter(u => u.id !== b.dataset.unfill); commit(s, 'Hours given back to the bank.'); });
+
+/* ---------- backup (also how you move your data into the iPhone app) ---------- */
+$('#bkExport').onclick = async () => {
+  const txt = JSON.stringify(st), name = `heures-backup-${today}.json`;
+  if (NATIVE && window.webkit.messageHandlers.share && nativePost('share', { text: txt, filename: name })) { $('#bkMsg').textContent = ''; return; }
+  if (await copyText(txt)) $('#bkMsg').textContent = 'Backup copied.';
+  else { $('#bkTxt').value = txt; $('#bkTxt').select(); $('#bkMsg').textContent = 'Copy the text in the box.'; }
+};
+function restoreFrom(text) {
+  try {
+    const o = JSON.parse(text); const data = o && o.state && o.state.entries ? o.state : o;
+    if (!data || typeof data.entries !== 'object') throw 0;
+    const n = Object.keys(data.entries).length;
+    if (commit(normalize(data), `Backup restored: ${n} day${n === 1 ? '' : 's'}.`, { force: true })) { $('#bkTxt').value = ''; $('#bkMsg').textContent = 'Restored.'; }
+  } catch (e) { $('#bkMsg').textContent = 'That isn’t a backup.'; }
+}
+$('#bkRestore').onclick = () => restoreFrom($('#bkTxt').value);
+$('#bkFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; f.text().then(restoreFrom); ev.target.value = ''; });
+
+/* ---------- you and your boss / crew (boss mode) ---------- */
+const FEATURE_BOSS = false; // boss mode is built but switched off until it's approved
+if (FEATURE_BOSS) document.body.classList.add('boss-ready');
+const b64FromBytes = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64FromText = txt => b64FromBytes(new TextEncoder().encode(txt));
+const photoSrc = id => String(id).startsWith('data:') ? id : `app://local/photos/${id}.jpg`;
+function downloadBytes(name, bytes, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+function renderProfile() {
+  const p = st.profile || {}, a = document.activeElement;
+  if (a !== $('#pName')) $('#pName').value = p.name || '';
+  if (a !== $('#pTeam')) $('#pTeam').value = p.team || '';
+  $('#bossOn').checked = !!st.settings.bossMode;
+  $('#crewTabBtn').hidden = !st.settings.bossMode;
+  document.querySelector('.tabs').classList.toggle('six', !!st.settings.bossMode && FEATURE_BOSS);
+  $('#bossHint').textContent = p.name ? `Sends this summary and a file your boss can open in Heures (as ${p.name}${p.team ? ', ' + p.team : ''}).` : 'Add your name in Settings to send your week to your boss.';
+  const teams = new Set([...(TS.crewWeek(st, crewSun).teams || []), p.team].filter(Boolean));
+  $('#teamList').innerHTML = [...teams].map(x => `<option value="${esc(x)}">`).join('');
+}
+function saveProfile() {
+  const s = JSON.parse(JSON.stringify(st)); s.profile = { name: $('#pName').value.trim().replace(/\s+/g, ' '), team: $('#pTeam').value.trim().replace(/\s+/g, ' ') };
+  commit(s, s.profile.name ? `Saved: ${s.profile.name}${s.profile.team ? ' · ' + s.profile.team : ''}.` : 'Name cleared.', { force: true });
+}
+$('#pName').addEventListener('change', saveProfile); $('#pTeam').addEventListener('change', saveProfile);
+$('#bossOn').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.bossMode = ev.target.checked; commit(s, ev.target.checked ? 'Boss mode on. Your crew’s hours are in the Crew tab.' : 'Boss mode off.', { force: true }); });
+
+async function photoB64(id) { try { const r = await fetch(photoSrc(id)); const u8 = new Uint8Array(await r.arrayBuffer()); return b64FromBytes(u8); } catch (e) { return null; } }
+$('#sendBoss').onclick = async () => {
+  const p = st.profile || {};
+  if (!p.name) { showTab('setup', true); $('#pName').focus(); toast('Add your name first, then send.', false); return; }
+  const ids = TS.extrasForWeek(st, viewSun).flatMap(x => x.photos || []); const data = {};
+  for (const id of ids) { const b = await photoB64(id); if (b) data[id] = b; }
+  const f = TS.weekFile(st, viewSun, data);
+  const json = JSON.stringify(f), name = `Heures ${p.name.replace(/[\\/:*?"<>|]/g, '')} ${viewSun}.heures`;
+  if (NATIVE && nativePost('shareFiles', { text: f.summary, files: [{ name, b64: b64FromText(json) }] })) { markSent(); return; }
+  downloadBytes(name, new TextEncoder().encode(json), 'application/json'); markSent(); $('#copyMsg').textContent = 'File saved. Send it to your boss with the summary.';
+};
+
+let crewSun = null, crewTeam = '', crewOpen = null;
+function crewDefaultSun() { const ws = TS.crewWeeks(st); return ws.length ? ws[ws.length - 1] : TS.weekStart(today); }
+async function importCrewTexts(texts) {
+  let s = st, added = 0, replaced = 0, lastSun = null; const errs = [];
+  for (const txt of texts) {
+    const r = TS.readWeekFile(txt); if (r.error) { errs.push(r.error); continue; }
+    const f = r.file;
+    for (const x of f.extras) x.photos = (x.photos || []).map(b => {
+      if (NATIVE) { const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); return nativePost('photo', { id, data: b }) ? id : null; }
+      return 'data:image/jpeg;base64,' + b;
+    }).filter(Boolean);
+    const out = TS.crewAdd(s, f); s = out.state; out.replaced ? replaced++ : added++; lastSun = f.sun;
+  }
+  if (!added && !replaced) { $('#cMsg').textContent = errs[0] || 'Nothing added.'; return; }
+  if (!s.settings.bossMode) { s = JSON.parse(JSON.stringify(s)); s.settings.bossMode = true; }
+  crewSun = lastSun; crewOpen = null;
+  commit(s, `${added + replaced} file${added + replaced > 1 ? 's' : ''} added${replaced ? ` (${replaced} replaced an older one)` : ''}.`, { force: true });
+  showTab('crew', true); $('#cMsg').textContent = errs.length ? `${errs.length} file${errs.length > 1 ? 's' : ''} skipped: ${errs[0]}` : '';
+}
+window.__crewImport = text => importCrewTexts([text]);
+$('#cFiles').addEventListener('change', async ev => { const fs = [...(ev.target.files || [])]; ev.target.value = ''; importCrewTexts(await Promise.all(fs.map(f => f.text()))); });
+$('#cPrev').onclick = () => { crewSun = TS.addDays(crewSun, -7); crewOpen = null; renderCrew(); };
+$('#cNext').onclick = () => { crewSun = TS.addDays(crewSun, 7); crewOpen = null; renderCrew(); };
+$('#cTeam').addEventListener('change', ev => { crewTeam = ev.target.value; crewOpen = null; renderCrew(); });
+function renderCrew() {
+  if (!crewSun) crewSun = crewDefaultSun();
+  const v = TS.crewWeek(st, crewSun, crewTeam);
+  if (crewTeam && !v.teams.includes(crewTeam)) { crewTeam = ''; return renderCrew(); }
+  $('#cWeek').textContent = TS.frWeekTitle(crewSun);
+  $('#cTeam').innerHTML = `<option value="">All teams</option>` + v.teams.map(x => `<option ${x === crewTeam ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  $('#cTot').textContent = `${TS.hrs(v.total)}h`; $('#cExt').textContent = `${TS.hrs(v.extraH)}h`;
+  const waiting = v.rows.filter(r => r.waiting).length;
+  if (!$('#cMsg').dataset.keep) $('#cMsg').textContent = !v.rows.length ? 'No files yet. Tap Add files, or open a file your workers sent.' : `${v.received} of ${v.rows.length} received${waiting ? ` · ${waiting} waiting` : ''}`;
+  $('#cList').hidden = !v.rows.length;
+  $('#cList').innerHTML = v.rows.map(r => {
+    if (r.waiting) return `<div class="crow" style="cursor:default"><div class="nm"><b>${esc(r.name)}</b><span>${esc(r.team || 'No team')} · No file yet</span></div><span class="cpill wait">Waiting</span><span class="ch">—</span></div>`;
+    const off = r.file.days.filter(d => ['off', 'rain'].includes(d.kind) && TS.dow(d.date) >= 1 && TS.dow(d.date) <= 5).length;
+    const sub = [r.team || 'No team', r.sites.join(', '), off ? `${off} congé` : '', r.bank ? `+${TS.hrs(r.bank)}h bank` : '', r.file.extras.length ? `${r.file.extras.length} extra${r.file.extras.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const pill = r.over > 0 ? `<span class="cpill ot">+${TS.hrs(r.over)} OT</span>` : r.total < r.target ? `<span class="cpill wait">−${TS.hrs(r.target - r.total)}h</span>` : '<span class="cpill ok">Received</span>';
+    const open = crewOpen === r.key;
+    const det = !open ? '' : `<div class="cdet">${r.file.days.filter(d => d.kind !== 'none' || (TS.dow(d.date) >= 1 && TS.dow(d.date) <= 5)).map(d => {
+        const lbl = TS.enDate(d.date);
+        if (d.kind === 'work') return d.blocks.map((b, i) => `<div class="cday"><span>${i ? '' : `<b>${lbl}</b> · `}${esc(b.site)}${b.label ? ' · ' + esc(b.label) : ''}</span><span>${TS.h24(b.start)}–${TS.h24(b.end)}${i === 0 ? ` · <b>${TS.hrs(d.paid)}h</b>` : ''}</span></div>`).join('');
+        return `<div class="cday"><span><b>${lbl}</b></span><span>${d.kind === 'rain' ? 'Congé — pluie' : d.kind === 'ferie' ? 'Férié' : d.kind === 'vac' ? 'Vacances' : d.kind === 'none' ? 'Not logged' : 'Congé'}</span></div>`;
+      }).join('')}${r.bank ? `<div class="cday"><span>From bank</span><span><b>+${TS.hrs(r.bank)}h</b></span></div>` : ''}
+      ${r.file.extras.map(x => `<div class="cex"><b>Extra · ${TS.enDate(x.date)} ${TS.h24(x.start)}–${TS.h24(x.end)}</b> · ${x.workers} gars · ${TS.hrs(TS.extraTotal(x))}h${x.site ? ' · ' + esc(x.site) : ''}<br>${esc(x.desc)}${x.photos.length ? `<div class="phrow">${x.photos.map(id => `<img class="phthumb" src="${esc(photoSrc(id))}" data-cph="${esc(id)}" alt="Photo">`).join('')}</div>` : ''}</div>`).join('')}
+      <div class="cteam"><input value="${esc(r.team)}" placeholder="Team" list="teamList" data-cteam="${esc(r.key)}" aria-label="Team for ${esc(r.name)}"><button class="btn small ghost" type="button" data-crm="${esc(r.key)}">Remove this week</button></div></div>`;
+    return `<button type="button" class="crow" data-ck="${esc(r.key)}"><div class="nm"><b>${esc(r.name)}</b><span>${esc(sub)}</span></div>${pill}<span class="ch">${TS.hrs(r.total)}h</span></button>${det}`;
+  }).join('');
+}
+$('#cList').addEventListener('click', ev => {
+  const ph = ev.target.closest('[data-cph]'); if (ph) { $('#phBig').src = photoSrc(ph.dataset.cph); $('#phDel').hidden = true; $('#phView').hidden = false; return; }
+  const rm = ev.target.closest('[data-crm]'); if (rm) { const s = JSON.parse(JSON.stringify(st)); delete s.crew.weeks[crewSun][rm.dataset.crm]; crewOpen = null; commit(s, 'File removed for this week.', { force: true }); return; }
+  const row = ev.target.closest('[data-ck]'); if (!row) return; crewOpen = crewOpen === row.dataset.ck ? null : row.dataset.ck; renderCrew();
+});
+$('#cList').addEventListener('change', ev => {
+  const i = ev.target.closest('[data-cteam]'); if (!i) return; const s = JSON.parse(JSON.stringify(st)); const w = s.crew.workers[i.dataset.cteam]; if (!w) return;
+  w.team = i.value.trim(); w.teamSet = true; commit(s, `${w.name} moved to ${w.team || 'no team'}.`, { force: true });
+});
+$('#cPay').onclick = () => {
+  const v = TS.crewWeek(st, crewSun, crewTeam); if (!v.received) { toast('No files for this week yet.', false); return; }
+  const bytes = TS.crewPayroll(st, crewSun, crewTeam), name = `Paie ${crewTeam ? crewTeam + ' ' : ''}${crewSun}.xlsx`;
+  if (NATIVE && nativePost('shareFiles', { files: [{ name, b64: b64FromBytes(bytes) }] })) return;
+  downloadBytes(name, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
+$('#cBill').onclick = async () => {
+  const text = TS.crewExtrasText(st, crewSun, crewTeam); if (!text) { toast('No extras this week.', false); return; }
+  const v = TS.crewWeek(st, crewSun, crewTeam); const photos = v.rows.filter(r => !r.waiting).flatMap(r => r.file.extras.flatMap(x => x.photos)).filter(id => !String(id).startsWith('data:'));
+  if (NATIVE && nativePost('shareExtras', { text, photos })) return;
+  if (await copyText(text)) toast('Extras copied.', true);
+};
+
+$('#langSel').value = st.settings.lang || '';
+$('#langSel').addEventListener('change', ev => { const s = JSON.parse(JSON.stringify(st)); s.settings.lang = ev.target.value; st = s; persist(); setTimeout(() => location.reload(), 150); });
+
+/*BOSS*/
+/*XS*/
+/* ---------- tabs ---------- */
+const TABS = ['week', 'boss', 'bank', 'summary', 'crew', 'search', 'fact', 'pay', 'setup'], TITLES = { bank: 'Banked hours', crew: 'Crew', boss: 'Crew', fact: 'Billing', pay: 'Pay', search: 'Search', setup: 'Settings' };
+function showTab(t, push) {
+  if (!TABS.includes(t)) t = 'week';
+  document.body.dataset.tab = t; $('#pageTitle').textContent = TITLES[t] || '';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
+  if (push && location.hash !== '#' + t) { try { history.replaceState(null, '', '#' + t); } catch (e) { location.hash = t; } }
+  window.scrollTo(0, 0);
+}
+$('#hSearch').addEventListener('click', () => showTab('search', true));
+document.querySelector('.tabs').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, true); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+/* ---------- header ---------- */
+function renderHeader(w) {
+  w = w || TS.calcWeek(st, viewSun);
+  $('#weekTitle').textContent = TS.frWeekTitle(viewSun);
+  const done = TS.addDays(viewSun, 6) < today;
+  $('#lockBar').hidden = !done;
+  $('#lockTxt').textContent = unlocked.has(viewSun) ? 'Week unlocked' : 'Week locked';
+  $('#lockBtn').textContent = unlocked.has(viewSun) ? 'Lock' : 'Unlock';
+  $('#total').innerHTML = `${TS.hrs(w.total)}<small>h</small>`;
+  const fromBank = TS.weekBankUse(st, viewSun);
+  const left = w.target - w.total - fromBank;
+  const vacW = w.days.some(d => d.vac);
+  if (w.target === 0 && w.total === 0) $('#targetTxt').innerHTML = `${esc(w.days.find(d => d.vac).vac)} de la construction`; else
+  $('#targetTxt').innerHTML = `of <b>${TS.hrs(w.target)}h</b> target${vacW ? ' (vacation week)' : w.holiday ? ' (férié week)' : ''} · ${left > 0 ? `${TS.hrs(left)}h to go` : left === 0 ? 'target reached' : `${TS.hrs(-left)}h over`}${fromBank ? ` · +${TS.hrs(fromBank)}h from bank` : ''}${w.complete ? '' : ' · to date'}`;
+  $('#bar').style.width = (w.target ? Math.min(100, (w.total + fromBank) / w.target * 100) : 0) + '%';
+  const wk = TS.weekSites(st, viewSun);
+  if (!wk.length && viewSun === TS.weekStart(today) && TS.siteAt(st, today)) wk.push(TS.siteAt(st, today));
+  $('#siteNow').textContent = wk.length ? ' · ' + (wk.length > 2 ? `${wk.slice(0, 2).join(', ')} +${wk.length - 2}` : wk.join(', ')) : '';
+  $('#reminder').hidden = !(viewSun === TS.weekStart(today) && TS.reminderDue(st));
+}
+$('#lockBtn').onclick = () => { unlocked.has(viewSun) ? unlocked.delete(viewSun) : unlocked.add(viewSun); editing = null; render(); };
+$('#prev').onclick = () => { viewSun = TS.addDays(viewSun, -7); editing = null; render(); };
+$('#next').onclick = () => { viewSun = TS.addDays(viewSun, 7); editing = null; render(); };
+$('#goSum').onclick = () => showTab('summary', true);
+
+/* Days your boss corrected: a note at the top of the Log until you dismiss it */
+function renderNotes() {
+  const n = (st.settings.notices || []), box = $('#bossNotes'); if (!box) return;
+  box.innerHTML = n.length ? `<section class="card bnote"><div class="bnoteh"><b>${LANG === 'fr' ? 'Votre boss a modifié vos heures' : 'Your boss changed your hours'}</b><button type="button" class="linkbtn" id="notesOk">OK</button></div>${n.map(x => `<div class="hint">${esc(x.by ? x.by + ' · ' : '')}<b>${esc(LANG === 'fr' ? TS.frDate(x.date) : TS.enDate(x.date))}</b> → ${esc(x.text)}</div>`).join('')}</section>` : '';
+  const ok = $('#notesOk'); if (ok) ok.onclick = () => { const s = JSON.parse(JSON.stringify(st)); s.settings.notices = []; st = s; persist(); renderNotes(); };
+}
+function render() {
+  renderNotes();
+  for (const s of [...unlocked]) if (s !== viewSun) unlocked.delete(s);
+  const w = renderDays();
+  renderProfile(); if (st.settings.bossMode) renderCrew();
+  renderHeader(w); renderExtras(); if (typeof XS !== 'undefined') { XS.wireWorker(); XS.renderWorker(); } renderSummary(w); renderOver(); renderSettings(); renderRules(); renderSearch(); renderBank(); renderFeries(); renderQSite(); renderUsual(); renderFill(); renderFinish(document.activeElement === $('#fStart'));
+}
+setInterval(() => { const t = TS.todayISO(); if (t !== today) { today = t; viewSun = TS.weekStart(t); render(); } else renderHeader(); }, 60000);
+render();
+showTab(location.hash.slice(1));
+syncNativeReminder();
+}
+</script>
+</body>
+</html>
