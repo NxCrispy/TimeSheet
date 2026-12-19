@@ -78,7 +78,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 @media(max-width:760px){.hfil{flex-direction:column;align-items:stretch}.hfil input{flex:none}.hchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hgrid{grid-template-columns:1fr}.hhead{display:none}.hrow{grid-template-columns:24px 1fr auto;grid-template-areas:"i w a" "i t st" "i s amt";row-gap:3px}.hrow .hic{grid-area:i;align-self:start}.hrow .hd{display:none}.hrow .hw{grid-area:w}.hrow>.hint{grid-area:t}.hrow>span:nth-child(5){grid-area:s;color:var(--mute);font-size:13px}.hrow .r{grid-area:amt}.hrow>span:nth-child(7){grid-area:st;text-align:right}.hrow .ha{grid-area:a}}
 .hs-unk{background:#3a3012;color:#ffd166}
 .bl{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.bside{display:none}.bmain{min-width:0}
-@media(min-width:1000px){.bl{grid-template-columns:210px minmax(0,1fr)}.bside{display:block;position:sticky;top:8px;align-self:start;max-height:calc(100vh - 16px);overflow:auto}.bquick,.bmore{display:none!important}}
+@media(min-width:1500px){.bl{grid-template-columns:210px minmax(0,1fr)}.bside{display:block;position:sticky;top:8px;align-self:start;max-height:calc(100vh - 16px);overflow:auto}.bquick,.bmore{display:none!important}}
 .bgp{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 10px 4px}.bgp:first-child{margin-top:2px}
 .bnv{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.bnv:hover{background:rgba(127,127,127,.1)}.bnv.on{background:rgba(255,100,20,.14);font-weight:700;box-shadow:inset 3px 0 0 var(--vest)}
 .bdg{background:var(--vest);color:#1a1009;border-radius:9px;font-size:11px;font-weight:800;padding:0 6px;min-width:18px;line-height:17px;display:inline-block;text-align:center}
@@ -107,6 +107,23 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .bexp{overflow-x:auto;margin:8px 0}.bexp table{border-collapse:collapse;width:100%;font-size:14px}.bexp th,.bexp td{padding:7px 6px;border-top:1px solid var(--line);text-align:left}.bexp th{color:var(--mute);font-size:12px}.bexp .r{text-align:right;white-space:nowrap}.bfoot{display:flex;justify-content:space-between;margin:6px 0 10px}
 .bjt .hrow{grid-template-columns:minmax(0,1.6fr) 1fr 90px 110px 110px}.bhr{grid-template-columns:120px 120px minmax(0,1fr) 110px!important}
 @media(max-width:760px){.bjt .hrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none}.bjt .hrow>span{grid-area:auto!important}.bhr{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:none!important}.bhr>span{grid-area:auto!important}}
+
+/* Billing on computer screens: use the width */
+@media (min-width:1000px){
+  body[data-tab=fact] .wrap{max-width:1720px}body[data-tab=fact] .factp{max-width:none}
+  .blt .hrow{grid-template-columns:22px 62px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.2fr) 96px 190px 96px}.blt .hrow>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.blt .hst{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .blt .hw small{display:block;color:var(--mute);font-size:12.5px;font-weight:400;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .blt .hw b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .blt .hint{font-size:13px}
+  .bflt{grid-template-columns:repeat(4,minmax(0,1fr))}.bflt .bq{grid-column:1/-1}
+}
+@media (min-width:1400px){
+  .bov{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  .bov .bcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bflt{grid-template-columns:2.4fr repeat(3,minmax(0,1fr)) repeat(4,minmax(0,.6fr)) auto}.bflt .bq{grid-column:auto}
+}
+@media (min-width:1700px){.bov .bcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.blt .hw small{display:block;color:var(--mute);font-size:13px}
 .bstrip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,100,20,.10);border-left:5px solid var(--vest,#ff6414)}.bstrip.ok{background:rgba(60,207,122,.10);border-left-color:#3ccf7a}.bstrip b{flex:1}#q,.bedq input{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
@@ -535,7 +552,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 67</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 68</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1842,7 +1859,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 67;
+const APP_VER = 68;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -5557,7 +5574,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     for (const s of X.sheets) out.push({ ho: 'sh:' + s.id, grp: 'sheet', date: s.date || '', icon: '✎', who: `${L('Extra sheet', 'Feuille d’extra')} ${pad(s.no)}${clientName(s) ? ' · ' + clientName(s) : ''}`, what: (s.desc || '').slice(0, 60), site: s.site || '—', amt: totals(s).total, st: s.status === 'approved' ? ['ok', L('Approved', 'Approuvée')] : s.status === 'refused' ? ['no', L('Refused', 'Refusée')] : ['todo', L('To approve', 'À approuver')], act: `<button type="button" class="linkbtn" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`, todo: s.status === 'pending' });
     return out.sort((a, b) => (b.todo - a.todo) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
-  const wkShortT = sn => { const e = TS.addDays(sn, 6), m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
+  const wkShortT = sn => { const e = TS.addDays(sn, 6), m = LANG === 'fr' ? ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
   const dShortT = d => d ? new Date(d + 'T12:00').toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { day: 'numeric', month: 'short' }) : '';
   function homeHtml() {
     const tk = typeof TK !== 'undefined' ? TK.groupsInfo() : [], ep = expPending(), w = waiting().length, sp = X.sheets.filter(s => s.status === 'pending').length;
@@ -5873,8 +5890,8 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     return out.sort((a, b) => (a.date || '') < (b.date || '') ? 1 : (a.date || '') > (b.date || '') ? -1 : 0);
   }
   const aliasesOf = s => Object.entries(X.alias || {}).filter(([, v]) => canonJ(v) === s).map(([k]) => k).join(' ');
-  const rowH = d => `<div class="hrow" data-ho="${esc(d.ho || '')}"><span class="hic">${d.icon}</span><span class="hd">${esc(dShortT(d.date) || L('No date', 'Sans date'))}</span><span class="hw"><b>${esc(d.who)}</b></span><span class="hint">${esc(GRP()[d.grp] || '')}${d.what ? ' · ' + esc(d.what) : ''}</span><span>${esc(d.site || '—')}</span><span class="r">${d.amt != null && d.amt !== '' ? money(d.amt) : '—'}</span><span>${pill(d.st[0], d.st[1])}</span><span class="ha">${d.act || ''}</span></div>`;
-  const tabH = rows => `<div class="htab"><div class="hrow hhead"><span></span><span>${L('Date', 'Date')}</span><span>${L('Supplier / what', 'Fournisseur / quoi')}</span><span>${L('Type', 'Type')}</span><span>${L('Jobsite', 'Chantier')}</span><span class="r">${L('Amount', 'Montant')}</span><span>${L('Status', 'Statut')}</span><span></span></div>${rows.map(rowH).join('') || `<p class="hint" style="padding:12px">${L('Nothing here.', 'Rien ici.')}</p>`}</div>`;
+  const rowH = d => `<div class="hrow" data-ho="${esc(d.ho || '')}"><span class="hic">${d.icon}</span><span class="hd">${esc(dShortT(d.date) || L('No date', 'Sans date'))}</span><span class="hw"><b>${esc(d.who)}</b>${d.what && d.what !== GRP()[d.grp] ? `<small>${esc(d.what)}</small>` : ''}</span><span class="hint">${esc(GRP()[d.grp] || '')}</span><span>${esc(d.site || '—')}</span><span class="r">${d.amt != null && d.amt !== '' ? money(d.amt) : '—'}</span><span>${pill(d.st[0], d.st[1])}</span><span class="ha">${d.act || ''}</span></div>`;
+  const tabH = rows => `<div class="htab blt"><div class="hrow hhead"><span></span><span>${L('Date', 'Date')}</span><span>${L('Supplier / what', 'Fournisseur / quoi')}</span><span>${L('Type', 'Type')}</span><span>${L('Jobsite', 'Chantier')}</span><span class="r">${L('Amount', 'Montant')}</span><span>${L('Status', 'Statut')}</span><span></span></div>${rows.map(rowH).join('') || `<p class="hint" style="padding:12px">${L('Nothing here.', 'Rien ici.')}</p>`}</div>`;
   function docList() {
     const f = X.bfl, q = strip(f.q || '').trim(), mn = f.mn ? num(f.mn) : null, mx = f.mx ? num(f.mx) : null;
     const R = allDocs().filter(d => (!q || q.split(/\s+/).every(w => d.txt.includes(w))) && (!f.g || d.grp === f.g) && (!f.st || d.st[1].startsWith(f.st)) && (!f.site || String(d.site).split(', ').includes(f.site)) && (!f.du || (d.date || '') >= f.du) && (!f.au || (d.date || '') <= f.au) && (mn == null || (d.amt != null && +d.amt >= mn)) && (mx == null || (d.amt != null && +d.amt <= mx)));
@@ -5898,9 +5915,9 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     if (oe.length) T.push(card(oe.length, L('Old-sheet expenses to confirm', 'Dépenses de l’ancienne feuille à confirmer'), L('Already billed or paid back?', 'Déjà refacturées ou remboursées ?'), 'go:docs:old', 'w'));
     if (on.length) T.push(card(on.length, L('Boss notes to deal with', 'Notes du boss à traiter'), Object.entries(on.reduce((a, x) => (a[NKIND()[x.kind]] = (a[NKIND()[x.kind]] || 0) + 1, a), {})).map(([k, n]) => `${n} · ${k}`).join(', '), 'go:docs:note', 'w'));
     const F0 = finCards();
-    return `<div class="blsec">${L('To do', 'À faire')} <span class="hint">${T.length}</span></div><div class="btodo">${T.join('') || `<p class="hint" style="padding:12px">${L('Nothing to do.', 'Rien à faire.')}</p>`}</div>
-      <div class="blsec">${L('Financial overview', 'Vue financière')} <span class="hint">${L('Tap a total to see what’s in it', 'Touchez un total pour voir ce qu’il contient')}</span></div>
-      <div class="bcards">${F0.map(k => `<button type="button" class="bkpi ${k.hi ? 'hi' : ''}" data-bact="expl" data-k="${k.id}"><span class="l">${esc(k.l)} <i>ⓘ</i></span><b>${esc(k.v)}</b><small>${esc(k.s)}</small></button>`).join('')}</div>
+    return `<div class="bov"><div><div class="blsec">${L('To do', 'À faire')} <span class="hint">${T.length}</span></div><div class="btodo">${T.join('') || `<p class="hint" style="padding:12px">${L('Nothing to do.', 'Rien à faire.')}</p>`}</div>
+      </div><div><div class="blsec">${L('Financial overview', 'Vue financière')} <span class="hint">${L('Tap a total to see what’s in it', 'Touchez un total pour voir ce qu’il contient')}</span></div>
+      <div class="bcards">${F0.map(k => `<button type="button" class="bkpi ${k.hi ? 'hi' : ''}" data-bact="expl" data-k="${k.id}"><span class="l">${esc(k.l)} <i>ⓘ</i></span><b>${esc(k.v)}</b><small>${esc(k.s)}</small></button>`).join('')}</div></div></div>
       <div class="blsec">${L('Register', 'Registre')} <button type="button" class="linkbtn" data-bgo="docs">${L('All documents', 'Tous les documents')} ›</button></div>${tabH(allDocs().filter(d => d.grp !== 'note').slice(0, 10))}`;
   }
   function finCards() {

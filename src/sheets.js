@@ -1313,7 +1313,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     for (const s of X.sheets) out.push({ ho: 'sh:' + s.id, grp: 'sheet', date: s.date || '', icon: '✎', who: `${L('Extra sheet', 'Feuille d’extra')} ${pad(s.no)}${clientName(s) ? ' · ' + clientName(s) : ''}`, what: (s.desc || '').slice(0, 60), site: s.site || '—', amt: totals(s).total, st: s.status === 'approved' ? ['ok', L('Approved', 'Approuvée')] : s.status === 'refused' ? ['no', L('Refused', 'Refusée')] : ['todo', L('To approve', 'À approuver')], act: `<button type="button" class="linkbtn" data-ovgo="xs">${L('Open', 'Ouvrir')}</button>`, todo: s.status === 'pending' });
     return out.sort((a, b) => (b.todo - a.todo) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
-  const wkShortT = sn => { const e = TS.addDays(sn, 6), m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
+  const wkShortT = sn => { const e = TS.addDays(sn, 6), m = LANG === 'fr' ? ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${+sn.slice(8)}–${+e.slice(8)} ${m[+e.slice(5, 7) - 1]}`; };
   const dShortT = d => d ? new Date(d + 'T12:00').toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { day: 'numeric', month: 'short' }) : '';
   function homeHtml() {
     const tk = typeof TK !== 'undefined' ? TK.groupsInfo() : [], ep = expPending(), w = waiting().length, sp = X.sheets.filter(s => s.status === 'pending').length;
