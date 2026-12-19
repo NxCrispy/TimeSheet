@@ -1538,5 +1538,5 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     return X.sheets.filter(s => (s.date || '') >= from && (s.date || '') <= to).sort((a, b) => a.no - b.no).map(s => ({ s, t: totals(s), client: clientName(s) }));
   }
   const refOf = ref => { const s = X.sheets.find(x => (x.refs || []).includes(ref)); return s ? pad(s.no) : ''; };
-  return { canon: n => canon(n), jobsSettingsHtml, onJobsSettings, isBoss: () => (A().member || {}).role === 'boss', autoLink, crewArchHtml, noteOf, setNote, mailNote, payNotes, log, renderWorker, wireWorker, importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
+  return { searchHtml: bossSearch, openSearch, canon: n => canon(n), jobsSettingsHtml, onJobsSettings, isBoss: () => (A().member || {}).role === 'boss', autoLink, crewArchHtml, noteOf, setNote, mailNote, payNotes, log, renderWorker, wireWorker, importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
 })();

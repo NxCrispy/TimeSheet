@@ -1413,7 +1413,7 @@ function renderSearch() {
   const q = $('#sq').value; const res = TS.search(st, q);
   $('#sChips').hidden = !!q.trim();
   if (!q.trim()) { $('#sres').innerHTML = ''; $('#sCount').textContent = S_HINT; return; }
-  const crewHtml = typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '';
+  const crewHtml = (typeof XS !== 'undefined' && XS.isBoss() ? XS.searchHtml(q) : '') + (typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '');
   $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : crewHtml ? '' : 'Nothing found.') + (res.length || !crewHtml ? ' · ' : '') + '<button type="button" class="linkbtn" id="sClear">Clear</button>';
   $('#sClear').onclick = () => { $('#sq').value = ''; renderSearch(); $('#sq').focus(); };
   $('#sres').innerHTML = crewHtml + res.map(r => {
@@ -1428,7 +1428,7 @@ function renderSearch() {
   }).join('');
 }
 $('#sq').addEventListener('input', renderSearch);
-$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
+$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const bs = ev.target.closest('[data-bsr]'); if (bs) { XS.openSearch(bs.dataset.bsr); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
 
 /* ---------- banked hours ---------- */
 function parseHours(v) {

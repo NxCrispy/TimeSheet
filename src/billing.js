@@ -336,3 +336,20 @@
     if (d.bmeth) { setMethod(d.bmeth, t.value); return true; }
     return false;
   }
+  /* boss search (🔍): Billing results next to the crew and hours */
+  function bossSearch(q) {
+    const t = strip(q || '').trim(); if (!t || !X.on) return '';
+    const ws = t.split(/\s+/), hit = s => ws.every(w => s.includes(w)), out = [];
+    for (const s of allSites()) if (hit(strip(s + ' ' + aliasesOf(s) + ' ' + ((jobOf(s).clients || []).map(c => c.name).join(' '))))) out.push(`<button class="sr" data-bsr="chantier:${esc(s)}"><span class="tag">${L('Jobsite', 'Chantier')}</span><b>${esc(s)}</b><span class="t">${esc(METHS()[jobType(s)])}</span><span class="s">${hDec(siteMin()[s] || 0)} · ${L('open the jobsite', 'ouvrir le chantier')}</span></button>`);
+    for (const x of X.sheets) { const s0 = strip([noTxt(x), x.no, x.site, clientName(x), (x.fo || {}).client, x.desc, money(totals(x).total)].join(' ')); if (hit(s0)) { const k = IVS()[ivSt(x)]; out.push(`<button class="sr" data-bsr="sh:${esc(x.id)}"><span class="tag">${x.iv ? L('Invoice', 'Facture') : L('Extra sheet', 'Feuille d’extra')}</span><b>${esc(noTxt(x))} · ${esc(x.site || '')}</b><span class="t">${money(totals(x).total)}</span><span class="s">${esc(k[0])}${clientName(x) ? ' · ' + esc(clientName(x)) : ''}</span></button>`); } }
+    for (const d of allDocs()) if (d.grp !== 'sheet' && hit(d.txt)) out.push(`<button class="sr" data-bsr="${esc(d.ho || '')}"><span class="tag">${esc(GRP()[d.grp] || '')}</span><b>${esc(d.who)}</b><span class="t">${d.amt != null && d.amt !== '' ? money(d.amt) : ''}</span><span class="s">${esc(dShortT(d.date))}${d.site && d.site !== '—' ? ' · ' + esc(d.site) : ''} · ${esc(d.st[1])}</span></button>`);
+    if (!out.length) return '';
+    return `<div class="grp" style="margin:6px 4px">${L('Billing', 'Facturation')} · ${out.length}</div><div data-noi18n>${out.slice(0, 60).join('')}</div>`;
+  }
+  function openSearch(v) {
+    showTab('fact', true); X.tool = null;
+    if (v.startsWith('chantier:')) return goSec(v);
+    if (v.startsWith('sh:')) { const s0 = X.sheets.find(x => x.id === v.slice(3)); X.bs = 'factures'; drawTab(); if (s0) edit(s0); return; }
+    X.bs = 'docs'; drawTab();
+    if (/^(ax|ae|nt|wx):/.test(v)) openOld(v); else if (v) openDoc(v);
+  }

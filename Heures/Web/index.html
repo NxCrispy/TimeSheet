@@ -563,7 +563,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 70</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 71</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1869,7 +1869,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 70;
+const APP_VER = 71;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -3145,7 +3145,7 @@ function renderSearch() {
   const q = $('#sq').value; const res = TS.search(st, q);
   $('#sChips').hidden = !!q.trim();
   if (!q.trim()) { $('#sres').innerHTML = ''; $('#sCount').textContent = S_HINT; return; }
-  const crewHtml = typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '';
+  const crewHtml = (typeof XS !== 'undefined' && XS.isBoss() ? XS.searchHtml(q) : '') + (typeof BOSS !== 'undefined' ? BOSS.searchHtml(q) : '');
   $('#sCount').innerHTML = (res.length ? `${res.length} result${res.length > 1 ? 's' : ''}` : crewHtml ? '' : 'Nothing found.') + (res.length || !crewHtml ? ' · ' : '') + '<button type="button" class="linkbtn" id="sClear">Clear</button>';
   $('#sClear').onclick = () => { $('#sq').value = ''; renderSearch(); $('#sq').focus(); };
   $('#sres').innerHTML = crewHtml + res.map(r => {
@@ -3160,7 +3160,7 @@ function renderSearch() {
   }).join('');
 }
 $('#sq').addEventListener('input', renderSearch);
-$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
+$('#sres').addEventListener('click', ev => { const c = ev.target.closest('[data-bcp]'); if (c) { BOSS.openFromSearch(c.dataset.bcp, c.dataset.bcw); return; } const bs = ev.target.closest('[data-bsr]'); if (bs) { XS.openSearch(bs.dataset.bsr); return; } const b = ev.target.closest('[data-go]'); if (!b) return; viewSun = TS.weekStart(b.dataset.go); editing = null; render(); if (b.dataset.to === 'extrasCard') { showTab('week', true); $('#extrasCard').scrollIntoView(); } else { showTab(b.dataset.to, true); if (b.dataset.to === 'week') { const row = $('#days').querySelector(`[data-date="${b.dataset.go}"]`); if (row) row.scrollIntoView({ block: 'center' }); } } });
 
 /* ---------- banked hours ---------- */
 function parseHours(v) {
@@ -6139,6 +6139,23 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     if (d.bmeth) { setMethod(d.bmeth, t.value); return true; }
     return false;
   }
+  /* boss search (🔍): Billing results next to the crew and hours */
+  function bossSearch(q) {
+    const t = strip(q || '').trim(); if (!t || !X.on) return '';
+    const ws = t.split(/\s+/), hit = s => ws.every(w => s.includes(w)), out = [];
+    for (const s of allSites()) if (hit(strip(s + ' ' + aliasesOf(s) + ' ' + ((jobOf(s).clients || []).map(c => c.name).join(' '))))) out.push(`<button class="sr" data-bsr="chantier:${esc(s)}"><span class="tag">${L('Jobsite', 'Chantier')}</span><b>${esc(s)}</b><span class="t">${esc(METHS()[jobType(s)])}</span><span class="s">${hDec(siteMin()[s] || 0)} · ${L('open the jobsite', 'ouvrir le chantier')}</span></button>`);
+    for (const x of X.sheets) { const s0 = strip([noTxt(x), x.no, x.site, clientName(x), (x.fo || {}).client, x.desc, money(totals(x).total)].join(' ')); if (hit(s0)) { const k = IVS()[ivSt(x)]; out.push(`<button class="sr" data-bsr="sh:${esc(x.id)}"><span class="tag">${x.iv ? L('Invoice', 'Facture') : L('Extra sheet', 'Feuille d’extra')}</span><b>${esc(noTxt(x))} · ${esc(x.site || '')}</b><span class="t">${money(totals(x).total)}</span><span class="s">${esc(k[0])}${clientName(x) ? ' · ' + esc(clientName(x)) : ''}</span></button>`); } }
+    for (const d of allDocs()) if (d.grp !== 'sheet' && hit(d.txt)) out.push(`<button class="sr" data-bsr="${esc(d.ho || '')}"><span class="tag">${esc(GRP()[d.grp] || '')}</span><b>${esc(d.who)}</b><span class="t">${d.amt != null && d.amt !== '' ? money(d.amt) : ''}</span><span class="s">${esc(dShortT(d.date))}${d.site && d.site !== '—' ? ' · ' + esc(d.site) : ''} · ${esc(d.st[1])}</span></button>`);
+    if (!out.length) return '';
+    return `<div class="grp" style="margin:6px 4px">${L('Billing', 'Facturation')} · ${out.length}</div><div data-noi18n>${out.slice(0, 60).join('')}</div>`;
+  }
+  function openSearch(v) {
+    showTab('fact', true); X.tool = null;
+    if (v.startsWith('chantier:')) return goSec(v);
+    if (v.startsWith('sh:')) { const s0 = X.sheets.find(x => x.id === v.slice(3)); X.bs = 'factures'; drawTab(); if (s0) edit(s0); return; }
+    X.bs = 'docs'; drawTab();
+    if (/^(ax|ae|nt|wx):/.test(v)) openOld(v); else if (v) openDoc(v);
+  }
 
   /* ===================== v69 · Invoices: the Feuille d'extra, edited on the sheet itself =====================
      A sheet becomes an invoice when it has `iv` { st: draft|sent|cancelled, rev, revs[], pays[], sentAt, to }.
@@ -6320,7 +6337,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     return X.sheets.filter(s => (s.date || '') >= from && (s.date || '') <= to).sort((a, b) => a.no - b.no).map(s => ({ s, t: totals(s), client: clientName(s) }));
   }
   const refOf = ref => { const s = X.sheets.find(x => (x.refs || []).includes(ref)); return s ? pad(s.no) : ''; };
-  return { canon: n => canon(n), jobsSettingsHtml, onJobsSettings, isBoss: () => (A().member || {}).role === 'boss', autoLink, crewArchHtml, noteOf, setNote, mailNote, payNotes, log, renderWorker, wireWorker, importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
+  return { searchHtml: bossSearch, openSearch, canon: n => canon(n), jobsSettingsHtml, onJobsSettings, isBoss: () => (A().member || {}).role === 'boss', autoLink, crewArchHtml, noteOf, setNote, mailNote, payNotes, log, renderWorker, wireWorker, importNew: pickPhoto, start, stop, cardHtml, draw, openList, rowsFor, refOf, pad, money, status: s => s.status === 'approved' ? 'Approuvé' : s.status === 'refused' ? 'Refusé' : 'En attente', state: X, totals, sheetData };
 })();
 
 /* ===== Tâches : un employé répartit une journée déjà entrée entre entreprises (au même chantier), le boss confirme.
