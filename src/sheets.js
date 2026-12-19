@@ -33,7 +33,7 @@ const XS = (() => {
     X.unsub.push(onSnapshot(prepRef(), d => { X.prep = (d.exists() && d.data()) || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(notesRef(), d => { X.notes = (d.exists() && d.data()) || {}; draw(); }, () => {}));
     X.unsub.push(onSnapshot(linksRef(), d => { X.links = (d.exists() && d.data()) || {}; X.linksLoaded = !d.metadata || !d.metadata.fromCache || d.exists(); autoLink(); draw(); }, () => {}));
-    X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => d.data()).sort((a, b) => b.at - a.at); draw(); }, () => {}));
+    X.unsub.push(onSnapshot(histCol(), q => { X.hist = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at); draw(); }, () => {}));
     X.unsub.push(onSnapshot(col(), q => { X.sheets = q.docs.map(d => ({ id: d.id, ...d.data() })); draw(); if (typeof BOSS !== 'undefined') BOSS.refresh(); }, () => {}));
   }
   function stop() { X.unsub.forEach(u => { try { u(); } catch (e) {} }); X.unsub = []; X.on = false; X.sheets = []; X.jobs = {}; }
@@ -360,7 +360,7 @@ function extraSheetSVG(d){
 
   /* ===================== History (who changed what) ===================== */
   const histCol = () => F().collection(A().db, 'companies', COMPANY, 'office', 'history', 'items');
-  function log(what) { if (!A().db || (A().member || {}).role !== 'boss') return; const u = me(); try { F().setDoc(F().doc(histCol(), newId()), { at: Date.now(), by: u.name, what }).catch(() => {}); } catch (e) {} }
+  function log(what, undo) { if (!A().db || (A().member || {}).role !== 'boss') return; const u = me(); try { F().setDoc(F().doc(histCol(), newId()), JSON.parse(JSON.stringify({ at: Date.now(), by: u.name, what, ...(undo ? { undo } : {}) }))).catch(() => {}); } catch (e) {} }
 
   /* ===================== Billing checkboxes: Facturé (job × week) and subcontractor invoices ===================== */
   const billRef = () => F().doc(A().db, 'companies', COMPANY, 'office', 'billing');
@@ -369,7 +369,7 @@ function extraSheetSVG(d){
     const cur = X.bill[kind] || {}, on = !cur[key], u = me();
     const val = on ? { by: u.name, at: Date.now(), ...(hrs != null ? { h: hrs } : {}) } : F().deleteField();
     X.bill = { ...X.bill, [kind]: { ...cur } }; if (on) X.bill[kind][key] = { by: u.name, at: Date.now(), ...(hrs != null ? { h: hrs } : {}) }; else delete X.bill[kind][key];
-    try { await F().setDoc(billRef(), { [kind]: { [key]: val } }, { merge: true }); log(`${label} : ${on ? '✓' : L('unchecked', 'décoché')}`); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
+    try { await F().setDoc(billRef(), { [kind]: { [key]: val } }, { merge: true }); log(`${label} : ${on ? '✓' : L('unchecked', 'décoché')}`, { t: 'bill', field: kind, key, old: cur[key] || null }); } catch (e) { toast(L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'), false); }
     drawTab();
   }
   const EMPLOYER = 'NÏVA Construction Inc.';
@@ -399,7 +399,7 @@ function extraSheetSVG(d){
   }
   function notBilled() {   // every week since the start: jobs with hours that aren't checked "Facturé"
     const out = []; const stop = firstSun();
-    for (let sun = lastSun(); sun >= stop; sun = TS.addDays(sun, -7)) { const { jobs, arch } = weekJobs(sun); if (arch) continue; for (const [site, min] of Object.entries(jobs)) if (min && site !== '—' && (X.jobs[site] || {}).type !== 'forfait' && !factOf(sun, site)) out.push({ sun, site, min }); }
+    for (let sun = lastSun(); sun >= stop; sun = TS.addDays(sun, -7)) { const { jobs, arch } = weekJobs(sun); for (const [site, min] of Object.entries(jobs)) if (min && site !== '—' && BILLT.includes(jobType(site)) && !factOf(sun, site) && (!arch || (X.bill.afact || {})[`${sun}|${site}`])) out.push({ sun, site, min }); }
     return out;
   }
 
@@ -917,7 +917,7 @@ function extraSheetSVG(d){
   }
   const allSuns = () => { const o = []; for (let s = curSun(), f = firstSun(); s >= f; s = TS.addDays(s, -7)) o.push(s); return o; };
   const tiles = list => `<div class="ovtiles">${list.map(([l, v, warn]) => `<div class="ovtile${warn ? ' warn' : ''}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
-  const factBox = (sun, site, min, arch) => { const k = `${sun}|${site}`, v = factOf(sun, site); if ((X.jobs[site] || {}).type === 'forfait') return `<span class="ovchk hint" title="${L('Fixed-price contract', 'Contrat à forfait')}">n/a</span>`; if (arch && !v) return `<span class="ovchk hint" title="${L('Not confirmed (old sheet)', 'Non confirmé (ancienne feuille)')}">—</span>`; return `<label class="ovchk" title="${v ? esc(v.by || '') : ''}"><input type="checkbox" data-xsbf="${esc(k)}" data-lbl="${esc(site)}" ${min != null ? `data-h="${min}"` : ''} ${v ? 'checked' : ''} aria-label="${L('Billed', 'Facturé')}"></label>`; };
+  const factBox = (sun, site, min, arch) => { const k = `${sun}|${site}`, v = factOf(sun, site); if (!BILLT.includes(jobType(site))) return `<span class="ovchk hint" title="${esc(METHS()[jobType(site)])}">${jobType(site) === 'definir' ? '?' : 'n/a'}</span>`; if (arch && !v) return `<span class="ovchk hint" title="${L('Not confirmed (old sheet)', 'Non confirmé (ancienne feuille)')}">—</span>`; return `<label class="ovchk" title="${v ? esc(v.by || '') : ''}"><input type="checkbox" data-xsbf="${esc(k)}" data-lbl="${esc(site)}" ${min != null ? `data-h="${min}"` : ''} ${v ? 'checked' : ''} aria-label="${L('Billed', 'Facturé')}"></label>`; };
   const factBy = (sun, site, min) => { const v = factOf(sun, site); if (!v || !v.by) return ''; return `<div class="ovby">${L('Billed by', 'Facturé par')} ${esc(v.by)}${v.at ? ' · ' + new Date(v.at).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }) : ''}${v.h != null && min != null && v.h !== min ? ` · <span class="xsbad">⚠ ${L('changed after billing', 'modifié après facturation')} (${hh(v.h)} → ${hh(min)})</span>` : ''}</div>`; };
   const realSite = s => s && s !== '—' && s !== 'Bureau';
 
@@ -995,7 +995,8 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   X.trades = X.trades || {}; X.prep = X.prep || {};
   const BASE_TRADES = ['Contremaître', 'Menuisier', 'Apprenti'];
   const tradeList = () => [...new Set([...BASE_TRADES, ...((X.trades.__list) || [])])];
-  const jobType = s => (X.jobs[s] || {}).type || 'horaire';
+  const jobType = s => (X.jobs[s] || {}).type || 'definir';
+  const BILLT = ['horaire', 'tm', 'mixte'];   // methods whose hours are billed
   const ratesOf = s => (X.jobs[s] || {}).rates || [];
   const rateAtD = (ser, date) => { let v = null; for (const x of [...ser.h].sort((a, b) => a.from < b.from ? -1 : 1)) if (x.from <= date) v = x.r; return v == null && ser.h.length ? [...ser.h].sort((a, b) => a.from < b.from ? -1 : 1)[0].r : v; };
   const curRate = ser => rateAtD(ser, today);
@@ -1025,6 +1026,8 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     return asg + prepHtml0(sun, s, D);
   }
   function prepHtml0(sun, s, D) {
+    if (jobType(s) === 'definir') return `<div class="ovprep"><b>${L('Billing method not set', 'Méthode de facturation à définir')}</b><div class="hint">${L('Choose hourly or fixed price in Billing › Jobsites. These hours count nowhere until then.', 'Choisissez à l’heure ou à forfait dans Facturation › Chantiers. Ces heures ne comptent nulle part d’ici là.')}</div></div>`;
+    if (jobType(s) === 'interne') return `<div class="ovprep"><b>${L('Internal jobsite', 'Chantier interne')}</b><div class="hint">${L('Not billed.', 'Non facturé.')}</div></div>`;
     if (jobType(s) === 'forfait') return `<div class="ovprep"><b>${L('Fixed-price contract', 'Contrat à forfait')}</b><div class="hint">${L('Hours are included in the contract. Only approved extras are billed (extra sheets).', 'Les heures sont incluses au contrat. Seuls les extras approuvés se facturent (feuilles d’extra).')}</div></div>`;
     const rs = ratesOf(s), k = `${sun}|${s}`, keys = [...new Set(D.rows.filter(r => r.site === s && !r.assigned).map(r => r.key))], P = priced(sun, s, D);
     const ropt = (pl) => `${pl.rate == null && pl.once == null ? `<option value="">${rs.length ? L('Choose a rate', 'Choisir un taux') : L('Enter the rate', 'Entrer le taux')}</option>` : ''}${rs.map(x => `<option value="${x.id}" ${pl.once == null && pl.rate === x.id ? 'selected' : ''}>${$h(rateAtD(x, sun))}${pl.suggested && pl.rate === x.id ? ' · ' + L('previous choice', 'choix précédent') : ''}</option>`).join('')}${pl.once != null ? `<option value="once" selected>${$h(pl.once)} · ${L('this time only', 'cette fois seulement')}</option>` : ''}<option value="+">+ ${L('Add a rate…', 'Ajouter un taux…')}</option>`;
@@ -1083,7 +1086,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       pe && [`${pe} ${L(pe > 1 ? 'expenses to approve' : 'expense to approve', pe > 1 ? 'dépenses à approuver' : 'dépense à approuver')}`, 'exp'], miss.length && [`${miss.length} ${L(miss.length > 1 ? 'invoices to receive' : 'invoice to receive', miss.length > 1 ? 'factures de sous-traitants à recevoir' : 'facture de sous-traitant à recevoir')}`, 'inv:' + miss[0]]].filter(Boolean);
     return c.length ? `<div class="ovlab">${L('To do · all weeks', 'À traiter · toutes les semaines')}</div><div class="ovchips">${c.map(([t, k]) => `<button type="button" class="ovchip warn" data-ovgo="${k}">${t} ›</button>`).join('')}</div>` : '';
   }
-  function statusOf(sun, s) { if (jobType(s) === 'forfait') return 'na'; if (factOf(sun, s)) return 'ok'; if (weekData(sun).arch) return 'unk'; return 'todo'; }
+  function statusOf(sun, s) { const t = jobType(s); if (t === 'forfait' || t === 'interne') return 'na'; if (t === 'definir') return 'def'; if (factOf(sun, s)) return 'ok'; if (weekData(sun).arch && !(X.bill.afact || {})[`${sun}|${s}`]) return 'unk'; return 'todo'; }
   function nbHtml() {
     const f = X.nbf || 'todo', lab = { todo: L('To bill', 'À facturer'), ok: L('Billed', 'Facturé'), unk: L('Not confirmed', 'Non confirmé'), na: L('Not applicable', 'Non applicable') }, g = {};
     for (const sn of allSuns()) { if (sn > lastSun()) continue; const { jobs } = weekJobs(sn); for (const [s, m] of Object.entries(jobs)) { if (!m || !realSite(s) || statusOf(sn, s) !== f) continue; (g[s] = g[s] || []).push({ sun: sn, min: m }); } }
@@ -1346,7 +1349,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   const sum0 = (a, f) => a.reduce((v, x) => v + f(x), 0);
   async function openDoc(ho) {
     const i = ho.indexOf(':'), kind = ho.slice(0, i), key = ho.slice(i + 1);
-    if (kind === 'exp') { const d = X.exp[key]; if (d && d.byBoss && d.photo) return addPhoto('exp:' + key); X.tab = 'exp'; X.tool = null; drawTab(); return flash(`[data-expkey="${key}"]`); }
+    if (kind === 'exp') { const d = X.exp[key]; if (d && d.byBoss && d.photo) return addPhoto('exp:' + key); X.tab = 'exp'; X.bs = d && d.status ? 'depenses' : 'classer'; X.tool = null; drawTab(); return flash(`[data-expkey="${key}"]`); }
     if (kind === 'tk' && typeof TK !== 'undefined') return TK.review(key);
     if (kind === 'sh') { const sh = X.sheets.find(x => x.id === key); if (sh) edit(sh); return; }
     if (kind === 'inv') return invPanel(key);
@@ -1386,16 +1389,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   function overviewHtml() {
     wdCache = null;
     const bar = `<div class="ovbar"><button type="button" data-photoadd><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>${L('Add an invoice', 'Ajouter une facture')}</button><div class="ovmw"><button type="button" data-ovmenu="x">Excel ▾</button>${X.menu === 'x' ? `<div class="ovmenu"><button type="button" data-ovt="view">${L('View the file', 'Voir le tableau')}</button><button type="button" data-ovt="xl">${L('Download / choose dates', 'Télécharger / choisir la période')}</button></div>` : ''}</div><div class="ovmw"><button type="button" data-ovmenu="m" aria-label="${L('More', 'Plus')}">•••</button>${X.menu === 'm' ? `<div class="ovmenu"><button type="button" data-xsimpc="1">${L('Import corrections', 'Importer les corrections')}</button><button type="button" data-ovt="arch">${L('Old sheet (archive)', 'Ancienne feuille (archive)')}</button><button type="button" data-ovt="hist">${L('Change log', 'Journal des modifications')}</button></div>` : ''}</div></div>`;
-    const tabs = `<div class="bseg ovseg">${[['home', L('Home', 'Accueil')], ['wk', L('Weeks', 'Semaines')], ['xs', L('Extra sheets', 'Feuilles d’extra')], ['exp', L('Expenses', 'Dépenses')]].map(([k, n]) => `<button type="button" class="${(X.tab || 'home') === k ? 'on' : ''}" data-ovtab="${k}">${n}</button>`).join('')}</div>`;
-    let body;
-    if (X.tool) body = toolHtml(X.tool);
-    else if (X.tab === 'xs') body = `<div class="xsbody0">${listBody()}</div>`;
-    else if (X.tab === 'exp') body = expHtml();
-    else if (!X.tab || X.tab === 'home') body = homeHtml();
-    else if (X.view === 'job' || X.view === 'emp') body = `<button type="button" class="linkbtn ovback" data-ovv="wk">‹ ${L('Back to the week', 'Retour à la semaine')}</button>` + (X.view === 'job' ? jobView() : empView());
-    else body = weekView();
-    const home = !X.tool && (!X.tab || X.tab === 'home');
-    return bar + (home || X.tab === 'exp' || X.tab === 'xs' || X.tool || typeof TK === 'undefined' ? '' : TK.card()) + (home ? '' : todoChips()) + tabs + `<div class="ovbody">${body}</div>`;
+    return blShell(bar);
   }
   function jobsSettingsHtml() {   // Réglages › Jobsite list (boss): billing details and regrouping duplicate names
     const sites = [...new Set([...Object.keys(X.jobs), ...TS.knownSites(st), ...allSuns().flatMap(sn => { const D = weekData(sn); return D.rows.map(r => r.site); })])].filter(x => realSite(x)).sort((a, b) => a.localeCompare(b));
@@ -1403,7 +1397,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     return `<div class="grp" style="margin:14px 0 4px">${L('Billing details', 'Infos de facturation')}</div><p class="hint" style="margin:0 0 6px">${L('Used on extra sheets. Also editable from a sheet.', 'Utilisées sur les feuilles d’extra. Aussi modifiables à partir d’une feuille.')}</p>`
       + sites.map(x => { const j = jobOf(x), al = Object.entries(X.alias || {}).filter(([, b]) => canon(b) === x).map(([a]) => a); return `<details class="ovjs"><summary><b>${esc(x)}</b> <span class="hint">${[j.no, (j.rate ? String(j.rate).replace('.', ',') + ' $/h' : L('rate to enter', 'taux à entrer')), (j.clients || []).map(c => c.name).join(', ')].filter(Boolean).join(' · ')}</span></summary>
         <div class="two"><label>${L('Project number', 'Numéro de projet')}<input data-jno="${esc(x)}" value="${esc(j.no || '')}"></label><label>${L('Extra-sheet rate ($/h)', 'Taux des feuilles d’extra ($/h)')}<input data-jrate="${esc(x)}" inputmode="decimal" value="${esc(j.rate || '')}"></label></div>
-        <label style="margin-top:6px">${L('Contract', 'Contrat')}<select data-jtype="${esc(x)}"><option value="horaire" ${jobType(x) === 'horaire' ? 'selected' : ''}>${L('Hourly', 'À l’heure')}</option><option value="forfait" ${jobType(x) === 'forfait' ? 'selected' : ''}>${L('Fixed price (hours not billed)', 'Forfait (heures non facturées)')}</option><option value="mixte" ${jobType(x) === 'mixte' ? 'selected' : ''}>${L('Mixed', 'Mixte')}</option></select></label>
+        <label style="margin-top:6px">${L('Contract', 'Contrat')}<select data-jtype="${esc(x)}">${Object.entries(METHS()).map(([k, n]) => `<option value="${k}" ${jobType(x) === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <div class="hint" style="margin-top:8px">${L('Hourly rates for billing (chosen on each line)', 'Taux horaires de facturation (choisis sur chaque ligne)')} :</div>${ratesOf(x).map(r0 => `<div class="ovrate"><b>${$h(curRate(r0))}</b> <span class="hint">${[...r0.h].sort((a, b) => a.from < b.from ? -1 : 1).map((y, i) => i ? `→ ${$h(y.r)} ${L('from', 'dès le')} ${y.from}` : '').join(' ')}</span><input type="number" step="0.01" placeholder="${L('New rate', 'Nouveau taux')}" data-rnv="${esc(r0.id)}"><input type="date" data-rnd="${esc(r0.id)}"><button type="button" class="linkbtn" data-rchg="${esc(r0.id)}" data-site="${esc(x)}">${L('Change from this date', 'Changer à cette date')}</button></div>`).join('') || `<div class="hint">${L('None yet: “Enter the rate” on the first billing.', 'Aucun : « Entrer le taux » à la première facturation.')}</div>`}
         <div class="hint">${L('Clients', 'Clients')} : ${(j.clients || []).length ? (j.clients || []).map(c => esc(c.name)).join(', ') : L('added from an extra sheet', 'ajoutés à partir d’une feuille d’extra')}</div>
         ${al.length ? `<div class="hint" style="margin-top:6px">${L('Also called', 'Aussi appelé')} : ${al.map(a => `${esc(a)} <button type="button" class="linkbtn" data-unalias="${esc(a)}">${L('Separate', 'Séparer')}</button>`).join(', ')}</div>` : ''}
@@ -1443,13 +1437,14 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       + sec('hist', L('History', 'Historique'), '', histHtml());
   }
 
-  function onTabInput(ev) { if (ev.target.id === 'hq') { X.hq = ev.target.value; homeFilter(); return; } const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
+  function onTabInput(ev) { if (ev.target.dataset.blf === 'q') { blChange(ev); return; } if (ev.target.id === 'hq') { X.hq = ev.target.value; homeFilter(); return; } const d = ev.target.dataset; if (d.bx && X.bexp) X.bexp[d.bx] = ev.target.value; }
   async function onTab(ev) {
     if (ev.target.closest('[data-photoadd]')) return addPhoto();
+    if (await blClick(ev)) return;
     { const ho = ev.target.closest('.hrow[data-ho]'); if (ho && ho.dataset.ho && !ev.target.closest('button,a,input,select,img')) return openDoc(ho.dataset.ho); }
     { const hn = ev.target.closest('[data-hnew]'); if (hn) return addPhoto('new:' + hn.dataset.hnew); }
     { const hf = ev.target.closest('[data-hf]'); if (hf) { X.hf = hf.dataset.hf; drawTab(); return; } }
-    { const hg = ev.target.closest('[data-hgo]'); if (hg) { const key = hg.dataset.hgo.slice(4); X.tab = 'exp'; X.tool = null; drawTab(); flash(`[data-expkey="${key}"]`); return; } }
+    { const hg = ev.target.closest('[data-hgo]'); if (hg) { const key = hg.dataset.hgo.slice(4); X.tab = 'exp'; X.bs = 'classer'; X.tool = null; drawTab(); flash(`[data-expkey="${key}"]`); return; } }
     { const pf = ev.target.closest('[data-picfix]'); if (pf) return addPhoto(pf.dataset.picfix); }
     const g = ev.target.closest('[data-ovjobgo],[data-ovempgo]');
     if (g) { ev.preventDefault(); if (g.dataset.ovjobgo) { X.view = 'job'; X.job = g.dataset.ovjobgo; } else { X.view = 'emp'; X.emp = g.dataset.ovempgo; } X.tool = null; drawTab(); window.scrollTo(0, 0); return; }
@@ -1459,12 +1454,12 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     else if (d.expok) { const e = find(d.expok); if (e) decideExp(e, 'approved'); }
     else if (d.expno) { const e = find(d.expno); if (e) decideExp(e, 'refused'); }
     else if (d.expnote) { const e = find(d.expnote), i = document.querySelector(`[data-expn="${CSS.escape(d.expnote)}"]`), v = (i && i.value || '').trim(); if (!e || !v) return; const u = me(); saveExp(e, { notes: ((X.exp[e.key] || {}).notes || []).concat([{ uid: u.uid, name: u.name, at: Date.now(), t: v }]) }); }
-    else if (d.xsgo) { X.wk = d.xsgo; X.view = 'wk'; X.tool = null; drawTab(); window.scrollTo(0, 0); }
+    else if (d.xsgo) { X.wk = d.xsgo; X.view = 'wk'; X.bs = 'hebdo'; X.tool = null; drawTab(); window.scrollTo(0, 0); }
     else if (d.xswk) { const n = TS.addDays(X.wk || lastSun(), 7 * +d.xswk); if (n <= curSun() && n >= firstSun()) X.wk = n; drawTab(); }
     else if (d.ovv) { X.view = d.ovv; drawTab(); }
-    else if (d.ovtab) { X.tab = d.ovtab; X.tool = null; X.view = 'wk'; drawTab(); }
+    else if (d.ovtab) { X.tab = d.ovtab; X.bs = { home: 'apercu', wk: 'hebdo', xs: 'factures', exp: 'depenses' }[d.ovtab] || 'apercu'; X.tool = null; X.view = 'wk'; drawTab(); }
     else if (d.ovmenu) { X.menu = X.menu === d.ovmenu ? null : d.ovmenu; drawTab(); }
-    else if (d.ovgo) { if (d.ovgo.startsWith('inv:')) { X.tab = 'wk'; X.view = 'wk'; X.tool = null; X.wk = d.ovgo.slice(4); } else { X.tab = d.ovgo; X.tool = null; } drawTab(); }
+    else if (d.ovgo) { if (d.ovgo.startsWith('inv:')) { X.tab = 'wk'; X.bs = 'hebdo'; X.view = 'wk'; X.tool = null; X.wk = d.ovgo.slice(4); } else { X.tab = d.ovgo; X.bs = { home: 'apercu', wk: 'hebdo', xs: 'factures', exp: 'depenses' }[d.ovgo] || 'apercu'; X.tool = null; } drawTab(); }
     else if (d.nbf) { X.nbf = d.nbf; drawTab(); }
     else if (d.invatt) askReplace(d.invatt, d.co);
     else if (d.invopen) openInvFile(d.invopen);
@@ -1499,6 +1494,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       try { shareX(fileChantiers(TS.weekStart(f), TS.weekStart(t))); } catch (e) { toast(L('Couldn’t make the file.', 'Impossible de faire le fichier.'), false); } }
   }
   function onTabChange(ev) {
+    if (blChange(ev)) return;
     const t = ev.target, d = t.dataset;
     if (d.hsite) { X.hsite = t.value; drawTab(); return; } if (d.hper) { X.hper = t.value; drawTab(); return; }
     if (d.bx && X.bexp) { X.bexp[d.bx] = t.value; return; }
@@ -1516,6 +1512,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     else if (d.jno != null) { saveJob(d.jno, { no: t.value.trim() }); log(`${d.jno} : ${L('project number', 'numéro de projet')} ${t.value.trim()}`); }
     else if (d.jrate != null) { saveJob(d.jrate, { rate: num(t.value) }); log(`${d.jrate} : ${L('rate', 'taux')} ${num(t.value)} $/h`); }
   }
+/*BILL*/
   /* ----- for the Extras Excel / PDF files ----- */
   function rowsFor(suns) {
     const from = suns[0], to = TS.addDays(suns[suns.length - 1], 6);
