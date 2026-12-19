@@ -52,7 +52,8 @@ function extraSheetSVG(d){
  s+=`<line x1="612" y1="1809" x2="880" y2="1809" stroke="${L}" stroke-width="1"/><text x="746" y="1843" font-size="15.5" fill="${L}" text-anchor="middle">SIGNATURE DU CLIENT</text>`;
  // number
  const n=String(d.no||1).padStart(6,'0'),k=n.search(/[1-9]/);
- s+=`<text x="90" y="1903" font-size="19" fill="#E2336E" letter-spacing="0.5">${e(n.slice(0,k))}<tspan font-weight="bold" font-style="italic">${e(n.slice(k))}</tspan></text>`;
+ s+=`<text x="90" y="1903" font-size="19" fill="#E2336E" letter-spacing="0.5">${e(n.slice(0,k))}<tspan font-weight="bold" font-style="italic">${e(n.slice(k))}</tspan>${d.suf?`<tspan font-size="15">${e(d.suf)}</tspan>`:''}</text>`;
+ if(d.stamp)s+=`<text x="1020" y="1500" font-size="54" font-weight="bold" fill="none" stroke="${d.stamp==='PAYÉE'?'#1d8a4e':'#E2336E'}" stroke-width="2.5" text-anchor="middle" transform="rotate(-12 1020 1500)" opacity=".85">${e(d.stamp)}</text>`;
  // ----- filled values
  const t=(x,y,v,fs=17,anchor='start',w)=>v==null||v===''?'':`<text x="${x}" y="${y}" font-size="${fs}" fill="${HW}" text-anchor="${anchor}"${w?` textLength="${w}" lengthAdjust="spacingAndGlyphs"`:''}>${e(v)}</text>`;
  const fit=(x,y,v,max,fs=17)=>{const est=String(v||'').length*fs*0.5;return t(x,y,v,est>max?Math.max(9,fs*max/est):fs)};

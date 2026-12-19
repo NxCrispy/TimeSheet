@@ -49,7 +49,7 @@ const XS = (() => {
     for (const p of (typeof BOSS !== 'undefined' ? BOSS.crew() : [])) for (const x of (p.st.extras || [])) out.push({ ref: `${p.uid}:${x.id}`, p, x, site: x.site || TS.siteAt(p.st, x.date) || '—' });
     return out.sort((a, b) => a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.x.start - b.x.start);
   }
-  const used = () => new Set(X.sheets.flatMap(s => s.refs || []));
+  const used = () => new Set(X.sheets.filter(s => !(s.iv && s.iv.st === 'cancelled')).flatMap(s => s.refs || []));
   const waiting = () => { const u = used(); return crewExtras().filter(e => !u.has(e.ref)); };
 
   /* ----- numbers: one list for app sheets and imported (handwritten) ones ----- */
@@ -61,9 +61,9 @@ const XS = (() => {
   /* ----- amounts ----- */
   const lineAmt = l => l.k === 'time' ? Math.round(num(l.h) * num(l.rate) * 100) / 100 : num(l.amt);
   function totals(s) {
-    const sub = (s.lines || []).reduce((a, l) => a + lineAmt(l), 0);
-    const tps = Math.round(sub * 0.05 * 100) / 100, tvq = Math.round(sub * 0.09975 * 100) / 100, auto = Math.round((sub + tps + tvq) * 100) / 100;
-    return { sub, tps, tvq, auto, total: s.total != null && s.total !== '' ? num(s.total) : auto };
+    const sub = Math.round((s.lines || []).reduce((a, l) => a + lineAmt(l), 0) * 100) / 100, pr = Math.round(sub * num(s.profitPct) / 100 * 100) / 100, ad = Math.round(sub * num(s.adminPct) / 100 * 100) / 100, base = sub + pr + ad;
+    const tps = Math.round(base * 0.05 * 100) / 100, tvq = Math.round(base * 0.09975 * 100) / 100, auto = Math.round((base + tps + tvq) * 100) / 100;
+    return { sub, pr, ad, base, tps, tvq, auto, total: s.total != null && s.total !== '' ? num(s.total) : auto };
   }
 
   /* ----- create / save ----- */
@@ -71,7 +71,7 @@ const XS = (() => {
   function draft(list) {
     const site = list[0].site, j = jobOf(site);
     return { id: null, no: nextNo(), status: 'pending', src: 'app', site, clientId: (j.clients[0] || {}).id || '', desc: list.map(e => e.x.desc).filter(Boolean).join(' / ').slice(0, 160),
-      date: list[list.length - 1].x.date, lines: list.map(e => lineFromExtra(e, j.rate || '')), total: null, notes: [], refs: list.map(e => e.ref) };
+      date: list[list.length - 1].x.date, lines: list.map(e => lineFromExtra(e, j.rate || '')), total: null, notes: [], refs: list.map(e => e.ref), iv: { st: 'draft', rev: 0, revs: [], pays: [] } };
   }
   async function save(s, msg) {
     const { doc, setDoc, serverTimestamp } = F(); const u = me();
@@ -158,11 +158,14 @@ function extraSheetSVG(d){
       if (l.k === 'time') {
         const head = [l.date ? dTxt(l.date) : '', l.start != null ? `${hTxt(l.start)} à ${hTxt(l.end)}` : '', l.workers ? `${l.workers} homme${l.workers > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
         lines.push({ texte: head + (l.t ? ' — ' + l.t : ''), qte: String(l.h).replace('.', ','), prix: money(l.rate), un: 'h', total: money(lineAmt(l)) }); total += num(l.h);
-      } else lines.push({ texte: (l.k === 'mat' ? 'Matériaux — ' : '') + (l.t || ''), total: money(lineAmt(l)) });
+      } else lines.push({ texte: (l.k === 'mat' ? 'Matériaux — ' : l.k === 'adj' ? 'Ajustement — ' : '') + (l.t || ''), total: money(lineAmt(l)) });
     }
     const rates = [...new Set((s.lines || []).filter(l => l.k === 'time').map(l => num(l.rate)))];
-    return { no: s.no, date: s.date || '', autorise: s.autorise || '', commande: s.commande || '', client: c.name, adresse: c.adresse, ville: c.ville, attention: c.attention, tel: c.tel, fax: c.fax,
-      projetNo: j.no || '', projet: c.projet || s.site, projetAdr: c.projetAdr || '', desc: wrap2(s.desc || '', 105), lignes: lines, sousTotal: money(t.sub),
+    const fo = s.fo || {}, pick = (k, v) => fo[k] != null && fo[k] !== '' ? fo[k] : v;
+    return { no: s.no, suf: s.iv && s.iv.rev ? '-R' + s.iv.rev : '', stamp: s.iv ? (s.iv.st === 'cancelled' ? 'ANNULÉE' : s.iv.st === 'sent' && paidOf(s) >= t.total - 0.005 ? 'PAYÉE' : '') : '', date: s.date || '', autorise: s.autorise || '', autorise2: s.autorise2 || '', commande: s.commande || '', commande2: s.commande2 || '',
+      client: pick('client', c.name), adresse: pick('adresse', c.adresse), ville: pick('ville', c.ville), attention: pick('attention', c.attention), tel: pick('tel', c.tel), fax: pick('fax', c.fax),
+      projetNo: pick('projetNo', j.no || ''), projet: pick('projet', c.projet || s.site), projetAdr: pick('projetAdr', c.projetAdr || ''), projetAdr2: pick('projetAdr2', ''), desc: wrap2(s.desc || '', 105), lignes: lines, sousTotal: money(t.sub),
+      profit: t.pr ? money(t.pr) : '', admin: t.ad ? money(t.ad) : '',
       emp: total ? [{ metier: s.metier || 'Charpentier-menuisier', total: String(total).replace('.', ',') + ' h', simple: 'X', taux: rates.length === 1 ? money(rates[0]) : '' }] : [],
       tps: money(t.tps), tvq: money(t.tvq), total: money(t.total) };
   }
@@ -208,7 +211,7 @@ function extraSheetSVG(d){
     return `<section class="card bfile xscard"><div><b>${L('Extra sheets', 'Feuilles d’extra')}${dots ? ' <span class="xsdot"></span>' : ''}</b><div class="hint">${w.length + pend.length ? `<span class="xsbad">${w.length + pend.length} ${L('to approve', 'à approuver')}</span> · ` : ''}${L('Next number', 'Prochain numéro')} <span class="xsno">${pad(nextNo())}</span></div></div>
       <div class="bar" style="margin:0"><button type="button" class="abig vestb" data-xso="1" style="flex:1">${L('Open', 'Ouvrir')}</button><button type="button" class="btn ghost" data-xsimp="1">${L('Import an extra', 'Importer un extra')}</button></div></section>`;
   }
-  function panel() { let v = document.getElementById('xsView'); if (!v) { v = document.createElement('div'); v.id = 'xsView'; v.className = 'xlv xsv'; v.setAttribute('data-noi18n', ''); document.body.appendChild(v); v.addEventListener('click', onClick); v.addEventListener('input', onInput); v.addEventListener('change', onChange); } return v; }
+  function panel() { let v = document.getElementById('xsView'); if (!v) { v = document.createElement('div'); v.id = 'xsView'; v.className = 'xlv xsv'; v.setAttribute('data-noi18n', ''); document.body.appendChild(v); v.addEventListener('click', onClick); v.addEventListener('click', invClick); v.addEventListener('input', onInput); v.addEventListener('change', onChange); } return v; }
   function drawTab() {
     const el = document.getElementById('factPanel'); if (!el) return;
     const n = (typeof TK !== 'undefined' ? TK.pendingCount() : 0) + waiting().length + X.sheets.filter(x => x.status === 'pending').length + X.sheets.filter(unread).length + expPending().length, b = document.getElementById('factBadge');
@@ -223,7 +226,7 @@ function extraSheetSVG(d){
   function draw() {
     if (typeof BOSS !== 'undefined' && BOSS.state.on) drawTab();
     if (!X.open) return; const v = panel();
-    if (X.ed) v.innerHTML = edHtml();
+    if (X.open === 'inv' && X.ed) v.innerHTML = invHtml(); else if (X.ed) v.innerHTML = edHtml();
   }
   const head = (title, sub, back) => `<div class="xlvh"><button type="button" class="xlvx" data-xs${back ? 'back' : 'close'}="1" aria-label="${back ? L('Back', 'Retour') : L('Close', 'Fermer')}">${back ? '‹' : '✕'}</button><div class="xlvn"><b class="ell">${title}</b>${sub ? `<span class="hint ell">${sub}</span>` : ''}</div></div>`;
   const badge = s => s.status === 'approved' ? `<span class="xsb ok">${L('Approved', 'Approuvé')}</span>` : s.status === 'refused' ? `<span class="xsb no">${L('Refused', 'Refusé')}</span>` : `<span class="xsb wait">${L('Waiting', 'En attente')}</span>`;
@@ -232,7 +235,7 @@ function extraSheetSVG(d){
     const sheets = X.sheets.slice().sort((a, b) => b.no - a.no), miss = missingNos();
     return head(L('Extra sheets', 'Feuilles d’extra'), L(`Next number: ${pad(nextNo())}`, `Prochain numéro : ${pad(nextNo())}`)) + `<div class="xsbody">${listBody()}</div>`;
   }
-  function listBody() {
+  function listBody(short) {
     const w = waiting(), by = {}; w.forEach(e => (by[e.site] = by[e.site] || []).push(e));
     const sheets = X.sheets.slice().sort((a, b) => b.no - a.no), miss = missingNos();
     return `<div class="xslist"><div class="bar" style="margin:6px 0 4px"><button type="button" class="btn ghost" data-xsnew="1" style="flex:1">+ ${L('New sheet', 'Nouvelle feuille')}</button><button type="button" class="abig vestb" data-xsimp="1" style="flex:1">${L('Import an extra', 'Importer un extra')}</button></div>
@@ -240,8 +243,8 @@ function extraSheetSVG(d){
       ${Object.keys(by).length ? Object.entries(by).map(([site, list]) => `<section class="card xsg"><b>${esc(site)}</b>${list.map(e => `<label class="xsx"><input type="checkbox" data-xspick="${esc(e.ref)}" ${X.pick && X.pick.has(e.ref) ? 'checked' : ''}><span><b>${dTxt(e.x.date)} · ${hTxt(e.x.start)} à ${hTxt(e.x.end)} · ${e.x.workers} ${e.x.workers > 1 ? L('men', 'hommes') : L('man', 'homme')} · ${hh(TS.extraTotal(e.x))}</b><br><span class="hint">${esc(e.p.name)}${e.x.desc ? ' — ' + esc(e.x.desc) : ''}</span></span></label>`).join('')}
         <button type="button" class="btn ghost xsmk" data-xsmk="${esc(site)}">${L('Make the sheet', 'Faire la feuille')}${X.pick && list.some(e => X.pick.has(e.ref)) ? ` (${list.filter(e => X.pick.has(e.ref)).length})` : ''}</button></section>`).join('') : `<p class="hint">${L('No new extras.', 'Aucun nouvel extra.')}</p>`}
       ${miss.length ? `<div class="bmiss"><b>${L('Missing numbers', 'Numéros manquants')}</b><div>${miss.map(pad).join(', ')}</div><div class="hint">${L('Import the handwritten sheets with these numbers so the list is complete.', 'Importez les feuilles écrites à la main avec ces numéros pour que la liste soit complète.')}</div></div>` : ''}
-      <div class="grp">${L('Sheets', 'Feuilles')}</div>
-      ${sheets.length ? sheets.map(s => { const t = totals(s); return `<button type="button" class="card xsrow" data-xsed="${esc(s.id)}"><span class="xsn">${pad(s.no)}</span><span class="xsm"><b class="ell">${esc(s.site || '')}${s.src === 'import' ? ` <span class="xsb hand">${L('Handwritten', 'Écrit à la main')}</span>` : ''}</b><span class="hint ell">${esc([clientName(s), dTxt(s.date)].filter(Boolean).join(" · "))}</span></span><span class="xsr">${badge(s)}<b>${money(t.total)}</b>${unread(s) ? '<span class="xsdot"></span>' : ''}</span></button>`; }).join('') : `<p class="hint">${L('No sheets yet.', 'Aucune feuille pour l’instant.')}</p>`}
+${short ? '' : `      <div class="grp">${L('Sheets', 'Feuilles')}</div>
+      ${sheets.length ? sheets.map(s => { const t = totals(s); return `<button type="button" class="card xsrow" data-xsed="${esc(s.id)}"><span class="xsn">${pad(s.no)}</span><span class="xsm"><b class="ell">${esc(s.site || '')}${s.src === 'import' ? ` <span class="xsb hand">${L('Handwritten', 'Écrit à la main')}</span>` : ''}</b><span class="hint ell">${esc([clientName(s), dTxt(s.date)].filter(Boolean).join(" · "))}</span></span><span class="xsr">${badge(s)}<b>${money(t.total)}</b>${unread(s) ? '<span class="xsdot"></span>' : ''}</span></button>`; }).join('') : `<p class="hint">${L('No sheets yet.', 'Aucune feuille pour l’instant.')}</p>`}`}
     </div>`;
   }
   const clientName = s => ((jobOf(s.site).clients || []).find(c => c.id === s.clientId) || {}).name || '';
@@ -281,7 +284,7 @@ function extraSheetSVG(d){
       ${s.id ? `<button type="button" class="linkbtn xsdel" data-xsrm="1" style="margin:14px auto;display:block">${L('Delete this sheet', 'Supprimer cette feuille')}</button>` : ''}
     </div>`;
   }
-  function edit(s) { X.ed = JSON.parse(JSON.stringify(s)); X.open = 'ed'; X.adj = false; X.cEdit = null; panel().classList.add('on'); document.body.classList.add('noscroll'); if (s.id) markSeen(s); draw(); panel().scrollTop = 0; }
+  function edit(s) { if (!s.photo) return openInv(s); X.ed = JSON.parse(JSON.stringify(s)); X.open = 'ed'; X.adj = false; X.cEdit = null; panel().classList.add('on'); document.body.classList.add('noscroll'); if (s.id) markSeen(s); draw(); panel().scrollTop = 0; }
 
   /* ----- import a handwritten sheet: photo + the key info ----- */
   function pickPhoto() {
@@ -1513,6 +1516,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     else if (d.jrate != null) { saveJob(d.jrate, { rate: num(t.value) }); log(`${d.jrate} : ${L('rate', 'taux')} ${num(t.value)} $/h`); }
   }
 /*BILL*/
+/*INV*/
   /* ----- for the Extras Excel / PDF files ----- */
   function rowsFor(suns) {
     const from = suns[0], to = TS.addDays(suns[suns.length - 1], 6);

@@ -118,6 +118,23 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 }
 @media (min-width:1700px){.bov .bcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .blt .hw small{display:block;color:var(--mute);font-size:13px}
+
+/* invoice: the Feuille d'extra edited on the sheet itself */
+.ivw{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:1100px){.ivw{grid-template-columns:minmax(0,1fr) 320px}}
+.ivpaper{position:relative;background:#fff;border-radius:8px;box-shadow:0 2px 18px rgba(0,0,0,.25);overflow:hidden;max-width:900px}.ivpaper svg{display:block;width:100%;height:auto}
+.ivz{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;border-radius:3px}.ivz:hover,.ivz:focus-visible{background:rgba(255,100,20,.14);outline:2px solid rgba(255,100,20,.7);outline-offset:-2px}
+@media(hover:none){.ivz:active{background:rgba(255,100,20,.2)}}
+.iva .ivbtns{display:flex;flex-direction:column;gap:8px}.iva .ivbtns .dk,.iva .ivbtns .df{width:100%}.ivx{color:#ff8f8f;align-self:center}
+.ivtot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:12px}.ivtot>div{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}.ivtot .big{font-size:17px;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.ivlist>div,.ivpick{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.ivlist>div:first-child,.ivpick:first-child{border-top:0}.ivlist span{flex:1;min-width:0}
+.ivpick input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--vest)}.ivpick span{flex:1}
+.xsx0{border:0;background:rgba(127,127,127,.15);color:var(--ink);border-radius:7px;width:28px;height:28px;cursor:pointer;flex:none}
+.bwarn2{background:rgba(255,120,100,.1);border:1px solid rgba(255,120,100,.35);color:var(--ink);border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:14px}
+.ivt .hrow{grid-template-columns:100px minmax(0,1.3fr) minmax(0,1.2fr) 80px 110px 110px 160px}
+@media(max-width:760px){.ivt .hrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none}.ivt .hrow>span{grid-area:auto!important}.ivt .hrow>span:nth-child(3),.ivt .hrow>span:nth-child(4),.ivt .hrow>span:nth-child(6){display:none}}
+.xsv .ivbody{max-width:1280px;margin:0 auto}
+@media(max-width:700px){.ivs{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px 6px}.ivs .ivpaper{width:680px;max-width:none}}
 .bstrip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,100,20,.10);border-left:5px solid var(--vest,#ff6414)}.bstrip.ok{background:rgba(60,207,122,.10);border-left-color:#3ccf7a}.bstrip b{flex:1}#q,.bedq input{flex:1;font-size:18px}
 .pv{margin-top:10px;font-size:15px}
 .sitepick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
