@@ -105,7 +105,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .bnote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.3);border-radius:12px;padding:10px 12px;margin:0 0 10px}.bnote span{flex:1}.bnote input{width:auto;min-height:38px}
 .bml{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.bml small{display:block;color:var(--mute)}
 .bexp{overflow-x:auto;margin:8px 0}.bexp table{border-collapse:collapse;width:100%;font-size:14px}.bexp th,.bexp td{padding:7px 6px;border-top:1px solid var(--line);text-align:left}.bexp th{color:var(--mute);font-size:12px}.bexp .r{text-align:right;white-space:nowrap}.bfoot{display:flex;justify-content:space-between;margin:6px 0 10px}
-.bjt .hrow{grid-template-columns:minmax(0,1.6fr) 1fr 90px 110px 110px}.bhr{grid-template-columns:120px 120px minmax(0,1fr) 110px!important}
+.bjt .hrow{grid-template-columns:minmax(0,1.6fr) 1fr 90px repeat(4,110px)}.ivcov{margin:8px 0}#dm .ivpick{display:flex;gap:10px;align-items:center}#dm .ivpick b{white-space:nowrap}.ivcov summary{cursor:pointer;font-weight:600;padding:6px 0}.bhr{grid-template-columns:120px 120px minmax(0,1fr) 110px!important}
 @media(max-width:760px){.bjt .hrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none}.bjt .hrow>span{grid-area:auto!important}.bhr{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:none!important}.bhr>span{grid-area:auto!important}}
 
 /* Billing on computer screens: use the width */
@@ -569,7 +569,7 @@ html{scroll-padding-bottom:84px;scroll-padding-top:12px}
     <select id="langSel" aria-label="Language"><option value="">Automatic (phone language)</option><option value="fr" data-noi18n>Français</option><option value="en" data-noi18n>English</option></select>
   </div></details></section>
   <div class="grp">Info &amp; data</div>
-  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 69</p>
+  <p class="hint" id="verLine" style="margin:0 4px 8px">Version 70</p>
   <section class="card set rules-ro"><details class="fold"><summary>How hours are calculated</summary><div class="fbody">
     <label class="rule">A day is a <b>full day</b> when it’s at least <span class="ri"><input id="rFull" readonly tabindex="-1"> h</span> long, start to finish</label>
     <label class="rule">Full day: remove <span class="ri"><input id="rLunch" readonly tabindex="-1"> min</span> for lunch</label>
@@ -1876,7 +1876,7 @@ function normalize(o) {
 let localAt = 0;
 /* iPhone app: the page is bundled in the app, which saves to a file on the phone (window.__nativeState is put in by the app). */
 const NATIVE = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store); } catch (e) { return false; } })();
-const APP_VER = 69;
+const APP_VER = 70;
 // Website: when you come back to it, check for a newer version and load it, so it matches the iPhone app.
 if (!NATIVE && location.protocol.startsWith('http')) {
   const checkVer = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APP_VER && !document.querySelector('input:focus, textarea:focus')) location.reload(); }).catch(() => {});
@@ -4663,11 +4663,11 @@ ${short ? '' : `      <div class="grp">${L('Sheets', 'Feuilles')}</div>
       for (const d of w.days) { if (!d.entry || d.entry.kind !== 'work' || !d.calc) continue;
         const site = ((d.entry.blocks || [])[0] || {}).site || TS.siteAt(p.st, d.date) || '—';
         jobs[canonJ(site)] = (jobs[canonJ(site)] || 0) + d.calc.paid;
-        if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set(), sites: new Set() }; cos[p.employer].min += d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); if (site !== '—') cos[p.employer].sites.add(canonJ(site)); } }
+        if (p.employer && p.employer !== EMPLOYER) { cos[p.employer] = cos[p.employer] || { min: 0, people: new Set(), sites: new Set(), bySite: {} }; cos[p.employer].min += d.calc.paid; if (site !== '—') cos[p.employer].bySite[canonJ(site)] = (cos[p.employer].bySite[canonJ(site)] || 0) + d.calc.paid; cos[p.employer].people.add(p.name.split(' ')[0]); if (site !== '—') cos[p.employer].sites.add(canonJ(site)); } }
     }
     const aw = X.arch[sun];
     if (aw && !Object.keys(jobs).length) {   // nothing in the app that week: use the old sheet
-      for (const r of aw.rows || []) { jobs[canonJ(r.job)] = (jobs[canonJ(r.job)] || 0) + Math.round(r.h * 60); const co = (aw.co || {})[r.emp]; if (co) { cos[co] = cos[co] || { min: 0, people: new Set() }; cos[co].min += Math.round(r.h * 60); cos[co].people.add(r.emp.split(' ')[0]); } }
+      for (const r of aw.rows || []) { jobs[canonJ(r.job)] = (jobs[canonJ(r.job)] || 0) + Math.round(r.h * 60); const co = (aw.co || {})[r.emp]; if (co) { cos[co] = cos[co] || { min: 0, people: new Set(), bySite: {} }; cos[co].min += Math.round(r.h * 60); cos[co].bySite[canonJ(r.job)] = (cos[co].bySite[canonJ(r.job)] || 0) + Math.round(r.h * 60); cos[co].people.add(r.emp.split(' ')[0]); } }
       return { jobs, cos, arch: true };
     }
     return { jobs, cos };
@@ -5588,6 +5588,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       if (x && x.file) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: x.amt != null && x.amt !== '' ? +x.amt : null, st: ['ok', L('Received', 'Reçue')], act: `<button type="button" class="linkbtn" data-invopen="${esc(x.file.id)}">${L('Open', 'Ouvrir')}</button>` });
       else if (!x && sn <= lastSun()) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['todo', L('To attach', 'À joindre')], act: `<button type="button" class="hact" data-hnew="${esc(k)}">${L('Attach', 'Joindre')}</button>`, todo: true });
       else if (!x) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['wait', L('This week', 'Semaine en cours')], act: `<button type="button" class="linkbtn" data-hnew="${esc(k)}">${L('Attach', 'Joindre')}</button>` });
+      else if (x && x.of) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: null, st: ['ok', L('On the invoice of ', 'Sur la facture du ') + wkShortT(x.of.slice(0, 10))], act: '' });
       else if (x) out.push({ ho: 'inv:' + k, grp: 'sub', date: TS.addDays(sn, 6), icon: '📄', who: co, what: L('Subcontractor', 'Sous-traitant') + ' · ' + wkShortT(sn), site: sites || '—', amt: x.amt != null && x.amt !== '' ? +x.amt : null, st: ['ok', L('Received', 'Reçue')], act: '' });
     }
     if (typeof TK !== 'undefined') for (const g of TK.groupsInfo()) out.push({ ho: 'tk:' + g.key, grp: 'task', date: g.date, icon: '👷', who: `${g.n} ${g.n > 1 ? L('tasks', 'tâches') : L('task', 'tâche')} · ${g.company}`, what: L('Tasks', 'Tâches') + ' · ' + hh(g.min) + (g.changed ? ' · ' + L('changed', 'modifiée') : ''), site: g.site, amt: null, st: ['todo', L('To confirm', 'À confirmer')], act: `<button type="button" class="hact" data-tkrev="${esc(g.key)}">${L('Confirm', 'Confirmer')}</button>`, todo: true });
@@ -5636,8 +5637,17 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     if (kind === 'inv') return invPanel(key);
   }
   /* one subcontractor invoice: file, amount, invoice number, note, replace, not received */
+  function weekJobsCos(co) { const o = {}; for (const w of allSuns()) { const v = weekJobs(w).cos[co]; if (v && v.min) o[w] = v.min; } return o; }
   async function invPanel(k) {
     const [sn, co] = [k.slice(0, 10), k.slice(11)], x = (X.bill.inv || {})[k] || null, f = x && x.file;
+    if (x && x.of) { const m = (X.bill.inv || {})[x.of] || {};
+      UI.panel(esc(co), `<p class="dd">${L('Subcontractor', 'Sous-traitant')} · ${esc(TS.frWeekTitle(sn))}</p><p>${L('This week is on the invoice of the', 'Cette semaine est sur la facture de la')} <b>${esc(TS.frWeekTitle(x.of.slice(0, 10)).toLowerCase())}</b>${m.no ? ' (' + esc(m.no) + ')' : ''}${m.amt != null ? ' · ' + money(m.amt) : ''}.</p>
+        <div class="dx"><button type="button" class="df" id="cvOut">${L('Take it off that invoice', 'La retirer de cette facture')}</button><button type="button" class="dk" id="cvOpen">${L('Open that invoice', 'Ouvrir cette facture')}</button></div>`);
+      UI.dm.querySelector('#cvOpen').onclick = () => { UI.close(); invPanel(x.of); };
+      UI.dm.querySelector('#cvOut').onclick = async () => { UI.close(); await bMany('inv', [[k, null]], `${co} · ${TS.frWeekTitle(sn)} : ${L('taken off the invoice of', 'retirée de la facture du')} ${dTxt(x.of.slice(0, 10))}`); drawTab(); };
+      return; }
+    const cover = Object.keys(weekJobsCos(co)).filter(w => w !== sn && Math.abs((Date.parse(w) - Date.parse(sn)) / 864e5) <= 63).sort();
+    const cvOf = w => (X.bill.inv || {})[`${w}|${co}`] || null;
     let prev = '';
     if (f) { try { const d = await F().getDoc(invFileRef(f.id)); const v = d.exists() ? d.data() : null; prev = v && String(v.data).startsWith('data:image/') ? `<img src="${esc(v.data)}" alt="" style="width:100%;max-height:340px;object-fit:contain;background:#111;border-radius:12px">` : `<button type="button" class="df" id="ivOpen" style="width:100%">📄 ${esc(f.name)} · ${L('Open', 'Ouvrir')}</button>`; } catch (e) { prev = `<p class="derr">${L('Couldn’t load the file.', 'Impossible de charger la pièce.')}</p>`; } }
     const sites = [...((weekJobs(sn).cos[co] || {}).sites || [])].join(', ');
@@ -5646,15 +5656,20 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       <div class="dx">${UI.field(L('Amount with taxes ($)', 'Montant avec taxes ($)'), 'ivAmt', x && x.amt != null ? String(x.amt).replace('.', ',') : '', 'inputmode="decimal"')}${UI.field(L('Invoice number', 'No de facture'), 'ivNo', x && x.no || '', 'maxlength="40"')}</div>
       <label>${L('Note', 'Note')}<textarea id="ivNote" rows="2" maxlength="500">${esc(x && x.note || '')}</textarea></label>
       ${x ? '' : `<label><input type="checkbox" id="ivRec"> ${L('Received without a file (by mail, on paper…)', 'Reçue sans pièce jointe (par la poste, sur papier…)')}</label>`}
+      ${cover.length ? `<details class="ivcov" ${cover.some(w => (cvOf(w) || {}).of === k) ? 'open' : ''}><summary>${L('This invoice also covers…', 'Cette facture couvre aussi…')} <span class="hint" id="cvSum"></span></summary>${cover.map(w => { const c = cvOf(w), own = c && !c.of, other = c && c.of && c.of !== k; return `<label class="ivpick"><input type="checkbox" class="cvw" value="${w}" data-min="${(weekJobsCos(co)[w] || 0)}" ${c && c.of === k ? 'checked' : ''} ${own || other ? 'disabled' : ''}><span>${esc(TS.frWeekTitle(w))}${own ? ' · ' + L('own invoice', 'sa propre facture') : other ? ' · ' + L('on another invoice', 'sur une autre facture') : ''}</span><b>${hh(weekJobsCos(co)[w] || 0)}</b></label>`; }).join('')}</details>` : ''}
       <div class="derr" id="ivErr"></div>
       <button type="button" class="dk" id="ivSave">${L('Save', 'Enregistrer')}</button>
       <div class="dx" style="margin-top:8px"><button type="button" class="df" id="ivFile">${f ? L('Replace the file', 'Remplacer la pièce') : '📷 ' + L('Attach the invoice', 'Joindre la facture')}</button>${x && x.photo ? `<button type="button" class="df" id="ivFix">${L('Fix the classification', 'Corriger le classement')}</button>` : ''}${x ? `<button type="button" class="dlink" id="ivDel">${L('Mark as not received', 'Marquer comme non reçue')}</button>` : ''}</div>`);
     const el = id => UI.dm.querySelector('#' + id);
+    const cvTot = () => { const s0 = el('cvSum'); if (!s0) return; const ws = [...UI.dm.querySelectorAll('.cvw:checked')]; s0.textContent = ws.length ? `${ws.length} ${L('more week(s)', 'semaine(s) de plus')} · ${L('total', 'total')} ${hh((weekJobsCos(co)[sn] || 0) + ws.reduce((a, i) => a + +i.dataset.min, 0))}` : ''; };
+    UI.dm.querySelectorAll('.cvw').forEach(i => i.onchange = cvTot); cvTot();
+    const cvSave = async () => { const pairs = []; UI.dm.querySelectorAll('.cvw:not(:disabled)').forEach(i => { const kk = `${i.value}|${co}`, c = cvOf(i.value), on = i.checked; if (on && !(c && c.of === k)) pairs.push([kk, { of: k, by: me().name, at: Date.now() }]); if (!on && c && c.of === k) pairs.push([kk, null]); });
+      if (pairs.length) await bMany('inv', pairs, `${co} · ${L('invoice of', 'facture du')} ${dTxt(sn)} : ${L('covers', 'couvre')} ${pairs.filter(p => p[1]).map(p => dTxt(p[0].slice(0, 10))).join(', ') || '—'}${pairs.some(p => !p[1]) ? ' · ' + L('removed', 'retirées') + ' ' + pairs.filter(p => !p[1]).map(p => dTxt(p[0].slice(0, 10))).join(', ') : ''}`); };
     if (el('ivOpen')) el('ivOpen').onclick = () => openInvFile(f.id);
     el('ivFile').onclick = () => { UI.close(); f ? askReplace(k, co) : addPhoto('new:' + k); };
     if (el('ivFix')) el('ivFix').onclick = () => { UI.close(); addPhoto('inv:' + k); };
     if (el('ivDel')) el('ivDel').onclick = async () => { if (!confirm(L('Mark this invoice as not received? The file stays in the history.', 'Marquer cette facture comme non reçue? La pièce reste dans l’historique.'))) return;
-      try { await F().setDoc(billRef(), { inv: { [k]: null } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: null }; log(`${L('Not received', 'Non reçue')} · ${co} · ${TS.frWeekTitle(sn)}`); UI.close(); drawTab(); } catch (e) { el('ivErr').textContent = L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'); } };
+      try { await F().setDoc(billRef(), { inv: { [k]: null } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: null }; log(`${L('Not received', 'Non reçue')} · ${co} · ${TS.frWeekTitle(sn)}`, { t: 'bill', field: 'inv', key: k, old: x }); const dep = Object.entries(X.bill.inv || {}).filter(([, v]) => v && v.of === k).map(([kk]) => [kk, null]); if (dep.length) await bMany('inv', dep, `${dep.length} ${L('covered week(s) back to “to receive”', 'semaine(s) couverte(s) redevenue(s) « à recevoir »')}`); UI.close(); drawTab(); } catch (e) { el('ivErr').textContent = L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'); } };
     el('ivSave').onclick = async () => {
       const raw = el('ivAmt').value.trim(), amt = raw ? UI.dn(raw) : null;
       if (raw && !(amt >= 0)) { el('ivErr').textContent = L('Invalid amount.', 'Montant invalide.'); return; }
@@ -5662,7 +5677,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
       const u = me(), v = { ...(x || { by: u.name, at: Date.now() }), amt, no: el('ivNo').value.trim(), note: el('ivNote').value.trim() };
       if (!x && !el('ivRec').checked) { el('ivErr').textContent = L('Check “Received” or attach the invoice first.', 'Cochez « Reçue » ou joignez d’abord la facture.'); return; }
       el('ivSave').disabled = true;
-      try { await F().setDoc(billRef(), { inv: { [k]: v } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: v }; log(`${L('Subcontractor invoice', 'Facture de sous-traitant')} · ${co} · ${TS.frWeekTitle(sn)}${amt != null ? ' · ' + money(amt) : ''}`); UI.close(); drawTab(); toast(L('Saved.', 'Enregistré.'), false); }
+      try { await F().setDoc(billRef(), { inv: { [k]: v } }, { merge: true }); X.bill.inv = { ...X.bill.inv, [k]: v }; log(`${L('Subcontractor invoice', 'Facture de sous-traitant')} · ${co} · ${TS.frWeekTitle(sn)}${amt != null ? ' · ' + money(amt) : ''}`, { t: 'bill', field: 'inv', key: k, old: x }); await cvSave(); UI.close(); drawTab(); toast(L('Saved.', 'Enregistré.'), false); }
       catch (e) { el('ivSave').disabled = false; el('ivErr').textContent = L('Couldn’t save. Check your connection.', 'Impossible d’enregistrer. Vérifiez le réseau.'); }
     };
   }
@@ -6025,15 +6040,32 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
   }
   function scChantiers() {
     const h = siteMin(), tb = toBillWeeks(), uk = unkWeeks();
-    return `<div class="htab bjt"><div class="hrow hhead"><span>${L('Jobsite', 'Chantier')}</span><span>${L('Method', 'Méthode')}</span><span class="r">${L('Hours', 'Heures')}</span><span class="r">${L('To bill', 'À facturer')}</span><span class="r">${L('To check', 'À vérifier')}</span></div>${allSites().map(s => `<div class="hrow" data-bgo="chantier:${esc(s)}"><span><b>${esc(s)}</b></span><span>${pill(jobType(s) === 'definir' ? 'todo' : 'wait', METHS()[jobType(s)])}</span><span class="r">${hDec(h[s] || 0)}</span><span class="r">${money(sum0(tb.filter(x => x.s === s), x => x.amt || 0))}</span><span class="r">${money(sum0(uk.filter(x => x.s === s), x => x.amt))}</span></div>`).join('')}</div>`;
+    return `<div class="htab bjt"><div class="hrow hhead"><span>${L('Jobsite', 'Chantier')}</span><span>${L('Method', 'Méthode')}</span><span class="r">${L('Hours', 'Heures')}</span><span class="r">${L('To bill', 'À facturer')}</span><span class="r">${L('To check', 'À vérifier')}</span><span class="r">${L('Billed', 'Facturé')}</span><span class="r">${L('Costs', 'Coûts')}</span></div>${allSites().map(s => { const M = siteMoney(s); return `<div class="hrow" data-bgo="chantier:${esc(s)}"><span><b>${esc(s)}</b></span><span>${pill(jobType(s) === 'definir' ? 'todo' : 'wait', METHS()[jobType(s)])}</span><span class="r">${hDec(h[s] || 0)}</span><span class="r">${money(sum0(tb.filter(x => x.s === s), x => x.amt || 0))}</span><span class="r">${money(sum0(uk.filter(x => x.s === s), x => x.amt))}</span><span class="r">${money(M.billed)}</span><span class="r">${money(M.cost)}</span></div>`; }).join('')}</div><p class="hint">${L('Amounts before taxes.', 'Montants avant taxes.')}</p>`;
+  }
+  const preT = a => Math.round((+a || 0) / 1.14975 * 100) / 100;
+  function siteMoney(s) {
+    const iv = X.sheets.filter(x => x.site === s && live(x) && x.iv), sent = iv.filter(x => x.iv.st === 'sent'), drafts = iv.filter(x => x.iv.st === 'draft');
+    const buys = crewExpenses().filter(e => e.d.status !== 'refused' && e.d.alloc !== 'perso' && canon(e.d.billSite || e.x.site || '') === s).map(e => ({ t: `${e.x.desc || L('Purchase', 'Achat')} · ${e.d.byBoss ? '' : e.p.name + ' · '}${dShortT(e.x.date)}`, amt: preOf(e) }));
+    const subs = [];
+    for (const [k, x] of Object.entries(X.bill.inv || {})) { if (!x || x.of || x.amt == null || x.amt === '') continue; const co = k.slice(11), ws = [k.slice(0, 10), ...Object.entries(X.bill.inv).filter(([, v]) => v && v.of === k).map(([kk]) => kk.slice(0, 10))];
+      let tot = 0, here = 0; for (const w of ws) { const v = wj(w).cos[co]; if (!v) continue; tot += v.min || 0; here += (v.bySite || {})[s] || 0; }
+      if (!here) continue; const share = tot ? here / tot : 1; subs.push({ t: `${co} · ${ws.map(w => wkShortT(w)).join(', ')}${x.no ? ' · ' + x.no : ''}${share < 1 ? ` (${Math.round(share * 100)} %)` : ''}`, amt: Math.round(preT(x.amt) * share * 100) / 100 }); }
+    return { iv, sent, drafts, billed: sum0(sent, x => totals(x).base), paid: sum0(sent, x => paidOf(x)), bal: sum0(sent, x => totals(x).total - paidOf(x)), draftAmt: sum0(drafts, x => totals(x).base), buys, subs, cost: sum0(buys, b => b.amt) + sum0(subs, b => b.amt) };
+  }
+  function costPanel(s) {
+    const M = siteMoney(s), row = b => `<tr><td>${esc(b.t)}</td><td class="r">${money(b.amt)}</td></tr>`;
+    UI.panel(`${L('Costs', 'Coûts')} · ${esc(s)}`, `<div class="bexp"><table><thead><tr><th>${L('Purchases and expenses (before taxes)', 'Achats et dépenses (avant taxes)')}</th><th class="r">${money(sum0(M.buys, b => b.amt))}</th></tr></thead><tbody>${M.buys.map(row).join('') || `<tr><td class="hint" colspan="2">${L('None.', 'Aucun.')}</td></tr>`}</tbody></table></div>
+      <div class="bexp"><table><thead><tr><th>${L('Subcontractor invoices received (before taxes)', 'Factures de sous-traitants reçues (avant taxes)')}</th><th class="r">${money(sum0(M.subs, b => b.amt))}</th></tr></thead><tbody>${M.subs.map(row).join('') || `<tr><td class="hint" colspan="2">${L('None with an amount.', 'Aucune avec un montant.')}</td></tr>`}</tbody></table></div>
+      <p class="bfoot"><b>${L('Total costs', 'Total des coûts')}</b><b>${money(M.cost)}</b></p><p class="hint">${L('A subcontractor invoice for several jobsites is split by their hours on each one.', 'Une facture de sous-traitant pour plusieurs chantiers est partagée selon ses heures sur chacun.')}</p>`);
   }
   function scChantier(s) {
     const j = jobOf(s), h = siteMin()[s] || 0, tb = toBillWeeks().filter(x => x.s === s), uk = unkWeeks().filter(x => x.s === s), sg = suggOf(s), D = allDocs().filter(d => String(d.site).split(', ').includes(s) && d.grp !== 'note');
-    const weeks = allSuns().filter(sn => wj(sn).jobs[s]).reverse(), st = { ok: ['ok', L('Billed', 'Facturé')], todo: ['todo', L('To bill', 'À facturer')], unk: ['unk', L('Not confirmed', 'Non confirmé')], na: ['wait', L('Not applicable', 'Non applicable')], def: ['todo', L('Method not set', 'Méthode à définir')] };
+    const M = siteMoney(s), weeks = allSuns().filter(sn => wj(sn).jobs[s]).reverse(), st = { ok: ['ok', L('Billed', 'Facturé')], todo: ['todo', L('To bill', 'À facturer')], unk: ['unk', L('Not confirmed', 'Non confirmé')], na: ['wait', L('Not applicable', 'Non applicable')], def: ['todo', L('Method not set', 'Méthode à définir')] };
     return `<button type="button" class="linkbtn" data-bgo="chantiers">‹ ${L('Jobsites', 'Chantiers')}</button><h2 class="bh2">${esc(s)}</h2>
       <div class="bgrp" style="padding:10px 14px"><label>${L('Billing method', 'Méthode de facturation')}<select data-bmeth="${esc(s)}">${Object.entries(METHS()).map(([k, n]) => `<option value="${k}" ${jobType(s) === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${sg && jobType(s) === 'definir' ? `<p class="hint">${L('Suggested', 'Suggéré')} : ${esc(METHS()[sg.m])} · ${esc(sg.why)}</p>` : ''}
       <p class="hint">${L('Clients, project number and dated rates are in Billing settings › Jobsite list.', 'Clients, n° de projet et taux datés : Réglages de facturation › Liste des chantiers.')}</p></div>
-      <div class="bcards">${[[L('To bill', 'À facturer'), money(sum0(tb, x => x.amt || 0)), `${tb.length} ${L('week(s)', 'semaine(s)')}`, 'clients'], [L('To check', 'À vérifier'), money(sum0(uk, x => x.amt)), `${uk.length} ${L('old week(s)', 'ancienne(s) semaine(s)')}`, 'clients'], [L('Hours', 'Heures'), hDec(h), `${weeks.length} ${L('weeks', 'semaines')}`, 'hebdo'], [L('Documents', 'Documents'), String(D.length), money(sum0(D, d => +d.amt || 0)), 'docs']].map(([l, v, sm, g]) => `<button type="button" class="bkpi" data-bgo="${g}"><span class="l">${esc(l)}</span><b>${esc(v)}</b><small>${esc(sm)}</small></button>`).join('')}</div>
+      <div class="bcards">${[[L('To bill', 'À facturer'), money(sum0(tb, x => x.amt || 0)), `${tb.length} ${L('week(s)', 'semaine(s)')} · ${L('before taxes', 'avant taxes')}`, 'data-bgo="clients"'], [L('On drafts', 'Sur des brouillons'), money(M.draftAmt), `${M.drafts.length} ${L('draft(s)', 'brouillon(s)')}`, 'data-bgo="factures:draft"'], [L('Billed', 'Facturé'), money(M.billed), `${M.sent.length} ${L('invoice(s) sent', 'facture(s) envoyée(s)')} · ${L('before taxes', 'avant taxes')}`, 'data-bgo="factures:sent"'], [L('Collected', 'Encaissé'), money(M.paid), L('taxes included', 'taxes incluses'), 'data-bgo="factures:paid"'], [L('Balance to collect', 'Solde à encaisser'), money(M.bal), L('taxes included', 'taxes incluses'), 'data-bgo="factures:sent"'], [L('Costs', 'Coûts'), money(M.cost), `${L('purchases', 'achats')} ${money(sum0(M.buys, b => b.amt))} · ${L('subcontractors', 'sous-traitants')} ${money(sum0(M.subs, b => b.amt))}`, `data-bact="cost" data-s="${esc(s)}"`], [L('To check', 'À vérifier'), money(sum0(uk, x => x.amt)), `${uk.length} ${L('old week(s)', 'ancienne(s) semaine(s)')}`, 'data-bgo="clients"'], [L('Hours', 'Heures'), hDec(h), `${weeks.length} ${L('weeks', 'semaines')}`, 'data-bgo="hebdo"']].map(([l, v, sm, g]) => `<button type="button" class="bkpi" ${g}><span class="l">${esc(l)}</span><b>${esc(v)}</b><small>${esc(sm)}</small></button>`).join('')}</div>
+      ${M.iv.length ? `<div class="blsec">${L('Invoices', 'Factures')}</div><div class="bgrp">${M.iv.map(x => { const k = IVS()[ivSt(x)]; return `<div class="bln2" data-ivo="${esc(x.id)}" style="cursor:pointer"><span><b>${esc(noTxt(x))}</b> · ${esc(dShortT(x.date))}</span><span class="r">${money(totals(x).total)}</span><span>${pill(k[1], k[0])}</span></div>`; }).join('')}</div>` : ''}
       <div class="blsec">${L('Weeks', 'Semaines')}</div><div class="bgrp">${weeks.map(sn => { const k = statusOf(sn, s), p = st[k] || st.na; return `<div class="bln2"><span>${esc(wkShortT(sn))} ${sn.slice(0, 4)} · ${hDec(wj(sn).jobs[s])}</span><span>${pill(p[0], p[1])}</span><span></span></div>`; }).join('')}</div>
       <div class="blsec">${L('Documents', 'Documents')}</div>${tabH(D)}`;
   }
@@ -6082,6 +6114,7 @@ xl: [L('“Chantiers” Excel file', 'Fichier Excel « Chantiers »'), xlHtml], 
     else if (d.bact === 'expl') explain(d.k);
     else if (d.bact === 'methlist') methList();
     else if (d.bact === 'newinv') newInvPick();
+    else if (d.bact === 'cost') costPanel(d.s);
     else if (d.bact === 'mkinv') { const refs = toBillWeeks().filter(x => x.s === d.s).map(x => `h:${x.sn}|${x.s}`), s0 = newInvoice(d.s, refs); openInv(s0); await saveInv(X.ed, L('created', 'créée')); draw(); }
     else if (d.bact === 'clrf') { X.bfl = {}; drawTab(); }
     else if (d.bact === 'so') { const R = [...new Set(subRows().map(r => r.sn))]; X.so = Math.max(0, (X.so == null ? Math.max(0, R.length - 8) : X.so) + +d.d); drawTab(); }
